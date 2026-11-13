@@ -317,7 +317,46 @@ Plans:
   3. Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores.
   4. A results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy.
 
-**Plans**: TBD
+**Plans:** 20 plans
+**Wave 1**
+- [ ] 06-01-PLAN.md — Tracer: effort in the model request, sent as output_config.effort, keyed (llm-cache-key-3/-4) and recorded in entry v3, every old key unchanged (wave 1)
+- [ ] 06-03-PLAN.md — D-50 to D-58 recorded before any spend or holdout look (cap, pair, supplementary row, Phase 7 look, replay, cache, gate, artifacts, live tier, effort); range to D-58 (wave 1)
+- [ ] 06-04-PLAN.md — `carimbo-evals results`: tables from committed summaries, cost per correct and p95, and the D-22 every-number check (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-02-PLAN.md — Effort on the eval endpoint (override and echo), Haiku 5.5 pricing, regenerated goldens and strict contract (wave 2)
+- [ ] 06-05-PLAN.md — `run --effort` recorded to config.efforts, the D-51 supplementary image row, `run --ci-subset` (wave 2)
+- [ ] 06-06-PLAN.md — D-13: refused and truncated answers stored and replayed in read_only, never served to a new run (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-07-PLAN.md — Replay-only Api mode (no key read, read_only locked, /eval/mode) and the D-12 proofs (wave 3)
+- [ ] 06-10-PLAN.md — Haiku 5.5 model probe (`just model-probe`, dry run offline) and the capped `just eval-run` recipe (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-08-PLAN.md — `carimbo-evals publish` (reports, scores.csv, fixtures, MANIFEST) and keyless `replay` with the D-11 test-split exemption tested, proven over real HTTP (wave 4)
+- [ ] 06-12-PLAN.md — Paid probe after a recorded approval, then the human's effort decision (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06-09-PLAN.md — Exact-baseline gate (init, check, update) and the keyless recipes `replay`, `replay-all`, `replay-gate` (wave 5)
+- [ ] 06-13-PLAN.md — Paid Haiku 5.5 dev run (54 cases, cap US$1.00), published with its fixtures (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 06-14-PLAN.md — Keyless replay of the dev report, the gate baseline, and `just replay-gate` in the contract job (wave 6)
+- [ ] 06-15-PLAN.md — Paid 10-case Sonnet 5.5 dev check and the cost projection for both test runs (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 06-16-PLAN.md — Cost checkpoint, unseen-holdout check, and the approved Haiku 5.5 test run (one look; a recorded resume completes it) (wave 7)
+- [ ] 06-19-PLAN.md — Keyless read_only for `just skeleton`, `just dev-split` and `just decisions` (replay-only Api, key variables unset), proven with a key present (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 06-11-PLAN.md — Live tier: dispatch-only workflow, `just live-ci`, budget abort proof, the maintainer's environment and key (wave 8)
+- [ ] 06-17-PLAN.md — Haiku resume decision on its own record, then the separately approved Sonnet 5.5 test run (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 06-20-PLAN.md — Both test runs published and replayed keyless; paired verdict and final spend (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 06-18-PLAN.md — docs/RESULTS.md, failure analysis, README for the phase, D-59, final `just check` and `just replay-all` (wave 10)
 
 ### Phase 7: Deterministic checks
 
