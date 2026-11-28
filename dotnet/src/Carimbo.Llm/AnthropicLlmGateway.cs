@@ -27,7 +27,8 @@ public sealed record AnthropicLlmGatewayOptions(string ApiKey, Uri? BaseUrl, Tim
 /// model-facing schema verbatim as <c>output_config.format</c>, the PDF (when there is one) as a base64 document
 /// block and the prompt as a text block, plus optional follow-up turns. An agent step adds a system prompt, tool
 /// definitions, the model's own blocks echoed unchanged (thinking signatures included) and tool_result blocks.
-/// Nothing else is sent: no sampling, tool-choice or thinking request fields. Cache-control is set only on the
+/// Effort is the one optional <c>output_config</c> member (D-07), sent only when the request sets it. Nothing else is
+/// sent: no sampling, tool-choice or thinking request fields. Cache-control is set only on the
 /// document block, and only when the request asks for it.
 /// Provider types stay inside this class; callers see only the Carimbo records.
 /// <para>
@@ -152,7 +153,10 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
             });
         }
 
-        var outputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = schema } };
+        // Effort is left unset, not set to null, when the request has none, so no effort member is serialised.
+        var outputConfig = request.Effort is { } effort
+            ? new OutputConfig { Format = new JsonOutputFormat { Schema = schema }, Effort = MapEffort(effort) }
+            : new OutputConfig { Format = new JsonOutputFormat { Schema = schema } };
 
         // System and Tools are left unset, not set to null or empty, when the request has none: the SDK would
         // serialise a null member as "system": null and an empty list as "tools": [].
@@ -196,6 +200,16 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
 
     // The SDK's InputSchema models only type, properties and required; ValidateTools refuses anything else
     // before this runs, because the SDK would drop it silently.
+    private static Effort MapEffort(LlmEffort effort) => effort switch
+    {
+        LlmEffort.Low => Effort.Low,
+        LlmEffort.Medium => Effort.Medium,
+        LlmEffort.High => Effort.High,
+        LlmEffort.XHigh => Effort.Xhigh,
+        LlmEffort.Max => Effort.Max,
+        _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort."),
+    };
+
     private static ToolUnion MapTool(LlmToolDefinition tool)
     {
         var schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(tool.InputSchemaJson)

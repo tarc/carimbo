@@ -154,11 +154,38 @@ public static class LlmEfforts
 {
     public static bool TryParse(string? value, out LlmEffort effort)
     {
-        effort = default;
-        return false;
+        switch (value)
+        {
+            case "low":
+                effort = LlmEffort.Low;
+                return true;
+            case "medium":
+                effort = LlmEffort.Medium;
+                return true;
+            case "high":
+                effort = LlmEffort.High;
+                return true;
+            case "xhigh":
+                effort = LlmEffort.XHigh;
+                return true;
+            case "max":
+                effort = LlmEffort.Max;
+                return true;
+            default:
+                effort = default;
+                return false;
+        }
     }
 
-    public static string ToWire(LlmEffort effort) => throw new NotImplementedException();
+    public static string ToWire(LlmEffort effort) => effort switch
+    {
+        LlmEffort.Low => "low",
+        LlmEffort.Medium => "medium",
+        LlmEffort.High => "high",
+        LlmEffort.XHigh => "xhigh",
+        LlmEffort.Max => "max",
+        _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort."),
+    };
 }
 
 /// <summary>How the response cache treats a call (D-19). Wire names: off, read_write, read_only, refresh.</summary>
