@@ -1013,6 +1013,42 @@ def test_cli_sends_only_the_override_flags_that_were_given(
     assert [p["overrides"] for p in payloads] == [expected] * 4
 
 
+def test_cli_sends_the_effort_as_an_override(cli_env: Callable[..., Any], tmp_path: Path) -> None:
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+    result = cli_env(transport, "--effort", "high")
+    assert result.exit_code == 0, result.output
+    assert [p["overrides"] for p in payloads] == [{"effort": "high"}] * 4
+    assert all(r["request"]["overrides"] == {"effort": "high"} for r in _records(tmp_path / "out"))
+
+
+@pytest.mark.parametrize("effort", ["turbo", "HIGH", "", "none"])
+def test_cli_rejects_an_unknown_effort_before_any_request(
+    cli_env: Callable[..., Any], effort: str
+) -> None:
+    transport, seen = _transport()
+    env = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
+    result = cli_env(transport, "--effort", effort, env=env)
+    assert result.exit_code == 2, result.output
+    assert "No such option" not in result.output
+    assert "--effort" in result.output
+    assert seen == []
+
+
+def test_cli_refuses_to_resume_a_run_with_a_different_effort(
+    cli_env: Callable[..., Any],
+) -> None:
+    first, _ = _transport("0.01")
+    assert cli_env(first, "--effort", "high").exit_code == 0
+
+    transport, seen = _transport("0.01")
+    result = cli_env(transport, "--resume", "--effort", "low")
+
+    assert result.exit_code == 2, result.output
+    assert "effort" in result.output
+    assert seen == []
+
+
 @pytest.mark.parametrize("budget", ["6", "-1", "2.5", "two"])
 def test_cli_rejects_a_repair_budget_outside_zero_to_five_before_any_request(
     cli_env: Callable[..., Any], budget: str

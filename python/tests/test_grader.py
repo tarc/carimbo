@@ -782,6 +782,7 @@ def test_summary_carries_config_totals_latency_and_dataset(tmp_path: Path) -> No
         "models_returned": ["claude-haiku-4-5"],
         "prompt_versions": ["extract-002"],
         "max_repairs": [],
+        "efforts": [],
         "schema_sha256s": ["b" * 64],
         "pricing_versions": ["pricing-001"],
         "cache_modes": [],
@@ -813,6 +814,33 @@ def test_summary_carries_config_totals_latency_and_dataset(tmp_path: Path) -> No
     assert refused["latency_ms"] == 2000
     assert [c["case_id"] for c in summary["cases"]] == ["case-a", "case-b", "case-c"]
     assert summary["schema_validity"]["jsonschema"] == {"correct": 2, "n": 2}
+
+
+def test_effort_from_the_effective_block_is_recorded_per_case_and_in_the_config(
+    tmp_path: Path,
+) -> None:
+    truth = _truth()
+    records = [_record(f"case-{name}", _invoice(truth)) for name in "ab"]
+    for record in records:
+        record["response"]["effective"]["effort"] = "medium"
+    records.append(_harness_error("case-c"))
+    run_dir, cases_dir = _write_run(tmp_path, records)
+
+    summary = grade_run(run_dir, cases_dir, schema_path=SCHEMA)
+
+    assert summary["config"]["efforts"] == ["medium"]
+    efforts = {case["case_id"]: case["effort"] for case in summary["cases"]}
+    assert efforts == {"case-a": "medium", "case-b": "medium", "case-c": None}
+
+
+def test_a_record_without_an_effective_effort_grades_with_effort_none(tmp_path: Path) -> None:
+    truth = _truth()
+    run_dir, cases_dir = _write_run(tmp_path, [_record("case-a", _invoice(truth))])
+
+    summary = grade_run(run_dir, cases_dir, schema_path=SCHEMA)
+
+    assert summary["config"]["efforts"] == []
+    assert [case["effort"] for case in summary["cases"]] == [None]
 
 
 def test_summary_files_are_deterministic_apart_from_the_meta_block(tmp_path: Path) -> None:

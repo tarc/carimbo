@@ -140,6 +140,7 @@ def _summary(
         "models_returned",
         "prompt_versions",
         "max_repairs",
+        "efforts",
         "cache_modes",
         "replicate_salts",
         "schema_sha256s",
@@ -595,6 +596,28 @@ def test_model_and_prompt_show_as_changed_and_equal_values_do_not() -> None:
     assert changed == {
         "models_requested": {"first": ["claude-haiku-4-5"], "second": ["claude-sonnet-5-5"]}
     }
+
+
+def test_efforts_show_as_changed_when_they_differ() -> None:
+    cases = [_case("nfe-0001", True)]
+    first = _summary(cases, efforts=["low"])
+    second = _summary(cases, efforts=["medium"])
+
+    comparison = compare.compare_summaries(first, second)
+
+    assert comparison["changed"] == {"efforts": {"first": ["low"], "second": ["medium"]}}
+    assert "efforts" in compare.render_markdown(comparison)
+
+
+def test_a_summary_without_efforts_compares_with_one_that_has_them() -> None:
+    cases = [_case("nfe-0001", True)]
+    older = _summary(cases)
+    del older["config"]["efforts"]
+    newer = _summary(cases, efforts=["medium"])
+
+    comparison = compare.compare_summaries(older, newer)
+
+    assert comparison["changed"] == {"efforts": {"first": [], "second": ["medium"]}}
 
 
 def test_different_case_sets_compare_on_the_intersection_and_count_what_was_left_out() -> None:
