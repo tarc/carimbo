@@ -351,10 +351,12 @@ def test_derived_metrics_agree_with_the_grader_and_with_the_headline_block() -> 
     )
     silent = summary["silent_errors"]["dev"]
     for kind in ("payment", "other", "all"):
-        total = sum(derived["silent"](summary, ["dev", row, kind]) for row in ("text", "image"))
+        total = sum(
+            int(derived["silent"](summary, ["dev", row, kind])) for row in ("text", "image")
+        )
         assert total == (silent["silent"] if kind == "all" else silent[kind])
     for tag in TAG_ORDER:
-        total = sum(derived["tag"](summary, ["dev", row, tag]) for row in ("text", "image"))
+        total = sum(int(derived["tag"](summary, ["dev", row, tag])) for row in ("text", "image"))
         assert total == summary["failure_tags"]["counts"][tag]
     assert (
         derived["hazard_cases"](summary, ["dev", "text"])

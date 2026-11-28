@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from carimbo_evals import compare
+from carimbo_evals.slices import SLICES
 from carimbo_evals.stats import nearest_rank
+from carimbo_evals.tags import TAG_ORDER
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # Where a marker may read from (T-06-07): committed, reviewed run output only.
@@ -233,6 +235,75 @@ def _hazard_cases(summary: dict[str, Any], scope: str, row: str) -> int:
     return sum(1 for case in _row_cases(summary, scope, row) if case.get("render_hazards"))
 
 
+def _tag_count(summary: dict[str, Any], scope: str, row: str, tag: str) -> int:
+    """Wrong values carrying ``tag`` in the cases of one row."""
+    return sum(
+        1
+        for case in _row_cases(summary, scope, row)
+        for wrong in case["wrong"]
+        if wrong.get("tag") == tag
+    )
+
+
+def _shape(name: str, args: list[str], extra: int) -> tuple[str, str, list[str]]:
+    """``scope``, ``row`` and ``extra`` more arguments of a derived metric, validated."""
+    if len(args) != 2 + extra:
+        raise ResultsError(f"{name} takes {2 + extra} arguments (scope, row, ...), got {len(args)}")
+    return _scope(args[0]), _row_name(args[1]), args[2:]
+
+
+def _derived_cost(summary: dict[str, Any], args: list[str]) -> Decimal | str:
+    scope, row, _ = _shape("cost_per_correct", args, 0)
+    return _cost_per_correct(summary, scope, row)
+
+
+def _derived_p95(summary: dict[str, Any], args: list[str]) -> int | str:
+    scope, row, _ = _shape("p95_latency_ms", args, 0)
+    p95 = _p95_latency(summary, scope, row)
+    return "-" if p95 is None else p95
+
+
+SILENT_KINDS = ("payment", "other", "all")
+
+
+def _derived_silent(summary: dict[str, Any], args: list[str]) -> int:
+    scope, row, (kind,) = _shape("silent", args, 1)
+    if kind not in SILENT_KINDS:
+        raise ResultsError(f"silent kind {kind!r} must be one of {', '.join(SILENT_KINDS)}")
+    payment, other = _silent(summary, scope, row)
+    return {"payment": payment, "other": other, "all": payment + other}[kind]
+
+
+def _derived_tag(summary: dict[str, Any], args: list[str]) -> int:
+    scope, row, (tag,) = _shape("tag", args, 1)
+    if tag not in TAG_ORDER:
+        raise ResultsError(f"unknown failure tag {tag!r}")
+    return _tag_count(summary, scope, row, tag)
+
+
+def _derived_hazard_cases(summary: dict[str, Any], args: list[str]) -> int:
+    scope, row, _ = _shape("hazard_cases", args, 0)
+    return _hazard_cases(summary, scope, row)
+
+
+def _derived_row_cases(summary: dict[str, Any], args: list[str]) -> int:
+    scope, row, _ = _shape("row_cases", args, 0)
+    return len(_row_cases(summary, scope, row))
+
+
+# Named metrics a figure anchor can ask for as ``@name:arg:arg`` (D-22). The block renderers call
+# the same functions, so a table and an anchored figure can never disagree. A str result is final
+# text (``n/a (0 correct)`` or ``-``); a number goes through the anchor's format.
+DERIVED: dict[str, Callable[[dict[str, Any], list[str]], int | Decimal | str]] = {
+    "cost_per_correct": _derived_cost,
+    "p95_latency_ms": _derived_p95,
+    "silent": _derived_silent,
+    "tag": _derived_tag,
+    "hazard_cases": _derived_hazard_cases,
+    "row_cases": _derived_row_cases,
+}
+
+
 # --- tables --------------------------------------------------------------------------------
 
 
@@ -285,21 +356,11 @@ def _headline_row(summary: dict[str, Any], scope: str, row: str) -> list[str]:
     cost = _cost_per_correct(summary, scope, row)
     p95 = _p95_latency(summary, scope, row)
     payment, other = _silent(summary, scope, row)
-    rate = (
-        "-" if counts["cases"] == 0 or counts["rate"] is None else FORMATS["pct1"](counts["rate"])
-    )
-    interval = (
-        "-" if counts["cases"] == 0 or counts["ci95"] is None else FORMATS["cipct1"](counts["ci95"])
-    )
     return [
         model,
         effort,
         row,
-        str(counts["cases"]),
-        str(counts["invoices"]),
-        str(counts["correct"]),
-        rate,
-        interval,
+        *_counts_cells(counts),
         FORMATS["usd4"](cost) if isinstance(cost, Decimal) else cost,
         "-" if p95 is None else FORMATS["sec1"](p95),
         str(payment),
@@ -334,8 +395,9 @@ def _headline_notes(summary: dict[str, Any], scope: str) -> list[str]:
         "with a homologation notice, so the image rows differ from the text row in input as "
         f"well as in format; {SUPPLEMENTARY_ROW} is the supplementary row that ignores that "
         "field (D-51).",
-        f"- {name}: {_hazard_cases(summary, scope, 'text')} of "
-        f"{len(_row_cases(summary, scope, 'text'))} text cases carry a DANFE wrap hazard (D-47).",
+        f"- {name}: {DERIVED['hazard_cases'](summary, [scope, 'text'])} of "
+        f"{DERIVED['row_cases'](summary, [scope, 'text'])} text cases carry a DANFE wrap hazard "
+        "(D-47).",
     ]
     if _row_counts(summary, scope, SUPPLEMENTARY_ROW) is None:
         notes.append(f"- {name}: {SUPPLEMENTARY_ROW}: {PREDATES_NOTE}.")
@@ -353,6 +415,125 @@ def _render_headline(args: dict[str, str], repo_root: Path) -> str:
     return "\n".join([*_table(HEADLINE_HEADER, rows), "", *notes])
 
 
+def _counts_cells(counts: dict[str, Any]) -> list[str]:
+    """cases, invoices, correct, rate and interval of one row, with dashes for an empty row."""
+    empty = counts["cases"] == 0 or counts["rate"] is None
+    return [
+        str(counts["cases"]),
+        str(counts["invoices"]),
+        str(counts["correct"]),
+        "-" if empty else FORMATS["pct1"](counts["rate"]),
+        "-" if empty or counts["ci95"] is None else FORMATS["cipct1"](counts["ci95"]),
+    ]
+
+
+def _render_paired(args: dict[str, str], repo_root: Path) -> str:
+    scope, row = _scope(args["scope"]), args["row"]
+    if row != "text":
+        raise ResultsError(
+            f"the paired test covers the text row only, not {row!r}: compare runs the exact "
+            "McNemar test on text-layer cases"
+        )
+    first = _load_summary(args["first"], repo_root)
+    second = _load_summary(args["second"], repo_root)
+    try:
+        compare.check_comparable(first, second)
+        comparison = compare.compare_summaries(first, second)
+    except compare.CompareRefusal as exc:
+        raise ResultsError(str(exc)) from exc
+    verdict = comparison["verdict"]
+    label = f"{scope} {row}"
+    if verdict["row"] != label:
+        raise ResultsError(
+            f"the paired test ran on row {verdict['row']!r}, not {label!r}: compare picks the "
+            "test split's text cases when there are any"
+        )
+    header = ["row", "cases", "b", "c", "exact p", "verdict"]
+    line = [
+        label,
+        str(verdict["cases"]),
+        str(verdict["b"]),
+        str(verdict["c"]),
+        f"{verdict['p']} (about {verdict['p_value']:.4f})",
+        str(verdict["verdict"]),
+    ]
+    legend = (
+        "b: correct in the first run only; c: correct in the second run only; "
+        f"exact McNemar test, alpha {verdict['alpha']}."
+    )
+    return "\n".join([*_table(header, [line]), "", legend, "", f"This covers {compare.SCOPE}."])
+
+
+def _scope_block(summary: dict[str, Any], key: str, scope: str) -> dict[str, Any]:
+    section = summary.get(key)
+    block = section.get(scope) if isinstance(section, dict) else None
+    if not isinstance(block, dict):
+        raise ResultsError(f"run {summary['run_id']} has no {key} for scope {scope}")
+    return block
+
+
+def _render_slices(args: dict[str, str], repo_root: Path) -> str:
+    scope = _scope(args["scope"])
+    summary = _load_summary(args["source"], repo_root)
+    block = _scope_block(summary, "slices", scope)
+    declared = [declared.slice_id for declared in SLICES]
+    order = [name for name in declared if name in block]
+    order += [name for name in block if name not in declared]
+    header = ["slice", "cases", "invoices", "correct", "rate", "95% interval"]
+    rows = [
+        [name, *_counts_cells(_checked_counts(f"slices.{scope}.{name}", block[name]))]
+        for name in order
+    ]
+    return "\n".join(_table(header, rows))
+
+
+_FIELD_KEYS = ("correct", "n", "invoices", "rate", "ci95")
+
+
+def _render_fields(args: dict[str, str], repo_root: Path) -> str:
+    scope = _scope(args["scope"])
+    summary = _load_summary(args["source"], repo_root)
+    block = _scope_block(summary, "field_stats", scope)
+    header = ["field", "correct", "n", "invoices", "rate", "95% interval"]
+    rows: list[list[str]] = []
+    for name, stats in block.items():
+        if not isinstance(stats, dict) or any(key not in stats for key in _FIELD_KEYS):
+            raise ResultsError(f"field_stats.{scope}.{name}: expected {', '.join(_FIELD_KEYS)}")
+        empty = stats["n"] == 0 or stats["rate"] is None
+        rows.append(
+            [
+                name,
+                str(stats["correct"]),
+                str(stats["n"]),
+                str(stats["invoices"]),
+                "-" if empty else FORMATS["pct1"](stats["rate"]),
+                "-" if empty or stats["ci95"] is None else FORMATS["cipct1"](stats["ci95"]),
+            ]
+        )
+    return "\n".join(_table(header, rows))
+
+
+def _render_tags(args: dict[str, str], repo_root: Path) -> str:
+    scope = _scope(args["scope"])
+    loaded = [(relative, _load_summary(relative, repo_root)) for relative in _sources(args)]
+    if not loaded:
+        raise ResultsError("sources names no summary")
+    _distinct_models(loaded, scope)
+    rows: list[list[str]] = []
+    for _, summary in loaded:
+        known = set(TAG_ORDER)
+        for case in _scope_cases(summary, scope):
+            stray = [w.get("tag") for w in case["wrong"] if w.get("tag") not in known]
+            if stray:
+                raise ResultsError(
+                    f"case {case['case_id']} has an unknown failure tag {stray[0]!r}"
+                )
+        for row in ("text", "image"):
+            counts = [str(_tag_count(summary, scope, row, tag)) for tag in TAG_ORDER]
+            rows.append([str(summary["config"]["models_requested"][0]), row, *counts])
+    return "\n".join(_table(["model", "row", *TAG_ORDER], rows))
+
+
 # --- blocks --------------------------------------------------------------------------------
 
 
@@ -365,6 +546,10 @@ class Kind:
 
 KINDS: dict[str, Kind] = {
     "headline": Kind(("sources", "scope"), _render_headline),
+    "paired": Kind(("first", "second", "scope", "row"), _render_paired),
+    "slices": Kind(("source", "scope"), _render_slices),
+    "fields": Kind(("source", "scope"), _render_fields),
+    "tags": Kind(("sources", "scope"), _render_tags),
 }
 
 
