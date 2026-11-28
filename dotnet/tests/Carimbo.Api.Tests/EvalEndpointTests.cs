@@ -1688,6 +1688,84 @@ public class EvalEndpointTests
         Assert.Equal(budget, (int?)json["effective"]!["max_repairs"]);
     }
 
+    // ---------------------------------------------------------------- overrides.effort (D-07)
+
+    [Theory]
+    [InlineData("low", LlmEffort.Low)]
+    [InlineData("medium", LlmEffort.Medium)]
+    [InlineData("high", LlmEffort.High)]
+    [InlineData("xhigh", LlmEffort.XHigh)]
+    [InlineData("max", LlmEffort.Max)]
+    public async Task A_request_effort_reaches_every_attempt_repairs_included_and_is_echoed(string wire, LlmEffort expected)
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("effort", wire)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(wire, (string?)json["effective"]!["effort"]);
+        Assert.Equal(3, json["attempts"]!.AsArray().Count);
+        Assert.Equal(3, requests.Count);
+        Assert.All(requests, request => Assert.Equal(expected, request.Effort));
+    }
+
+    [Fact]
+    public async Task Without_an_effort_the_effective_effort_is_null_and_no_request_carries_one()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.True(json["effective"]!.AsObject().ContainsKey("effort"));
+        Assert.Null(json["effective"]!["effort"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Null(request.Effort));
+    }
+
+    [Fact]
+    public async Task A_null_effort_counts_as_absent()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("effort", null)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(json["effective"]!.AsObject().ContainsKey("effort"));
+        Assert.Null(json["effective"]!["effort"]);
+        Assert.All(requests, request => Assert.Null(request.Effort));
+    }
+
+    [Theory]
+    [InlineData("\"turbo-SENTINEL\"")]
+    [InlineData("\"High\"")]
+    [InlineData("\"HIGH\"")]
+    [InlineData("\"x-high\"")]
+    [InlineData("\"\"")]
+    [InlineData("1")]
+    [InlineData("true")]
+    [InlineData("{\"EFFORT-SENTINEL\":1}")]
+    [InlineData("[\"high\"]")]
+    public async Task An_effort_outside_the_five_levels_is_a_bad_request_naming_the_field_and_never_echoing_the_value(string rawJson)
+    {
+        var calls = new Counter();
+        await using var host = await TestHost.StartAsync("Development", Key, CountingGateway(calls));
+
+        var response = await host.PostAsync(
+            Body(mutate: o => o["overrides"] = Overrides("effort", JsonNode.Parse(rawJson))), Key);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("overrides.effort", text);
+        Assert.DoesNotContain("SENTINEL", text);
+        Assert.DoesNotContain("turbo", text);
+        Assert.Equal(0, calls.Value);
+    }
+
     [Fact]
     public async Task Concurrent_requests_with_different_repair_budgets_each_get_their_own()
     {
