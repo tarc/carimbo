@@ -10,6 +10,12 @@ not a usable summary). It has no option that overrides a refusal.
 ``results`` renders (``--write``) or checks (``--check``) the marked blocks of markdown files: 0
 clean, 1 when a check finds problems (one per line on stdout), 2 on a usage error (a missing file,
 both or neither mode, and for ``--write`` a block the tool refuses to render).
+``publish`` copies a graded run into ``evals/reports/NAME`` and its cache entries into
+``evals/fixtures/NAME``: 0 published, 2 refused (an existing name, a run that is not graded, a
+missing cache entry; nothing is written). ``replay`` re-sends a published report's graded cases to a
+replay-mode host (D-11) and compares the score projection: 0 match, 1 differences (one per line),
+2 refusal (the host does not answer replay, a fixture fails verification, a missing key or file),
+3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap.
 """
 
 from __future__ import annotations
@@ -29,6 +35,8 @@ from carimbo_evals import compare as compare_runs
 from carimbo_evals import decision_grader, decision_summary
 from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
+from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
+from carimbo_evals.replay import ReplayRefusal, replay_report
 from carimbo_evals.runner import (
     DECISION_SPEC,
     DEFAULT_MAX_COST_USD,
@@ -362,16 +370,19 @@ def run(
 
 
 def _is_published_summary(target: Path) -> bool:
-    """Whether ``target`` is a directory under ``evals/results`` that already holds a summary.json.
+    """Whether ``target`` is a directory under ``evals/results`` or ``evals/reports`` that already
+    holds a summary.json.
 
-    The committed runs there are verbatim copies of what the run and grade produced, so no
-    command rewrites one (CONTEXT, research finding 4).
+    The committed runs under ``evals/results`` are verbatim copies of what the run and grade
+    produced, and ``evals/reports`` holds what ``publish`` wrote; no command rewrites either
+    (CONTEXT, research finding 4; D-18, D-19).
     """
     parts = target.resolve().parts
-    under_results = any(
-        parts[i] == "evals" and parts[i + 1] == "results" for i in range(len(parts) - 1)
+    under_published = any(
+        parts[i] == "evals" and parts[i + 1] in ("results", "reports")
+        for i in range(len(parts) - 1)
     )
-    return under_results and (target / "summary.json").exists()
+    return under_published and (target / "summary.json").exists()
 
 
 @app.command()
@@ -418,6 +429,128 @@ def grade(
     target.mkdir(parents=True, exist_ok=True)
     write_summary(target, summary)
     typer.echo((target / "summary.md").read_text(encoding="utf-8"), nl=False)
+
+
+@app.command()
+def publish(
+    run: Annotated[Path, typer.Option(help="Graded run directory (summary.json, cases.jsonl).")],
+    name: Annotated[str, typer.Option(help="Name of the published run, [a-z0-9][a-z0-9.-]*.")],
+    cache: Annotated[Path, typer.Option(help="Response cache directory the run used.")] = Path(
+        ".cache/llm"
+    ),
+    reports_root: Annotated[Path, typer.Option(help="Where reports are published.")] = REPORTS_ROOT,
+    fixtures_root: Annotated[
+        Path, typer.Option(help="Where the cache entries of a run are exported.")
+    ] = FIXTURES_ROOT,
+) -> None:
+    """Publish a graded run: summary, scores.csv and run.json plus the cache entries it used.
+
+    Writes REPORTS_ROOT/NAME (summary.json, summary.md and run.json copied byte for byte,
+    scores.csv; never cases.jsonl) and FIXTURES_ROOT/NAME (every cache entry the run's attempts
+    reference, copied byte for byte, and MANIFEST.json). An existing name is refused: a published
+    directory is never rewritten.
+    """
+    try:
+        result = publish_run(run, name, cache, reports_root, fixtures_root)
+    except PublishRefusal as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(EXIT_USAGE) from exc
+    skipped = len(result["cases_without_answer"])
+    typer.echo(
+        f"published {name}: {result['cases']} cases, {result['entries']} fixtures, "
+        f"{skipped} case(s) without a stored answer  -> {result['report_dir']}, "
+        f"{result['fixtures_dir']}"
+    )
+
+
+@app.command()
+def replay(
+    report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
+    fixtures: Annotated[
+        Path | None,
+        typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
+    ] = None,
+    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
+        "data/dataset"
+    ),
+    base_url: Annotated[
+        str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
+    ] = "http://127.0.0.1:5080",
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Replay run directory (default evals/runs/replay-<name>-<UTC>)."),
+    ] = None,
+    ci_subset: Annotated[
+        bool,
+        typer.Option("--ci-subset", help="Only the published cases in the manifest's CI subset."),
+    ] = False,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Leave this published case out (repeatable)."),
+    ] = None,
+    concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
+) -> None:
+    """Replay a published run keyless and compare its scores with the published ones.
+
+    Sends the cases the published summary graded, with overrides rebuilt from run.json and the
+    summary and cache_mode read_only, to a host that answers replay on GET /eval/mode; it refuses
+    any other host before a case is sent. There is no --allow-test-split here: the replay barrier
+    is the host's proof, not a flag (D-11, D-53). The eval key is read only from
+    CARIMBO_EVAL_API_KEY.
+    """
+    api_key = os.environ.get(API_KEY_ENV, "")
+    if not api_key:
+        typer.echo(
+            f"error: set {API_KEY_ENV} in the environment (there is no key option)", err=True
+        )
+        raise typer.Exit(EXIT_USAGE)
+    name = report.resolve().name
+    fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    out_dir = out if out is not None else Path("evals") / "runs" / f"replay-{name}-{stamp}"
+    try:
+        result = replay_report(
+            report,
+            fixtures_dir,
+            cases_dir=cases,
+            base_url=base_url,
+            api_key=api_key,
+            out_dir=out_dir,
+            ci_subset=ci_subset,
+            exclude=tuple(exclude or ()),
+            concurrency=concurrency,
+            on_record=lambda record: typer.echo(_line(record)),
+        )
+    except (
+        ReplayRefusal,
+        FileExistsError,
+        CorruptRunError,
+        RunConfigMismatchError,
+        OSError,
+    ) as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(EXIT_USAGE) from exc
+    report_run = result.report
+    typer.echo(
+        f"replay {name}: completed={report_run.completed} "
+        f"harness_errors={report_run.harness_errors} spent={report_run.spent_usd:f} "
+        f"stopped_reason={report_run.stopped_reason}  -> {out_dir}"
+    )
+    if report_run.harness_errors or report_run.stopped_reason == STOPPED_COST_CAP:
+        typer.echo(
+            "error: the replay did not finish cleanly (harness errors or a cost stop)", err=True
+        )
+        raise typer.Exit(EXIT_HARNESS_ERRORS)
+    if result.differences:
+        for difference in result.differences:
+            typer.echo(difference)
+        raise typer.Exit(1)
+    scope = (
+        f"{result.selected} cases"
+        if result.selected == result.published
+        else f"{result.selected} of {result.published} published cases"
+    )
+    typer.echo(f"replay matches {name}: {scope}")
 
 
 @app.command()
