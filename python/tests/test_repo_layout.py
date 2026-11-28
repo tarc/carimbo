@@ -142,7 +142,15 @@ def test_live_recipes_resolve_the_key_through_secretspec_and_never_echo_it() -> 
     echoing = [line for line in justfile.splitlines() if KEY_ECHO.search(line)]
     assert echoing == []
     recipes = _recipes()
-    for live in ("spike-live", "schema-probe", "agent-probe", "skeleton", "decisions", "dev-split"):
+    for live in (
+        "spike-live",
+        "schema-probe",
+        "agent-probe",
+        "model-probe",
+        "skeleton",
+        "decisions",
+        "dev-split",
+    ):
         assert any("_with-provider-key" in line for line in recipes[live]), live
 
 
@@ -311,3 +319,16 @@ def test_dev_split_recipe_is_capped_to_the_dev_cases() -> None:
     assert _test_split_leaks(justfile) == []
     for name in ("README.md", "AGENTS.md"):
         assert "just dev-split 2.50 read_only" in _read(name), f"{name} lacks the replay command"
+
+
+def test_model_probe_recipe_is_capped_and_writes_its_spike_doc() -> None:
+    recipes = _recipes()
+    body = "\n".join(recipes["model-probe"])
+    assert "_with-provider-key" in body
+    for required in (
+        "--model-probe --budget-usd 0.25",
+        "--cases data/dataset",
+        "--out docs/spikes/04-haiku-55-probe.md",
+    ):
+        assert body.count(required) == 1, required
+

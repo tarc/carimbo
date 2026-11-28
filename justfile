@@ -132,6 +132,10 @@ schema-probe:
 agent-probe:
     "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key dotnet run --project dotnet/tools/LlmSpike -- --agent-probe --budget-usd 0.10 --cases data/decision --out docs/spikes/03-agent-probe.md
 
+# Live model probe (paid, capped at US$0.25). Rewrites docs/spikes/04-haiku-55-probe.md.
+model-probe:
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key dotnet run --project dotnet/tools/LlmSpike -- --model-probe --budget-usd 0.25 --cases data/dataset --out docs/spikes/04-haiku-55-probe.md
+
 # Live skeleton: generate-check, start the Api, extract the three cases with Claude, grade (paid, capped per run).
 # The first argument is the cost cap in USD; the second sets the repair budget (0 disables repair).
 # The third is the cache mode, recorded under .cache/llm: read_write (default) answers from the cache and stores misses,
