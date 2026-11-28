@@ -169,6 +169,25 @@ def read_case_splits(cases_dir: Path) -> dict[str, str]:
     return splits
 
 
+def read_ci_subset(cases_dir: Path) -> list[str]:
+    """The manifest's ``ci_subset`` case ids, ``[]`` when there is no usable list of them.
+
+    Tolerant like ``read_case_splits``: a missing or malformed manifest, a manifest that is not an
+    object, and a ``ci_subset`` that is not a list of strings give ``[]``.
+    """
+    manifest_path = cases_dir / MANIFEST_NAME
+    if not manifest_path.is_file():
+        return []
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    subset = manifest.get("ci_subset") if isinstance(manifest, dict) else None
+    if not isinstance(subset, list) or not all(isinstance(case_id, str) for case_id in subset):
+        return []
+    return list(subset)
+
+
 def new_traceparent() -> tuple[str, str]:
     """Mint a W3C traceparent. Returns ``(traceparent, trace_id)``.
 

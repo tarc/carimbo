@@ -40,6 +40,7 @@ from carimbo_evals.runner import (
     discover_decision_cases,
     read_as_of_date,
     read_case_splits,
+    read_ci_subset,
     run_cases,
 )
 from carimbo_evals.stats import DEFAULT_RESAMPLES
@@ -191,6 +192,12 @@ def run(
         str | None,
         typer.Option("--split", help="Only run the cases of this manifest split: dev or test."),
     ] = None,
+    ci_subset: Annotated[
+        bool,
+        typer.Option(
+            "--ci-subset", help="Only the cases of the manifest's ci_subset (after --split)."
+        ),
+    ] = False,
     allow_test_split: Annotated[
         bool,
         typer.Option(
@@ -287,6 +294,12 @@ def run(
             typer.echo(f"error: {cases / 'manifest.json'} has no split for its cases", err=True)
             raise typer.Exit(EXIT_USAGE)
         selected = [c for c in selected if splits.get(c.case_id) == split]
+    if ci_subset:
+        subset = set(read_ci_subset(cases))
+        if not subset:
+            typer.echo(f"error: {cases / 'manifest.json'} has no ci_subset", err=True)
+            raise typer.Exit(EXIT_USAGE)
+        selected = [c for c in selected if c.case_id in subset]
     if case:
         known = {c.case_id for c in selected}
         unknown = sorted(set(case) - known)
