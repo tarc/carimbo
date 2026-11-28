@@ -16,6 +16,7 @@ latency, silent errors per row) are derived here, from ``cases[]``.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -669,9 +670,179 @@ def block_problems(text: str, repo_root: Path = REPO_ROOT) -> list[str]:
     return problems
 
 
-# Stubs for the RED step of plan 06-04 task 3; the figure check replaces them in the next commit.
-DIGIT_EXCLUSIONS: dict[str, re.Pattern[str]] = {}
+# --- figure anchors and the every-number lint (D-22, D-56) --------------------------------------
+
+ANCHOR_RE = re.compile(r"<!--fig (?P<source>\S+) (?P<key>\S+) (?P<format>\S+)-->")
+ANCHOR_OPEN_RE = re.compile(r"<!--fig\b")
+FIGURES_BEGIN = "<!--figures:begin-->"
+FIGURES_END = "<!--figures:end-->"
+UNMEASURED_MARK = "<!--unmeasured-->"
+UNMEASURED_BEGIN = "<!--unmeasured:begin-->"
+UNMEASURED_END = "<!--unmeasured:end-->"
+
+# The classes of digits that need no mark in a linted region, in the order they are removed. This is
+# the one list the behaviour tests, D-56 and the docs name (D-56). A class is a shape that carries a
+# number as a name or a label, never as a measured figure.
+DIGIT_EXCLUSIONS: dict[str, re.Pattern[str]] = {
+    "iso_date": re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
+    "utc_stamp": re.compile(r"\b\d{8}T\d{6}Z\b"),
+    "decision_id": re.compile(r"\bD-\d+\b"),
+    "threat_id": re.compile(r"\bT-\d+-(?:\d+|SC)\b"),
+    "requirement_id": re.compile(r"\b[A-Z]{2,5}-\d{2}\b"),
+    "plan_number": re.compile(r"\b\d{2}(?:\.\d)?-\d{2}\b"),
+    "phase_ref": re.compile(r"\b[Pp]hase \d+(?:\.\d+)?\b"),
+    "model_name": re.compile(r"\b(?:Haiku|Sonnet|Opus|Fable) \d+(?:\.\d+)?\b"),
+    "percentile_label": re.compile(r"\bp\d{2}\b"),
+    "identifier": re.compile(r"\b(?=[A-Za-z0-9_.-]*\d)[a-z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+\b"),
+    "list_marker": re.compile(r"^\s*\d+\.\s", re.MULTILINE),
+}
+
+_RESULTS_BLOCK_RE = re.compile(r"<!--results:begin .*?<!--results:end-->", re.DOTALL)
+_UNMEASURED_SPAN_RE = re.compile(f"{UNMEASURED_BEGIN}.*?{UNMEASURED_END}", re.DOTALL)
+_UNMEASURED_RUN_RE = re.compile(rf"\S*{re.escape(UNMEASURED_MARK)}")
+_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+_LINK_TARGET_RE = re.compile(r"(?<=\])\([^)\n]*\)")
+_FIGURE_RE = re.compile(r"\d+(?:[.,]\d+)*")
+_FIGURES_REGION_RE = re.compile(
+    f"{re.escape(FIGURES_BEGIN)}(.*?){re.escape(FIGURES_END)}", re.DOTALL
+)
+
+
+def _pointer(document: Any, key: str) -> Any:
+    """The value an RFC 6901 JSON pointer names, or a ResultsError when it does not resolve."""
+    value = document
+    for raw in key.split("/")[1:]:
+        part = raw.replace("~1", "/").replace("~0", "~")
+        if isinstance(value, dict) and part in value:
+            value = value[part]
+        elif isinstance(value, list) and part.isdigit() and int(part) < len(value):
+            value = value[int(part)]
+        else:
+            raise ResultsError(f"pointer {key} does not resolve")
+    return value
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        if path.stat().st_size > compare.MAX_SUMMARY_BYTES:
+            raise ResultsError(f"{path.name}: the file is larger than the size bound")
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ResultsError(f"{path.name}: cannot be read as JSON ({exc})") from exc
+
+
+def _anchor_text(source: str, key: str, name: str, repo_root: Path) -> str:
+    """The text a figure anchor stands for: its value, formatted."""
+    if name not in FORMATS:
+        raise ResultsError(f"unknown format {name!r}; known: {', '.join(FORMATS)}")
+    path = _published_file(source, repo_root, ("summary.json", "run.json"))
+    if key.startswith("@"):
+        metric, *args = key[1:].split(":")
+        derived = DERIVED.get(metric)
+        if derived is None:
+            raise ResultsError(f"unknown derived metric {metric!r}; known: {', '.join(DERIVED)}")
+        if path.name != "summary.json":
+            raise ResultsError(f"derived metric {metric} needs a summary.json, not {path.name}")
+        value = derived(_load_summary(source, repo_root), args)
+        return value if isinstance(value, str) else FORMATS[name](value)
+    if not key.startswith("/"):
+        raise ResultsError(f"key {key!r} must be a JSON pointer (/...) or a derived metric (@...)")
+    return FORMATS[name](_pointer(_read_json(path), key))
+
+
+def _blank(chars: list[str], start: int, end: int) -> None:
+    """Replace ``chars[start:end]`` by spaces, keeping newlines so positions and lines stay put."""
+    for index in range(start, end):
+        if chars[index] != "\n":
+            chars[index] = " "
+
+
+def _blank_all(chars: list[str], pattern: re.Pattern[str]) -> None:
+    for found in list(pattern.finditer("".join(chars))):
+        _blank(chars, found.start(), found.end())
+
+
+def _verify_anchors(text: str, repo_root: Path) -> tuple[list[str], list[tuple[int, int]]]:
+    """A problem for each drifted or unusable anchor, and the span each anchor accounts for.
+
+    A verified anchor accounts for the value just before it. A failed one accounts for the figure
+    it was meant to verify, so the lint reports the anchor once and not its digits again.
+    """
+    problems: list[str] = []
+    spans: list[tuple[int, int]] = []
+    anchors = list(ANCHOR_RE.finditer(text))
+    matched = {found.start() for found in anchors}
+    for opened in ANCHOR_OPEN_RE.finditer(text):
+        if opened.start() not in matched:
+            line = _line_of(text, opened.start())
+            problems.append(f"line {line}: malformed figure anchor (SOURCE KEY FORMAT expected)")
+            spans.append((opened.start(), opened.start()))
+    for found in anchors:
+        line = _line_of(text, found.start())
+        label = f"line {line}: figure anchor {found['source']} {found['key']} {found['format']}"
+        try:
+            expected = _anchor_text(found["source"], found["key"], found["format"], repo_root)
+        except ResultsError as exc:
+            problems.append(f"{label}: {exc}")
+            expected = ""
+        else:
+            before = text[max(0, found.start() - len(expected)) : found.start()]
+            if before == expected:
+                spans.append((found.start() - len(expected), found.end()))
+                continue
+            problems.append(f"{label}: expected '{expected}' before the anchor, found '{before}'")
+        start = max(0, found.start() - len(expected))
+        while start > 0 and not text[start - 1].isspace():
+            start -= 1
+        spans.append((start, found.end()))
+    return problems, spans
+
+
+def _lint_region(text: str, start: int, end: int, spans: list[tuple[int, int]]) -> list[str]:
+    """Every run of digits in ``text[start:end]`` that nothing accounts for (D-56)."""
+    chars = list(text[start:end])
+    _blank_all(chars, _RESULTS_BLOCK_RE)
+    for span_start, span_end in spans:
+        if span_start >= start and span_end <= end:
+            _blank(chars, span_start - start, span_end - start)
+    for pattern in (
+        _UNMEASURED_SPAN_RE,
+        _UNMEASURED_RUN_RE,
+        _COMMENT_RE,
+        _CODE_SPAN_RE,
+        _LINK_TARGET_RE,
+        *DIGIT_EXCLUSIONS.values(),
+    ):
+        _blank_all(chars, pattern)
+    problems: list[str] = []
+    for found in _FIGURE_RE.finditer("".join(chars)):
+        line = _line_of(text, start + found.start())
+        shown = text.splitlines()[line - 1].strip()
+        problems.append(
+            f"line {line}: figure {found.group()} is not anchored, marked not measured or "
+            f"excluded: {shown}"
+        )
+    return problems
 
 
 def figure_problems(text: str, repo_root: Path = REPO_ROOT, lint_whole: bool = False) -> list[str]:
-    return []
+    """Why the figures of ``text`` are not all traced to a committed summary (D-22).
+
+    Every ``<!--fig SOURCE KEY FORMAT-->`` anchor must be preceded by the value it recomputes.
+    The every-number lint runs over the whole text when ``lint_whole`` is true (docs/RESULTS.md),
+    otherwise over each span between ``<!--figures:begin-->`` and ``<!--figures:end-->``.
+    """
+    problems, spans = _verify_anchors(text, repo_root)
+    begins, ends = text.count(FIGURES_BEGIN), text.count(FIGURES_END)
+    regions = [(0, len(text))]
+    if not lint_whole:
+        regions = [(found.start(1), found.end(1)) for found in _FIGURES_REGION_RE.finditer(text)]
+        if begins != ends or begins != len(regions):
+            problems.append(
+                f"the figures markers are unbalanced: {begins} {FIGURES_BEGIN} and "
+                f"{ends} {FIGURES_END}"
+            )
+    for start, end in regions:
+        problems += _lint_region(text, start, end, spans)
+    return problems

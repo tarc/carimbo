@@ -424,7 +424,9 @@ def results(
 ) -> None:
     """Render the results blocks of markdown files from committed summaries, or check them.
 
-    Exactly one of --write and --check. Bytes outside the blocks are never changed.
+    Exactly one of --write and --check. Bytes outside the blocks are never changed. --check also
+    recomputes every figure anchor and lints the figures (the whole of a file named RESULTS.md, the
+    figures region of any other file).
     """
     if bool(write) == bool(check):
         typer.echo("error: pass exactly one of --write and --check", err=True)
@@ -445,9 +447,10 @@ def results(
             if rendered != text:
                 path.write_text(rendered, encoding="utf-8")
         else:
-            problems += [
-                f"{path}: {problem}" for problem in result_tables.block_problems(text, root)
-            ]
+            found = result_tables.block_problems(text, root) + result_tables.figure_problems(
+                text, root, lint_whole=path.name == "RESULTS.md"
+            )
+            problems += [f"{path}: {problem}" for problem in found]
     for problem in problems:
         typer.echo(problem)
     if problems:
