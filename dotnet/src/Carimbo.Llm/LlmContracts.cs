@@ -224,8 +224,11 @@ public enum LlmCacheStatus
 /// <summary>The cache layer's report on one call; <see cref="Stored"/> is true when this call wrote an entry.</summary>
 public sealed record LlmCacheInfo(LlmCacheMode Mode, LlmCacheStatus Status, string Key, bool Stored);
 
-/// <summary>Where the response cache lives and which mode applies when a request names none.</summary>
-public sealed record LlmCacheSettings(string Directory, LlmCacheMode DefaultMode);
+/// <summary>
+/// Where the response cache lives and which mode applies when a request names none. <paramref name="Locked"/> means the
+/// host serves only <paramref name="DefaultMode"/>; a request may not choose another mode.
+/// </summary>
+public sealed record LlmCacheSettings(string Directory, LlmCacheMode DefaultMode, bool Locked = false);
 
 /// <summary>The exact wire names of <see cref="LlmCacheMode"/>: ordinal match only, any other spelling fails.</summary>
 public static class LlmCacheModes

@@ -311,6 +311,14 @@ internal static class EvalEndpoint
             return Invalid("overrides.cache_mode", "must be one of off, read_write, read_only, refresh.");
         }
 
+        // A replay host serves its one mode only: a request cannot ask for a write, a refresh or a bypass (T-06-13).
+        if (cacheSettings is { Locked: true } && parsedMode != cacheSettings.DefaultMode)
+        {
+            return Invalid(
+                "overrides.cache_mode",
+                $"this host replays recorded answers only: must be {LlmCacheModes.ToWire(cacheSettings.DefaultMode)}.");
+        }
+
         // A request can never switch on a cache the host does not have (T-03-09).
         if (parsedMode != LlmCacheMode.Off && cacheSettings is null)
         {

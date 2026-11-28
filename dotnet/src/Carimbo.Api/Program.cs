@@ -31,6 +31,9 @@ public static class CarimboApi
     // root (the working directory, so <repo>/.cache/llm for every just recipe) and .cache/ is git-ignored at any depth.
     private const string DefaultCacheDirectory = ".cache/llm";
 
+    // D-11, D-12: a replay host serves only recorded answers and holds nothing that could reach a provider.
+    private const string ReplayConfig = "Llm:Replay";
+
     public static WebApplication CreateApp(
         string[] args,
         Action<IServiceCollection>? configureServices = null,
@@ -143,8 +146,9 @@ public static class CarimboApi
         builder.Services.TryAddSingleton<IAgentToolbox>(_ => new McpAgentToolbox(
             new Uri(agentSettings.ToolsUrl),
             callTimeout: TimeSpan.FromSeconds(agentSettings.ToolCallTimeoutSeconds)));
-        var gatewayLog = RegisterAnthropicGatewayWhenUnclaimed(builder.Services, builder.Configuration);
-        var (cache, cacheLog) = ResolveCache(builder.Configuration, builder.Environment);
+        var replay = builder.Configuration.GetValue<bool>(ReplayConfig);
+        var gatewayLog = RegisterAnthropicGatewayWhenUnclaimed(builder.Services, builder.Configuration, replay);
+        var (cache, cacheLog) = ResolveCache(builder.Configuration, builder.Environment, replay);
         if (cache is not null)
         {
             builder.Services.AddSingleton(cache);
@@ -158,6 +162,10 @@ public static class CarimboApi
         app.Logger.LogInformation("{TracingStatus}", tracingLog);
 
         app.MapGet("/healthz", () => Results.Json(new { status = "ok" }));
+
+        // D-11: the eval client asks which kind of host it is talking to before it trusts a replayed table.
+        var modeName = replay ? "replay" : "live";
+        app.MapGet("/eval/mode", () => Results.Json(new { mode = modeName }));
         EvalEndpoint.TryMap(app, app.Logger);
         DecisionEndpoint.TryMap(app, app.Logger);
 
@@ -198,11 +206,25 @@ public static class CarimboApi
     /// <summary>
     /// Registers <see cref="AnthropicLlmGateway"/> when the host registered no <see cref="ILlmGateway"/> of its own
     /// (tests and the scripted host win) and a provider key resolves. Returns the one startup line to log; it names
-    /// the key's source variable or "missing", never a value (D-10).
+    /// the key's source variable or "missing", never a value (D-10). In replay mode (D-11, D-12) it registers
+    /// <see cref="ReplayOnlyLlmGateway"/> instead and returns before any provider key is looked at.
     /// </summary>
-    private static string RegisterAnthropicGatewayWhenUnclaimed(IServiceCollection services, IConfiguration configuration)
+    private static string RegisterAnthropicGatewayWhenUnclaimed(IServiceCollection services, IConfiguration configuration, bool replay)
     {
-        if (services.Any(d => d.ServiceType == typeof(ILlmGateway) && !d.IsKeyedService))
+        var hostRegistered = services.Any(d => d.ServiceType == typeof(ILlmGateway) && !d.IsKeyedService);
+        if (replay)
+        {
+            if (hostRegistered)
+            {
+                throw new InvalidOperationException(
+                    $"{ReplayConfig} is true but the host registered its own ILlmGateway: a replay host serves recorded answers only (D-12).");
+            }
+
+            services.AddSingleton<ILlmGateway, ReplayOnlyLlmGateway>();
+            return "model gateway: replay-only (no provider key is read)";
+        }
+
+        if (hostRegistered)
         {
             return "model gateway: host-registered";
         }
@@ -240,9 +262,11 @@ public static class CarimboApi
     /// Reads <c>Llm:Cache:Directory</c> and <c>Llm:Cache:Mode</c> (blank means unset) and decides whether the response
     /// cache runs (D-19, D-27). It runs only in Development or Eval (the environments where the eval route exists),
     /// read_write at <c>.cache/llm</c> unless configured; anywhere else it is off and configuring it fails startup.
-    /// Returns the settings (null when off) and the one startup line to log.
+    /// In replay mode (D-12) the cache is mandatory and locked: read_only over a directory that already exists, in
+    /// Development or Eval only. Returns the settings (null when off) and the one startup line to log.
     /// </summary>
-    private static (LlmCacheSettings? Settings, string Log) ResolveCache(IConfiguration configuration, IHostEnvironment environment)
+    private static (LlmCacheSettings? Settings, string Log) ResolveCache(
+        IConfiguration configuration, IHostEnvironment environment, bool replay)
     {
         var directory = NullIfBlank(configuration["Llm:Cache:Directory"]);
         var modeText = NullIfBlank(configuration["Llm:Cache:Mode"]);
@@ -251,6 +275,11 @@ public static class CarimboApi
         if (modeText is not null && !LlmCacheModes.TryParse(modeText, out mode))
         {
             throw new InvalidOperationException("Llm:Cache:Mode must be one of off, read_write, read_only, refresh.");
+        }
+
+        if (replay)
+        {
+            return ResolveReplayCache(directory, modeText is null ? LlmCacheMode.ReadOnly : mode, environment);
         }
 
         if (!environment.IsDevelopment() && !environment.IsEnvironment("Eval"))
@@ -278,6 +307,36 @@ public static class CarimboApi
         // The directory is not created here: LlmCacheStore creates it on the first stored answer.
         var path = Path.GetFullPath(directory ?? DefaultCacheDirectory, environment.ContentRootPath);
         return (new LlmCacheSettings(path, mode), $"response cache: {LlmCacheModes.ToWire(mode)} at {path}");
+    }
+
+    private static (LlmCacheSettings Settings, string Log) ResolveReplayCache(
+        string? directory, LlmCacheMode mode, IHostEnvironment environment)
+    {
+        if (!environment.IsDevelopment() && !environment.IsEnvironment("Eval"))
+        {
+            throw new InvalidOperationException(
+                $"{ReplayConfig} is true but the environment is {environment.EnvironmentName}: replay runs only in Development or Eval (D-12).");
+        }
+
+        if (mode != LlmCacheMode.ReadOnly)
+        {
+            throw new InvalidOperationException(
+                $"Llm:Cache:Mode is {LlmCacheModes.ToWire(mode)} but {ReplayConfig} is true: a replay host serves read_only only (D-12).");
+        }
+
+        if (directory is null)
+        {
+            throw new InvalidOperationException($"Llm:Cache:Directory must be set when {ReplayConfig} is true: it names the recorded answers (D-12).");
+        }
+
+        // Replay never creates the directory: a missing one is a wrong path, not an empty fixture set.
+        var path = Path.GetFullPath(directory, environment.ContentRootPath);
+        if (!Directory.Exists(path))
+        {
+            throw new InvalidOperationException($"Llm:Cache:Directory {path} does not exist, and {ReplayConfig} does not create it (D-12).");
+        }
+
+        return (new LlmCacheSettings(path, LlmCacheMode.ReadOnly, Locked: true), $"response cache: read_only at {path} (replay)");
     }
 
     /// <summary>
