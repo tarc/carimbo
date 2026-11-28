@@ -51,7 +51,7 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 - [x] **LLM-02**: Gateway records input, output, cache-read and cache-write tokens per call and computes cost from a versioned pricing table
 - [x] **LLM-03**: Each call emits one OpenTelemetry span carrying model, tokens and cost, with no prompt/response/PDF content
 - [x] **LLM-04**: A request-hash response cache (SHA-256 over the canonical final request, including a replicate salt) is enabled in dev/eval and off in production (D-07 refined)
-- [x] **LLM-05**: Cache supports read-write, read-only (replay) and refresh modes; hits report the original latency and cost; truncated or refused responses are never cached
+- [x] **LLM-05**: Cache supports read-write, read-only (replay) and refresh modes; hits report the original latency and cost; truncated or refused responses are never cached (D-54: refused and truncated answers are stored for replay only and never served to a new read_write run)
 - [x] **LLM-06**: Gateway shape (IChatClient vs direct SDK) and retry ownership are decided by a spike confirming PDF document blocks, raw output schema, cache-token usage and per-attempt visibility
 
 ### Extraction
@@ -86,7 +86,7 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 ### CI
 
 - [x] **CI-01**: GitHub Actions builds and tests both stacks on every PR
-- [ ] **CI-02**: PRs run the eval CI subset in cache-replay mode from committed fixtures with no secrets (fork-safe) and fail below configured per-grader thresholds
+- [ ] **CI-02**: PRs run the eval CI subset in cache-replay mode from committed fixtures with no secrets (fork-safe) and fail below configured per-grader thresholds (D-55: implemented as an exact baseline: any counted difference from the committed baseline fails, so no per-grader threshold is configured)
 - [ ] **CI-03**: A live eval tier runs only for same-repo changes or manual dispatch, with a budget abort
 - [ ] **CI-04**: Cache fixtures for the published run are committed so a reviewer can replay the eval suite with no API key (D-15 refined)
 

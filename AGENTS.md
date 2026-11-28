@@ -101,7 +101,7 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - Dev procedure with secretspec (optional; exporting the variable works too): run `secretspec config global init` once per machine, then `secretspec set CARIMBO_ANTHROPIC_API_KEY` at the prompt (never with the value as an argument), then `secretspec run -- claude --continue` (or `secretspec run -- opencode`), because an agent session sees only the variables present at launch.
 - An agent that invokes secretspec itself must pass `--reason` or set `SECRETSPEC_REASON`; the live recipes already do.
 - Never print, log, echo or commit a key. Agents check presence only, never the value.
-- Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just skeleton`, `just decisions` and `just dev-split`, with caps of US$1.00 per run (US$0.25 for the schema probe, US$0.10 for the agent probe, US$2.50 for the dev split) and US$5 per phase. CI uses no provider key.
+- Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just skeleton`, `just decisions` and `just dev-split`, with caps of US$1.00 per run (US$0.25 for the schema probe, US$0.10 for the agent probe, US$2.50 for the dev split) and US$5 per phase. Phase 6 instead has a one-time US$12 cap across all its paid steps, and each Phase 6 paid step takes a per-step cap decided at its approval checkpoint within that total, in place of the US$1.00 per-run default; the run order and the per-step check are in D-50. CI uses no provider key.
 
 ## What not to use
 
