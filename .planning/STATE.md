@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Phase 6 context gathered
-last_updated: "2026-11-13T15:54:07.004Z"
-last_activity: 2026-11-06
-last_activity_desc: "Phase 05 shipped as PR #11"
-state_head: e91b2dc8a69c20ac5d2b943730b54b67bf990ef4
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-11-28T21:59:00.100Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase 06 execution started
+state_head: 87f32ab74918cf894a89e8c94de25c3fdf807b23
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 78
+  completed_plans: 79
   percent: 75
 ---
 
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 
 ## Current Position
 
-Phase: 06 (Gated CI and Results) — READY TO EXECUTE
-Plan: Not started
+Phase: 06 (Gated CI and Results) — EXECUTING
+Plan: 2 of 20
 Status: Ready to execute
-Last activity: 2026-11-06 -- Phase 05 shipped as PR #11
+Last activity: 2026-11-28 — Phase 06 execution started
 
 Progress: [████████░░] 75%
 
@@ -139,6 +139,7 @@ Progress: [████████░░] 75%
 | Phase 05 P11 | 2h20m | 3 tasks | 9 files |
 | Phase 05 P12 | continuation after human decision (approx 5 min) | 3 tasks | 1 files |
 | Phase 05 P13 | 30min | 2 tasks | 4 files |
+| Phase 06 P01 | 7 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -271,6 +272,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11: the cost cap stopped the live dev run at 51 of 54 dev cases (US$2.30699480); the partial run and its replay are published verbatim and a second paid run needs a new approval
 - [Phase 05]: 05-12: tag list frozen as failure-tags-1 with grader-003 (human replied freeze-as-is); no rule, version, test or published run changed
 - [Phase 05]: D-48: failure-tags-1 with grader-003 frozen unchanged before any live test run; later change is a grader version bump
+- [Phase 06]: Effort switches the cache-key version (llm-cache-key-3/4) only when set, so every recorded llm-cache-key-1/2 key stays byte-identical; entries are written as llm-cache-entry-3 with key_fields.effort and v1/v2 still read with effort null (06-01)
 
 ### Pending Todos
 
@@ -325,6 +327,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-06T07:50:18.293Z
-Stopped at: Phase 6 context gathered
-Resume file: .planning/phases/06-gated-ci-and-results/06-CONTEXT.md
+Last session: 2026-11-28T21:58:59.797Z
+Stopped at: Completed 06-01-PLAN.md
+Resume file: None
