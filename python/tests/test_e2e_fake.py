@@ -370,7 +370,8 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
     refused = run_a["case-003"]["response"]
     assert refused["outcome"]["status"] == "refused"
     assert refused["attempts"][0]["cache"]["stored"] is True
-    # 1 attempt for case-001, 3 for case-002 (initial + 2 repairs) and the refusal of case-003 (D-54).
+    # 1 attempt for case-001, 3 for case-002 (initial + 2 repairs)
+    # and the refusal of case-003 (D-54).
     assert len(_cache_entries(tmp_path)) == 5
     for record in run_a.values():
         assert record["request"]["overrides"] is None
