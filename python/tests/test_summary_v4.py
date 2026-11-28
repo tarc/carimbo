@@ -772,3 +772,145 @@ def test_a_run_without_model_latency_prints_a_dash() -> None:
 
     assert "- model latency: -" in text
     assert "## Items" in text
+
+
+# --- the supplementary image row of D-51 (plan 06-05) -----------------------------------------------
+
+
+def _image(case_id: str, *paths: str, status: str = "success", correct: bool | None = None) -> dict:
+    """An image-only dev case; ``correct`` defaults to what the headline rule gives (D-01)."""
+    if correct is None and status not in ("infrastructure_failure", "harness_error"):
+        correct = status == "success" and not paths
+    return _grade(
+        case_id,
+        split="dev",
+        rendering="image_clean",
+        status=status,
+        correct=correct,
+        wrong=[{"path": path, "tag": "untagged"} for path in paths],
+    )
+
+
+def _supplementary(grades: list[dict[str, Any]], scope: str = "dev") -> dict[str, Any]:
+    summary = build_summary(grades, _meta(), None)
+    return summary["supplementary_rows"]["rows"][scope]["image_without_recipient_name"]
+
+
+def test_an_image_case_with_no_wrong_value_counts_as_correct() -> None:
+    row = _supplementary([_image("a")])
+
+    assert (row["cases"], row["correct"]) == (1, 1)
+
+
+def test_an_image_success_case_wrong_only_on_the_recipient_name_counts_as_correct() -> None:
+    row = _supplementary([_image("a", "recipient.name")])
+
+    assert (row["cases"], row["correct"]) == (1, 1)
+
+
+def test_an_image_success_case_wrong_on_the_name_and_another_field_is_not_correct() -> None:
+    row = _supplementary([_image("a", "recipient.name", "issuer.cnpj")])
+
+    assert (row["cases"], row["correct"]) == (1, 0)
+
+
+def test_an_image_validation_failed_case_wrong_only_on_the_name_is_not_correct() -> None:
+    row = _supplementary([_image("a", "recipient.name", status="validation_failed")])
+
+    assert (row["cases"], row["correct"]) == (1, 0)
+
+
+def test_an_image_infrastructure_failure_is_excluded_and_text_cases_never_enter() -> None:
+    text = _grade("t", split="dev", rendering="text", wrong=[], correct=True)
+    grades = [_image("a", "recipient.name"), _image("b", status="infrastructure_failure"), text]
+
+    row = _supplementary(grades)
+
+    assert (row["cases"], row["excluded"], row["correct"]) == (1, 1, 1)
+
+
+def test_the_row_counts_invoices_rate_and_interval_like_the_headline_rows() -> None:
+    grades = [
+        _image("a", "recipient.name"),
+        _image("b", "recipient.name", "number"),
+        _grade(
+            "b-twin",
+            split="dev",
+            rendering="image_scan",
+            base_case="b",
+            correct=False,
+            wrong=[{"path": "number", "tag": "untagged"}],
+        ),
+    ]
+
+    row = _supplementary(grades)
+
+    assert row == {
+        "cases": 3,
+        "invoices": 2,
+        "excluded": 0,
+        "correct": 1,
+        "rate": round(1 / 3, 4),
+        "ci95": row["ci95"],
+    }
+    assert row["ci95"] is not None
+
+
+def test_an_all_correct_row_equals_the_headline_image_row() -> None:
+    summary = build_summary(_dataset_grades(), _full_meta(), None)
+
+    for scope, rows in summary["headline"].items():
+        row = summary["supplementary_rows"]["rows"][scope]["image_without_recipient_name"]
+        assert row == rows["image"]
+
+
+def test_the_block_names_its_version_definition_and_the_same_scopes_as_the_headline() -> None:
+    summary = build_summary(_dataset_grades(), _full_meta(), None)
+    block = summary["supplementary_rows"]
+
+    assert block["version"] == "supplementary-rows-1"
+    assert "recipient.name" in block["definition"]
+    assert list(block["rows"]) == list(summary["headline"])
+    assert build_summary([_grade("a")], _meta(), None)["supplementary_rows"]["rows"] == {}
+
+
+def test_regrading_the_committed_dev_run_changes_only_the_declared_keys(tmp_path: Path) -> None:
+    published = REPO_ROOT / "evals" / "results" / "dev-split-20261106T001800Z"
+    committed = json.loads((published / "summary.json").read_text(encoding="utf-8"))
+    out = tmp_path / "regrade"
+    out.mkdir()
+
+    write_summary(out, grade_run(published, DATASET, schema_path=SCHEMA))
+    regraded = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+
+    # meta is the grading time, primary_metric already differs at HEAD (D-49 made its pointers
+    # null for a dev-only summary), the others are the keys this plan adds (D-01, D-07).
+    added = {"meta", "primary_metric", "supplementary_rows"}
+    assert {
+        key for key in set(committed) | set(regraded) if committed.get(key) != regraded.get(key)
+    } <= (added | {"config", "cases"})
+    assert {
+        key: value for key, value in regraded.items() if key not in added | {"config", "cases"}
+    } == {key: value for key, value in committed.items() if key not in added | {"config", "cases"}}
+    assert regraded["config"] == committed["config"] | {"efforts": []}
+    assert [{k: v for k, v in case.items() if k != "effort"} for case in regraded["cases"]] == (
+        committed["cases"]
+    )
+    assert {case["effort"] for case in regraded["cases"]} == {None}
+    image = regraded["supplementary_rows"]["rows"]["dev"]["image_without_recipient_name"]
+    assert image["cases"] == committed["headline"]["dev"]["image"]["cases"] == 21
+    assert regraded["summary_version"] == committed["summary_version"] == 4
+    assert regraded["grader_version"] == committed["grader_version"] == "grader-003"
+    assert regraded["tags_version"] == committed["tags_version"]
+
+
+def test_summary_md_shows_the_supplementary_row_as_not_a_primary_metric() -> None:
+    summary = build_summary(_dataset_grades(), _full_meta(), None)
+
+    text = render_markdown(summary)
+
+    lines = [line for line in text.splitlines() if line.startswith("supplementary")]
+    assert len(lines) == len(summary["headline"])
+    assert all("image_without_recipient_name" in line for line in lines)
+    assert all("not a primary metric" in line for line in lines)
+    assert text.index("## Correct invoices") < text.index(lines[0]) < text.index("## Rendering")

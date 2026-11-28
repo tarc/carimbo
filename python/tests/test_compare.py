@@ -810,3 +810,25 @@ def test_the_published_summaries_still_compare_and_report_their_run_state() -> N
     assert result.exit_code == 0, result.output
     assert "(incomplete, stopped: cost_cap)" in result.output
     assert "(incomplete)" in result.output
+
+
+def test_compare_loads_a_summary_with_supplementary_rows_and_ignores_the_block(
+    tmp_path: Path,
+) -> None:
+    cases = [_case("nfe-0001", True)]
+    plain = _summary(cases)
+    extended = _summary(cases) | {
+        "supplementary_rows": {
+            "version": "supplementary-rows-1",
+            "definition": "image cases wrong only on recipient.name count as correct",
+            "rows": {"dev": {"image_without_recipient_name": {"cases": 1, "correct": 1}}},
+        }
+    }
+    first, second = _pair(tmp_path, plain, extended)
+
+    loaded = compare.load_summary(second)
+    comparison = compare.compare_summaries(compare.load_summary(first), loaded)
+
+    assert loaded["supplementary_rows"]["version"] == "supplementary-rows-1"
+    assert comparison["changed"] == {}
+    assert comparison == compare.compare_summaries(plain, plain)
