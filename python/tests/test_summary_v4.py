@@ -774,7 +774,7 @@ def test_a_run_without_model_latency_prints_a_dash() -> None:
     assert "## Items" in text
 
 
-# --- the supplementary image row of D-51 (plan 06-05) -----------------------------------------------
+# --- the supplementary image row of D-51 (plan 06-05) ---------------------------------------
 
 
 def _image(case_id: str, *paths: str, status: str = "success", correct: bool | None = None) -> dict:
@@ -787,7 +787,7 @@ def _image(case_id: str, *paths: str, status: str = "success", correct: bool | N
         rendering="image_clean",
         status=status,
         correct=correct,
-        wrong=[{"path": path, "tag": "untagged"} for path in paths],
+        wrong=[{"path": path, "scope": "header", "tag": "untagged"} for path in paths],
     )
 
 
@@ -839,7 +839,7 @@ def test_the_row_counts_invoices_rate_and_interval_like_the_headline_rows() -> N
             rendering="image_scan",
             base_case="b",
             correct=False,
-            wrong=[{"path": "number", "tag": "untagged"}],
+            wrong=[{"path": "number", "scope": "header", "tag": "untagged"}],
         ),
     ]
 

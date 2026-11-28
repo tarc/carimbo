@@ -83,6 +83,14 @@ TOKEN_FIELDS = (
     "cache_write_5m_tokens",
     "cache_write_1h_tokens",
 )
+# The supplementary rows block (D-51, CONTEXT D-01): declared before the first test run.
+SUPPLEMENTARY_VERSION = "supplementary-rows-1"
+SUPPLEMENTARY_DEFINITION = (
+    "image_without_recipient_name: the image-only cases of the scope that have a verdict; a case "
+    "is correct when its status is success and every wrong value has the path recipient.name "
+    "(D-51); supplementary, not a primary metric"
+)
+RECIPIENT_NAME = "recipient.name"
 CONFIG_KEYS = {
     "models_requested": "model_requested",
     "models_returned": "model_returned",
@@ -268,6 +276,28 @@ def correct_row(cases: list[dict[str, Any]]) -> dict[str, Any]:
         "rate": rate(correct, len(counted)),
         "ci95": None if interval is None else [float(bound) for bound in interval],
     }
+
+
+def image_without_recipient_name(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """The supplementary row of D-51: image-only cases that are right apart from ``recipient.name``.
+
+    Counted like :func:`correct_row` over the image-only cases of the scope, except that a case is
+    correct when its status is ``success`` and every wrong value has the path ``recipient.name``
+    (a case with no wrong value is correct too). It is never a primary metric and moves no grade.
+    """
+    image = [case for case in cases if case.get("rendering") not in (None, "text")]
+    return correct_row(
+        [
+            case
+            if case.get("correct") is None
+            else {
+                **case,
+                "correct": case["status"] == "success"
+                and all(value.get("path") == RECIPIENT_NAME for value in case.get("wrong") or []),
+            }
+            for case in image
+        ]
+    )
 
 
 def silent_block(cases: list[dict[str, Any]]) -> dict[str, Any]:
@@ -690,6 +720,15 @@ def build_summary(
         "headline": {
             name: _headline(members) for name, members in groups.items() if name != "overall"
         },
+        "supplementary_rows": {
+            "version": SUPPLEMENTARY_VERSION,
+            "definition": SUPPLEMENTARY_DEFINITION,
+            "rows": {
+                name: {"image_without_recipient_name": image_without_recipient_name(members)}
+                for name, members in groups.items()
+                if name != "overall"
+            },
+        },
         "slices": {
             name: {sl.slice_id: correct_row(_in_slice(members, sl)) for sl in SLICES}
             for name, members in groups.items()
@@ -771,6 +810,23 @@ def _hazard_notes(summary: dict[str, Any]) -> list[str]:
     return notes
 
 
+def _supplementary_lines(summary: dict[str, Any]) -> list[str]:
+    """One line per scope for the D-51 row, labelled supplementary and not a primary metric."""
+    lines: list[str] = []
+    for scope, rows in summary["supplementary_rows"]["rows"].items():
+        row = rows["image_without_recipient_name"]
+        rate_text = "-" if row["rate"] is None else f"{row['rate']:.4f}"
+        interval = row["ci95"]
+        interval_text = "-" if interval is None else f"[{interval[0]:.4f}, {interval[1]:.4f}]"
+        lines.append(
+            f"supplementary, not a primary metric: {scope} "
+            f"image_without_recipient_name {row['correct']}/{row['cases']} correct "
+            f"({row['invoices']} invoices, {row['excluded']} excluded), rate {rate_text}, "
+            f"95% interval {interval_text}"
+        )
+    return lines
+
+
 def _correct_invoices_lines(summary: dict[str, Any]) -> list[str]:
     lines = ["## Correct invoices", "", *ROW_HEADER]
     headline = summary["headline"]
@@ -779,8 +835,16 @@ def _correct_invoices_lines(summary: dict[str, Any]) -> list[str]:
     for scope, rows in headline.items():
         for row_name in ("text", "image", "pooled"):
             lines.append(_row_line(_scope_label(scope, row_name), rows[row_name]))
+    supplementary = _supplementary_lines(summary)
     notes = _hazard_notes(summary)
-    return [*lines, "", *(f"- {note}" for note in notes), *([""] if notes else [])]
+    return [
+        *lines,
+        "",
+        *supplementary,
+        *([""] if supplementary else []),
+        *(f"- {note}" for note in notes),
+        *([""] if notes else []),
+    ]
 
 
 def _silent_lines(summary: dict[str, Any]) -> list[str]:
