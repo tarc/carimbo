@@ -705,22 +705,127 @@ public class CachingGatewayTests
         });
     }
 
-    [Fact]
-    public async Task A_refresh_that_does_not_end_the_turn_keeps_the_previous_entry()
+    [Theory]
+    [InlineData(LlmStopReason.MaxTokens)]
+    [InlineData(LlmStopReason.Refusal)]
+    public async Task A_refresh_that_ends_in_a_refusal_or_truncation_keeps_the_complete_entry(LlmStopReason stop)
     {
         await WithTempDirectory(async dir =>
         {
-            var answers = new Queue<LlmResponse>([Answer("{\"v\":1}"), Answer("truncated", LlmStopReason.MaxTokens)]);
+            var answers = new Queue<LlmResponse>([Answer("{\"v\":1}"), Answer("incomplete", stop)]);
             var inner = new CountingGateway(_ => answers.Dequeue());
 
             await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request(), Ct);
             var refreshed = await Gateway(dir, inner, LlmCacheMode.Refresh).CompleteAsync(Request(), Ct);
             var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
 
-            Assert.Equal(LlmStopReason.MaxTokens, refreshed.StopReason);
+            Assert.Equal(stop, refreshed.StopReason);
             Assert.False(refreshed.Cache!.Stored);
             Assert.Equal("{\"v\":1}", replay.Text);
             Assert.Equal(LlmStopReason.EndTurn, replay.StopReason);
+        });
+    }
+
+    [Theory]
+    [InlineData(LlmStopReason.MaxTokens)]
+    [InlineData(LlmStopReason.Refusal)]
+    public async Task A_refresh_over_a_stored_incomplete_answer_writes_the_new_incomplete_answer(LlmStopReason stop)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var answers = new Queue<LlmResponse>([Answer("first", stop), Answer("second", stop)]);
+            var inner = new CountingGateway(_ => answers.Dequeue());
+
+            await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request(), Ct);
+            var refreshed = await Gateway(dir, inner, LlmCacheMode.Refresh).CompleteAsync(Request(), Ct);
+            var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
+
+            Assert.True(refreshed.Cache!.Stored);
+            Assert.Equal("second", replay.Text);
+            Assert.Equal(stop, replay.StopReason);
+            Assert.Single(EntryFiles(dir));
+        });
+    }
+
+    [Theory]
+    [InlineData(LlmStopReason.MaxTokens)]
+    [InlineData(LlmStopReason.Refusal)]
+    public async Task A_refresh_that_ends_the_turn_replaces_a_stored_incomplete_answer(LlmStopReason stop)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var answers = new Queue<LlmResponse>([Answer("incomplete", stop), Answer("{\"v\":2}")]);
+            var inner = new CountingGateway(_ => answers.Dequeue());
+
+            await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request(), Ct);
+            var refreshed = await Gateway(dir, inner, LlmCacheMode.Refresh).CompleteAsync(Request(), Ct);
+            var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
+
+            Assert.True(refreshed.Cache!.Stored);
+            Assert.Equal(LlmStopReason.EndTurn, replay.StopReason);
+            Assert.Equal("{\"v\":2}", replay.Text);
+        });
+    }
+
+    [Theory]
+    [InlineData(LlmStopReason.StopSequence)]
+    [InlineData(LlmStopReason.Other)]
+    public async Task A_refresh_never_stores_a_stop_sequence_or_other_answer(LlmStopReason stop)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var answers = new Queue<LlmResponse>([Answer("{\"v\":1}"), Answer("odd", stop)]);
+            var inner = new CountingGateway(_ => answers.Dequeue());
+
+            await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request(), Ct);
+            var refreshed = await Gateway(dir, inner, LlmCacheMode.Refresh).CompleteAsync(Request(), Ct);
+            var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
+
+            Assert.False(refreshed.Cache!.Stored);
+            Assert.Equal("{\"v\":1}", replay.Text);
+        });
+    }
+
+    [Theory]
+    [InlineData(LlmStopReason.MaxTokens)]
+    [InlineData(LlmStopReason.Refusal)]
+    public async Task Read_write_over_a_stored_refusal_or_truncation_asks_the_model_and_overwrites_it(LlmStopReason stop)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var answers = new Queue<LlmResponse>([Answer("incomplete", stop), Answer("{\"v\":2}")]);
+            var inner = new CountingGateway(_ => answers.Dequeue());
+            var gateway = Gateway(dir, inner, LlmCacheMode.ReadWrite);
+
+            var recorded = await gateway.CompleteAsync(Request(), Ct);
+            var asked = await gateway.CompleteAsync(Request(), Ct);
+            var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
+
+            Assert.Equal(stop, recorded.StopReason);
+            Assert.Equal(2, inner.Calls);
+            Assert.Equal(LlmCacheStatus.Miss, asked.Cache!.Status);
+            Assert.True(asked.Cache.Stored);
+            Assert.Equal(1, asked.HttpAttempts);
+            Assert.Equal(LlmStopReason.EndTurn, asked.StopReason);
+            Assert.Equal("{\"v\":2}", replay.Text);
+            Assert.Equal(LlmStopReason.EndTurn, replay.StopReason);
+            Assert.Single(EntryFiles(dir));
+        });
+    }
+
+    [Fact]
+    public async Task Read_write_over_a_stored_end_turn_answer_still_hits()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var inner = new CountingGateway(_ => Answer());
+            var gateway = Gateway(dir, inner, LlmCacheMode.ReadWrite);
+
+            await gateway.CompleteAsync(Request(), Ct);
+            var second = await gateway.CompleteAsync(Request(), Ct);
+
+            Assert.Equal(LlmCacheStatus.Hit, second.Cache!.Status);
+            Assert.Equal(1, inner.Calls);
         });
     }
 
