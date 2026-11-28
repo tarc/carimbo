@@ -300,6 +300,8 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just dev-split` | Live: extract the 54 `dev` cases of `data/dataset` with Claude and grade them (paid, capped at US$2.50 per run; this recipe only) |
 | `just dev-split 2.50 read_only` | Replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred |
 | `just agent-probe` | Live: probe tools plus structured output on the agent conversation (paid, capped at US$0.10, rewrites `docs/spikes/03-agent-probe.md`) |
+| `just model-probe` | Live: probe `claude-haiku-5-5` on PDF plus structured output at several efforts (paid, capped at US$0.25, rewrites `docs/spikes/04-haiku-55-probe.md`) |
+| `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | Live: run `data/dataset` with the typed model, effort, cost cap and reserve, then grade (paid; the Phase 6 runs, each capped within the US$12 Phase 6 total) |
 | `just spike-live` | Live: re-run the LLM gateway spike (paid, rewrites `docs/spikes/01-llm-gateway.md`) |
 | `just schema-probe` | Live: probe the v2 schema and a cached two-turn conversation (paid, rewrites `docs/spikes/02-schema-probe.md`) |
 
@@ -319,7 +321,7 @@ devenv does not provide Docker. Any Docker engine with compose v2 works, and it 
 
 ## Secrets and live calls
 
-The provider key is optional. Without it, `just check` runs everything against the fake model client, and the live recipes (`just skeleton`, `just decisions`, `just dev-split`, `just spike-live`, `just schema-probe`, `just agent-probe`) exit 2 without calling the model when no key is available.
+The provider key is optional. Without it, `just check` runs everything against the fake model client, and the live recipes (`just skeleton`, `just decisions`, `just dev-split`, `just eval-run`, `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`) exit 2 without calling the model when no key is available.
 
 **Without secretspec (any reviewer).** Export `CARIMBO_ANTHROPIC_API_KEY` in the shell that runs just. To keep the value out of your shell history:
 

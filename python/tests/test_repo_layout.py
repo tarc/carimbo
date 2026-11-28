@@ -150,6 +150,7 @@ def test_live_recipes_resolve_the_key_through_secretspec_and_never_echo_it() -> 
         "skeleton",
         "decisions",
         "dev-split",
+        "eval-run",
     ):
         assert any("_with-provider-key" in line for line in recipes[live]), live
 
@@ -332,3 +333,31 @@ def test_model_probe_recipe_is_capped_and_writes_its_spike_doc() -> None:
     ):
         assert body.count(required) == 1, required
 
+
+def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> None:
+    justfile = _read("justfile")
+    assert "\neval-run model effort max_cost reserve *flags:\n" in justfile
+    recipes = _recipes()
+    assert any("_eval-run" in line for line in recipes["eval-run"])
+    body = "\n".join(recipes["_eval-run"])
+    for required in (
+        'carimbo-evals run --cases data/dataset --out "${run_dir}"',
+        "--model {{ model }}",
+        "--effort {{ effort }}",
+        "--prompt-version extract-003 --max-repairs 2",
+        "--max-cost-usd {{ max_cost }}",
+        "--reserve-usd {{ reserve }}",
+        "--cache-mode read_write",
+        "{{ flags }}",
+        "dataset-check",
+        'Llm__Cache__Directory="${PWD}/.cache/llm"',
+        'grade --run "${run_dir}" --cases data/dataset',
+        "${EVAL_RUN_DIR:-",
+    ):
+        assert body.count(required) == 1, required
+    # The one recipe that can reach the holdout does so only through typed trailing flags.
+    assert _test_split_leaks(justfile) == []
+    for name in ("README.md", "AGENTS.md"):
+        text = _read(name)
+        assert "just model-probe" in text, f"{name} lacks the model probe"
+        assert "just eval-run" in text, f"{name} lacks eval-run"
