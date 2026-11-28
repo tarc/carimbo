@@ -88,6 +88,7 @@ CONFIG_KEYS = {
     "models_returned": "model_returned",
     "prompt_versions": "prompt_version",
     "max_repairs": "max_repairs",
+    "efforts": "effort",
     "schema_sha256s": "schema_sha256",
     "pricing_versions": "pricing_version",
     "cache_modes": "cache_mode",

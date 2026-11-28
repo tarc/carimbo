@@ -57,6 +57,8 @@ REPLICATE_SALT_RE = re.compile(r"[A-Za-z0-9._-]{1,64}", re.ASCII)
 # Which models and prompt versions exist stays the endpoint's call: it answers an unknown one
 # with a 400.
 MAX_REPAIRS_LIMIT = 5
+# The effort levels the endpoint's overrides.effort accepts (D-07); it validates again.
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The manifest splits of data/dataset a run can be limited to (D-19). Which one a recipe may pass to
 # a live run is the justfile's call.
 SPLITS = ("dev", "test")
@@ -90,6 +92,14 @@ def _cache_mode(value: str | None) -> str | None:
     if value is not None and value not in CACHE_MODES:
         raise typer.BadParameter(
             f"{value!r} must be one of {', '.join(CACHE_MODES)}", param_hint="--cache-mode"
+        )
+    return value
+
+
+def _effort(value: str | None) -> str | None:
+    if value is not None and value not in EFFORTS:
+        raise typer.BadParameter(
+            f"{value!r} must be one of {', '.join(EFFORTS)}", param_hint="--effort"
         )
     return value
 
@@ -230,6 +240,14 @@ def run(
             help="Repair attempts after a failed first attempt, 0 to 5 (default: the host's).",
         ),
     ] = None,
+    effort: Annotated[
+        str | None,
+        typer.Option(
+            "--effort",
+            help="Effort for every request, sent as overrides.effort: low, medium, high, xhigh "
+            "or max (default: the host's, which sends none).",
+        ),
+    ] = None,
 ) -> None:
     """Run the selected cases through the eval endpoint and store one JSONL record per case.
 
@@ -255,6 +273,8 @@ def run(
         overrides["prompt_version"] = prompt_version
     if max_repairs is not None:
         overrides["max_repairs"] = max_repairs
+    if _effort(effort) is not None:
+        overrides["effort"] = effort
 
     try:
         selected = discover_cases(cases)
