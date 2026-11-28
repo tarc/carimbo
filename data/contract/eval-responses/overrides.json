@@ -7,8 +7,9 @@
     "prompt_version": "extract-002",
     "repair_prompt_version": "repair-001",
     "max_repairs": 0,
+    "effort": "medium",
     "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
-    "pricing_version": "anthropic-2026-10-04",
+    "pricing_version": "anthropic-2026-11-12",
     "reference_date": "2026-10-01",
     "cache_mode": "off",
     "replicate_salt": "golden-1"

@@ -499,7 +499,7 @@ public class ExtractorTests
         // The context may carry the reference date and the per-request overrides, and nothing else about the eval case.
         Assert.Equal(["Overrides", "ReferenceDate"], PublicInstanceProperties(typeof(ExtractionContext)));
         Assert.Equal(
-            ["CacheMode", "MaxRepairs", "Model", "PromptVersion", "ReplicateSalt"],
+            ["CacheMode", "Effort", "MaxRepairs", "Model", "PromptVersion", "ReplicateSalt"],
             PublicInstanceProperties(typeof(ExtractionOverrides)));
     }
 

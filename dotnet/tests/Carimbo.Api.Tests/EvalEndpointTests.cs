@@ -412,7 +412,7 @@ public class EvalEndpointTests
 
         Assert.Equal("0.00200000", (string?)json["cost_usd"]);
         Assert.Null((string?)json["cost_warning"]);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     [Fact]
@@ -430,7 +430,7 @@ public class EvalEndpointTests
         Assert.Null(attempt["cost_usd"]);
         Assert.Equal("unpriced_model:mystery-model", (string?)attempt["cost_warning"]);
         AssertTopLevelEqualsSums(json);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public class EvalEndpointTests
         Assert.Equal("overloaded", (string?)attempt["failure"]!["kind"]);
         Assert.Equal(0, (long?)json["usage"]!["input_tokens"]);
         AssertTopLevelEqualsSums(json);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     // ---------------------------------------------------------------- contract 2: reference date (D-11, T-02-23)

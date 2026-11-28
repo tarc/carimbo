@@ -146,8 +146,19 @@ def test_the_overrides_fixture_echoes_every_override_of_the_request() -> None:
     assert effective.max_repairs == request.overrides.max_repairs
     assert effective.cache_mode == request.overrides.cache_mode
     assert effective.replicate_salt == request.overrides.replicate_salt
+    assert effective.effort == request.overrides.effort
     assert effective.reference_date == request.reference_date
     assert _responses()["overrides"].case_id == request.case_id
+
+
+def test_every_other_golden_echoes_no_effort() -> None:
+    request = EvalRequest.model_validate_json(REQUEST.read_text(encoding="utf-8"))
+    assert request.overrides is not None
+    assert request.overrides.effort == "medium"
+
+    others = {name: r for name, r in _responses().items() if name != "overrides"}
+    assert others
+    assert all(r.effective.effort is None for r in others.values())
 
 
 def test_the_request_example_is_contract_3() -> None:
