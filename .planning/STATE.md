@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-05-PLAN.md
-last_updated: "2026-11-28T23:01:45.776Z"
+stopped_at: Completed 06-06-PLAN.md
+last_updated: "2026-11-28T23:07:41.218Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: f73c1909ab38f4a41b41f6a9bd3f03d80d3795e9
+state_head: b38019d77e306cacca0089258ed5ce360a4290ca
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 83
+  completed_plans: 84
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 6 of 20
+Plan: 7 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -144,6 +144,7 @@ Progress: [████████░░] 75%
 | Phase 06 P04 | 70 min | 3 tasks | 4 files |
 | Phase 06 P02 | 31 min | 2 tasks | 11 files |
 | Phase 06 P05 | 9 min | 3 tasks | 9 files |
+| Phase 06 P06 | 15 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -283,6 +284,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-02: overrides.effort is an ordinal allow-list (low, medium, high, xhigh, max), null counts as absent, 400 never echoes the value; effective.effort is always present and nullable; eval contract stays version 3
 - [Phase 06]: 06-02: pricing_version anthropic-2026-11-12 adds claude-haiku-5-5 (0.10/0.125/0.20/0.01/0.50 per MTok, prompts up to 100,000 tokens) and corrects Sonnet 5.5 cache_read to 0.10
 - [Phase 06]: 06-05: --ci-subset intersects the manifest ci_subset with discovered cases and exits 2 naming the manifest when there is none; compare needs no code for supplementary_rows (unknown keys ignored)
+- [Phase 06]: Plan 06-06: CachingLlmGateway stores refusal and max_tokens answers (D-54); read_only serves any entry, read_write serves only end_turn and tool_use, refresh never degrades a complete entry; stop_sequence and other stay unstored
 
 ### Pending Todos
 
@@ -337,6 +339,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T23:01:45.589Z
-Stopped at: Completed 06-05-PLAN.md
+Last session: 2026-11-28T23:07:41.024Z
+Stopped at: Completed 06-06-PLAN.md
 Resume file: None
