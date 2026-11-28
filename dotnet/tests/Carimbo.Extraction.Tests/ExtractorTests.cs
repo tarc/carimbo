@@ -480,12 +480,12 @@ public class ExtractorTests
     [Fact]
     public void Provider_request_type_has_no_member_that_could_carry_eval_metadata()
     {
-        // PromptVersion, RepairPromptVersion, ReplicateSalt and CacheMode are request identity for the response
-        // cache (LLM-04, EXT-05), not case metadata: they carry no case id, label or expectation.
+        // PromptVersion, RepairPromptVersion, ReplicateSalt, CacheMode and Effort are request identity for the
+        // response cache (LLM-04, EXT-05, D-07), not case metadata: they carry no case id, label or expectation.
         Assert.Equal(
             [
-                "CacheDocument", "CacheMode", "Document", "FollowUps", "MaxTokens", "Model", "OutputSchemaJson",
-                "Prompt", "PromptVersion", "RepairPromptVersion", "ReplicateSalt", "SystemPrompt", "Tools",
+                "CacheDocument", "CacheMode", "Document", "Effort", "FollowUps", "MaxTokens", "Model",
+                "OutputSchemaJson", "Prompt", "PromptVersion", "RepairPromptVersion", "ReplicateSalt", "SystemPrompt", "Tools",
             ],
             PublicInstanceProperties(typeof(LlmRequest)));
         Assert.Equal(["Blocks", "Role", "Text", "ToolResults"], PublicInstanceProperties(typeof(LlmTurn)));
