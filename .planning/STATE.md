@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-11-28T21:59:00.100Z"
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-11-28T22:03:05.025Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 87f32ab74918cf894a89e8c94de25c3fdf807b23
+state_head: bfdf99a9f2eba437f9545c51f7520922364084a4
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 79
+  completed_plans: 80
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 2 of 20
+Plan: 3 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -140,6 +140,7 @@ Progress: [████████░░] 75%
 | Phase 05 P12 | continuation after human decision (approx 5 min) | 3 tasks | 1 files |
 | Phase 05 P13 | 30min | 2 tasks | 4 files |
 | Phase 06 P01 | 7 min | 2 tasks | 8 files |
+| Phase 06 P03 | 5 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -273,6 +274,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-12: tag list frozen as failure-tags-1 with grader-003 (human replied freeze-as-is); no rule, version, test or published run changed
 - [Phase 05]: D-48: failure-tags-1 with grader-003 frozen unchanged before any live test run; later change is a grader version bump
 - [Phase 06]: Effort switches the cache-key version (llm-cache-key-3/4) only when set, so every recorded llm-cache-key-1/2 key stays byte-identical; entries are written as llm-cache-entry-3 with key_fields.effort and v1/v2 still read with effort null (06-01)
+- [Phase 06]: 06-03: D-50 to D-58 recorded before any paid step or test-split look: one-time US$12 Phase 6 cap with per-step caps, supplementary image row without recipient.name (D-51), one more Phase 7 test look (D-52), keyless replay (D-53), stored refusals (D-54), exact-baseline PR gate (D-55)
+- [Phase 06]: 06-03: user decisions of 2026-11-13 recorded: a resume of the same test-split run under its own approval completes the one look (D-50); read_only of skeleton, dev-split and decisions needs no provider key (D-53); every-number rule for RESULTS.md and the README figures region (D-56)
 
 ### Pending Todos
 
@@ -327,6 +330,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T21:58:59.797Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-11-28T22:03:04.190Z
+Stopped at: Completed 06-03-PLAN.md
 Resume file: None
