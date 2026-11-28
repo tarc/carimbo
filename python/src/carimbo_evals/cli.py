@@ -494,9 +494,8 @@ def replay(
 
     Sends the cases the published summary graded, with overrides rebuilt from run.json and the
     summary and cache_mode read_only, to a host that answers replay on GET /eval/mode; it refuses
-    any other host before a case is sent. There is no --allow-test-split here: the replay barrier
-    is the host's proof, not a flag (D-11, D-53). The eval key is read only from
-    CARIMBO_EVAL_API_KEY.
+    any other host before a case is sent. The replay barrier is the host's proof of replay mode,
+    not a flag (D-11, D-53). The eval key is read only from CARIMBO_EVAL_API_KEY.
     """
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
