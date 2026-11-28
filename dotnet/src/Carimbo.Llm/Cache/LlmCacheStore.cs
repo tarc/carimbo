@@ -18,7 +18,8 @@ public sealed record LlmCacheKeyFields(
     string? DocumentSha256,
     string ReplicateSalt,
     int FollowUpCount,
-    int ToolCount = 0)
+    int ToolCount = 0,
+    string? Effort = null)
 {
     public static LlmCacheKeyFields From(LlmRequest request) => new(
         request.Model,

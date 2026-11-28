@@ -26,6 +26,12 @@ public static class LlmCacheKey
     /// <summary>The recipe for requests that carry a system prompt, tools, content blocks or tool results, or no document.</summary>
     public const string ToolConversationVersion = "llm-cache-key-2";
 
+    /// <summary>The recipe for a legacy-shaped request that sets an effort.</summary>
+    public const string EffortVersion = "llm-cache-key-3";
+
+    /// <summary>The recipe for a tool-conversation-shaped request that sets an effort.</summary>
+    public const string ToolConversationEffortVersion = "llm-cache-key-4";
+
     /// <summary>Every <see cref="LlmRequest"/> property that is part of the key.</summary>
     public static IReadOnlyList<string> KeyedProperties { get; } =
     [

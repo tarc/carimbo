@@ -201,7 +201,7 @@ public class CachingGatewayTests
             foreach (var file in files)
             {
                 using var parsed = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(file));
-                Assert.Equal("llm-cache-entry-2", parsed.RootElement.GetProperty("entry_version").GetString());
+                Assert.Equal("llm-cache-entry-3", parsed.RootElement.GetProperty("entry_version").GetString());
                 Assert.Equal(
                     System.Text.Json.JsonValueKind.Array,
                     parsed.RootElement.GetProperty("response").GetProperty("blocks").ValueKind);
@@ -274,6 +274,120 @@ public class CachingGatewayTests
             Assert.Equal(0, replay.HttpAttempts);
             Assert.Equal("msg_phase3", replay.ProviderMessageId);
             Assert.Equal(0.0025m, replay.Cost!.AmountUsd);
+        });
+    }
+
+    /// <summary>An entry file exactly as Phase 4 and 5 wrote it: llm-cache-entry-2, blocks and tool_count, no effort.</summary>
+    private static string BlocksEntryJson(string key) =>
+        $$"""
+        {
+          "entry_version": "llm-cache-entry-2",
+          "key": "{{key}}",
+          "key_fields": {
+            "model": "claude-haiku-4-5",
+            "prompt_version": "extract-003",
+            "repair_prompt_version": null,
+            "schema_sha256": "{{Hex(Encoding.UTF8.GetBytes("{\"type\":\"object\"}"))}}",
+            "document_sha256": "{{Hex(Pdf)}}",
+            "replicate_salt": "",
+            "follow_up_count": 0,
+            "tool_count": 0
+          },
+          "recorded_at": "2026-10-20T09:30:00.000Z",
+          "response": {
+            "text": "{\"ok\":true}",
+            "stop_reason": "end_turn",
+            "stop_detail": null,
+            "blocks": [{ "kind": "text", "text": "{\"ok\":true}", "signature": null, "data": null, "tool_call": null }],
+            "usage": {
+              "input_tokens": 1200,
+              "output_tokens": 340,
+              "cache_read_tokens": 50,
+              "cache_write_5m_tokens": 0,
+              "cache_write_1h_tokens": 0
+            },
+            "model_requested": "claude-haiku-4-5",
+            "model_returned": "claude-haiku-4-5",
+            "provider_message_id": "msg_phase5",
+            "latency_ms": 1234,
+            "original_http_attempts": 1,
+            "cost": null
+          }
+        }
+        """;
+
+    [Fact]
+    public async Task An_entry_written_in_the_llm_cache_entry_2_format_is_still_a_hit_with_its_blocks()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var request = Request();
+            var key = LlmCacheKey.Compute(request);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(new LlmCacheStore(dir).PathFor(key), BlocksEntryJson(key));
+            var store = new LlmCacheStore(dir);
+            var inner = new CountingGateway(_ => Answer("must not be called"));
+
+            var replay = await Gateway(dir, inner).CompleteAsync(request, Ct);
+
+            Assert.Equal(0, inner.Calls);
+            Assert.Equal(LlmCacheStatus.Hit, replay.Cache!.Status);
+            Assert.Equal("msg_phase5", replay.ProviderMessageId);
+            Assert.Equal([LlmContentBlock.OfText("{\"ok\":true}")], replay.Blocks);
+            Assert.True(store.TryRead(key, out var entry));
+            Assert.Null(entry.KeyFields.Effort);
+        });
+    }
+
+    [Fact]
+    public async Task An_entry_in_the_llm_cache_entry_1_format_reads_with_no_effort()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var key = LlmCacheKey.Compute(Request());
+            Directory.CreateDirectory(dir);
+            var store = new LlmCacheStore(dir);
+            File.WriteAllText(store.PathFor(key), LegacyEntryJson(key));
+
+            Assert.True(store.TryRead(key, out var entry));
+            Assert.Null(entry.KeyFields.Effort);
+            await Task.CompletedTask;
+        });
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(LlmEffort.Low, "low")]
+    [InlineData(LlmEffort.XHigh, "xhigh")]
+    public async Task A_stored_entry_records_the_effort_that_produced_it(LlmEffort? effort, string? wire)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var request = Request() with { Effort = effort };
+            await Gateway(dir, new CountingGateway(_ => Answer()), LlmCacheMode.ReadWrite).CompleteAsync(request, Ct);
+
+            var path = Assert.Single(EntryFiles(dir));
+            using var parsed = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path));
+            var fields = parsed.RootElement.GetProperty("key_fields");
+            Assert.Equal("llm-cache-entry-3", parsed.RootElement.GetProperty("entry_version").GetString());
+            Assert.True(fields.TryGetProperty("effort", out var stored));
+            Assert.Equal(wire, stored.ValueKind == System.Text.Json.JsonValueKind.Null ? null : stored.GetString());
+        });
+    }
+
+    [Fact]
+    public async Task A_replay_never_serves_an_answer_recorded_at_another_effort()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var inner = new CountingGateway(_ => Answer());
+            await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request() with { Effort = LlmEffort.Low }, Ct);
+
+            var ex = await Assert.ThrowsAsync<LlmGatewayException>(
+                () => Gateway(dir, inner).CompleteAsync(Request() with { Effort = LlmEffort.High }, Ct));
+
+            Assert.Equal(LlmFailureKind.CacheMiss, ex.Kind);
+            Assert.Equal(1, inner.Calls);
         });
     }
 
@@ -681,7 +795,7 @@ public class CachingGatewayTests
                 File.WriteAllBytes(path, [0x00, 0xFF, 0x7B, 0x13, 0x37]);
                 break;
             case "wrong_version":
-                File.WriteAllText(path, File.ReadAllText(path).Replace("llm-cache-entry-2", "llm-cache-entry-0", StringComparison.Ordinal));
+                File.WriteAllText(path, File.ReadAllText(path).Replace("llm-cache-entry-3", "llm-cache-entry-0", StringComparison.Ordinal));
                 break;
             case "other_key":
                 var other = Request("another-replicate");
@@ -780,7 +894,7 @@ public class CachingGatewayTests
             Assert.Equal(LlmCacheKey.Compute(Request()) + ".json", Path.GetFileName(file));
 
             using var parsed = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(file));
-            Assert.Equal("llm-cache-entry-2", parsed.RootElement.GetProperty("entry_version").GetString());
+            Assert.Equal("llm-cache-entry-3", parsed.RootElement.GetProperty("entry_version").GetString());
 
             var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
             Assert.Equal(LlmCacheStatus.Hit, replay.Cache!.Status);

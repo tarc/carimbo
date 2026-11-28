@@ -285,6 +285,64 @@ public class CacheKeyTests
         Assert.Throws<ArgumentException>(() => LlmCacheKey.Compute(request));
     }
 
+    // llm-cache-key-3 and llm-cache-key-4 vectors (D-07). The two hex keys were computed outside the code under test
+    // with Python hashlib over the canonical JSON built below: the pinned llm-cache-key-1 object with the version
+    // swapped and "effort":"medium" inserted right after max_tokens, and the pinned llm-cache-key-2 pin A object
+    // with the version swapped and "effort":"high" inserted right after max_tokens.
+    private const string PinnedEffortLegacyKey = "563df9b291f67805ca0556c9e1b6a19b36232239beec8ac1a822366f2f984fd3";
+
+    private const string PinnedEffortToolKey = "81f8914dc860e5c3bcb28c0a40e9e52db29fd4ee1c291488e1ec07a77c25cfc6";
+
+    [Fact]
+    public void A_legacy_shaped_request_with_an_effort_uses_the_v3_recipe_with_effort_after_max_tokens()
+    {
+        var request = Pinned() with { Effort = LlmEffort.Medium };
+        var expected = PinnedCanonicalJson
+            .Replace("llm-cache-key-1", "llm-cache-key-3", StringComparison.Ordinal)
+            .Replace("\"max_tokens\":16000,", "\"max_tokens\":16000,\"effort\":\"medium\",", StringComparison.Ordinal);
+
+        Assert.Equal(expected, LlmCacheKey.CanonicalJson(request));
+        Assert.Equal(PinnedEffortLegacyKey, LlmCacheKey.Compute(request));
+        Assert.Equal("llm-cache-key-3", LlmCacheKey.EffortVersion);
+    }
+
+    [Fact]
+    public void A_tool_conversation_request_with_an_effort_uses_the_v4_recipe_with_effort_after_max_tokens()
+    {
+        var request = PinnedToolA() with { Effort = LlmEffort.High };
+        var expected = PinnedToolJsonA
+            .Replace("llm-cache-key-2", "llm-cache-key-4", StringComparison.Ordinal)
+            .Replace("\"max_tokens\":4096,", "\"max_tokens\":4096,\"effort\":\"high\",", StringComparison.Ordinal);
+
+        Assert.Equal(expected, LlmCacheKey.CanonicalJson(request));
+        Assert.Equal(PinnedEffortToolKey, LlmCacheKey.Compute(request));
+        Assert.Equal("llm-cache-key-4", LlmCacheKey.ToolConversationEffortVersion);
+    }
+
+    [Fact]
+    public void Requests_that_differ_only_in_effort_have_different_keys_and_none_equals_the_unset_key()
+    {
+        var keys = new[]
+        {
+            LlmCacheKey.Compute(Pinned()),
+            LlmCacheKey.Compute(Pinned() with { Effort = LlmEffort.Low }),
+            LlmCacheKey.Compute(Pinned() with { Effort = LlmEffort.Medium }),
+            LlmCacheKey.Compute(Pinned() with { Effort = LlmEffort.High }),
+            LlmCacheKey.Compute(Pinned() with { Effort = LlmEffort.XHigh }),
+            LlmCacheKey.Compute(Pinned() with { Effort = LlmEffort.Max }),
+        };
+
+        Assert.Equal(keys.Length, keys.Distinct().Count());
+        Assert.Equal(PinnedKey, keys[0]);
+    }
+
+    [Fact]
+    public void A_request_with_no_effort_keeps_both_older_recipes_unchanged()
+    {
+        Assert.Equal(PinnedKey, LlmCacheKey.Compute(Pinned() with { Effort = null }));
+        Assert.Equal(PinnedToolKeyA, LlmCacheKey.Compute(PinnedToolA() with { Effort = null }));
+    }
+
     [Fact]
     public void The_pinned_request_has_the_pinned_canonical_json()
     {
@@ -343,6 +401,8 @@ public class CacheKeyTests
         { "follow-up count", r => r with { FollowUps = [r.FollowUps[0]] } },
         { "replicate salt r2", r => r with { ReplicateSalt = "r2" } },
         { "replicate salt null", r => r with { ReplicateSalt = null } },
+        { "effort low", r => r with { Effort = LlmEffort.Low } },
+        { "effort max", r => r with { Effort = LlmEffort.Max } },
     };
 
     [Theory]
