@@ -92,6 +92,75 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
+    public async Task A_request_with_an_effort_sends_it_as_output_config_effort_next_to_the_format()
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request() with { Effort = LlmEffort.Medium }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        var outputConfig = body["output_config"]!.AsObject();
+        Assert.Equal("medium", outputConfig["effort"]!.GetValue<string>());
+        Assert.Equal("json_schema", outputConfig["format"]!["type"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_request_without_an_effort_sends_no_effort_member()
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request(), Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        var outputConfig = body["output_config"]!.AsObject();
+        Assert.False(outputConfig.ContainsKey("effort"));
+        Assert.True(outputConfig.ContainsKey("format"));
+    }
+
+    [Theory]
+    [InlineData(LlmEffort.Low, "low")]
+    [InlineData(LlmEffort.Medium, "medium")]
+    [InlineData(LlmEffort.High, "high")]
+    [InlineData(LlmEffort.XHigh, "xhigh")]
+    [InlineData(LlmEffort.Max, "max")]
+    public async Task Each_effort_level_reaches_the_body_under_its_wire_name(LlmEffort effort, string wire)
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request() with { Effort = effort }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        Assert.Equal(wire, body["output_config"]!["effort"]!.GetValue<string>());
+        Assert.Equal(wire, LlmEfforts.ToWire(effort));
+    }
+
+    [Theory]
+    [InlineData("low", LlmEffort.Low)]
+    [InlineData("medium", LlmEffort.Medium)]
+    [InlineData("high", LlmEffort.High)]
+    [InlineData("xhigh", LlmEffort.XHigh)]
+    [InlineData("max", LlmEffort.Max)]
+    public void Effort_parsing_accepts_exactly_the_five_wire_names(string wire, LlmEffort expected)
+    {
+        Assert.True(LlmEfforts.TryParse(wire, out var parsed));
+        Assert.Equal(expected, parsed);
+    }
+
+    [Theory]
+    [InlineData("Medium")]
+    [InlineData(" medium")]
+    [InlineData("turbo")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Effort_parsing_rejects_any_other_spelling(string? wire)
+    {
+        Assert.False(LlmEfforts.TryParse(wire, out _));
+    }
+
+    [Fact]
     public async Task Follow_up_turns_become_assistant_then_user_messages_after_the_unchanged_first_message()
     {
         var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));

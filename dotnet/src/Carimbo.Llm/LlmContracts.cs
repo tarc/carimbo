@@ -131,6 +131,34 @@ public sealed record LlmRequest(
     /// same request maps to the same entry in every mode.
     /// </summary>
     public LlmCacheMode? CacheMode { get; init; }
+
+    /// <summary>
+    /// The reasoning effort, sent as <c>output_config.effort</c> only when set. Part of the response-cache key, so
+    /// a replay never serves an answer recorded at another effort (D-07).
+    /// </summary>
+    public LlmEffort? Effort { get; init; }
+}
+
+/// <summary>The effort levels the provider accepts. Wire names: low, medium, high, xhigh, max.</summary>
+public enum LlmEffort
+{
+    Low,
+    Medium,
+    High,
+    XHigh,
+    Max,
+}
+
+/// <summary>The exact wire names of <see cref="LlmEffort"/>: ordinal match only, any other spelling fails.</summary>
+public static class LlmEfforts
+{
+    public static bool TryParse(string? value, out LlmEffort effort)
+    {
+        effort = default;
+        return false;
+    }
+
+    public static string ToWire(LlmEffort effort) => throw new NotImplementedException();
 }
 
 /// <summary>How the response cache treats a call (D-19). Wire names: off, read_write, read_only, refresh.</summary>
