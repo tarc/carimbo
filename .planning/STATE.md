@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-10-PLAN.md
-last_updated: "2026-11-28T23:27:15.716Z"
+stopped_at: Completed 06-08-PLAN.md
+last_updated: "2026-11-28T23:45:17.394Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 9a8ef13b9bbe9258c21bf8a237810fa9ab76eb4d
+state_head: c949b6c84aaecf304368e40848fc8ff2bcb5bdcc
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 86
+  completed_plans: 87
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 9 of 20
+Plan: 10 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -147,6 +147,7 @@ Progress: [████████░░] 75%
 | Phase 06 P06 | 15 min | 2 tasks | 5 files |
 | Phase 06 P07 | 30 min | 2 tasks | 5 files |
 | Phase 06 P10 | 33 min | 2 tasks | 6 files |
+| Phase 06 P08 | 60 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -290,6 +291,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-07: replay startup refusals run in fixed order (host gateway, environment, mode, directory unset, directory missing); replay never creates the fixtures directory and a locked cache compares against DefaultMode
 - [Phase 06]: Model probe verdict is PASS only when medium on nfe-0002 and nfe-0094 return 200, end_turn and a schema-valid invoice and low, medium and high are each accepted without a 400; a skipped call leaves the verdict FAIL
 - [Phase 06]: just eval-run pins extract-003, repair budget 2 and read_write cache and takes typed model, effort, cap and reserve; the held-out split flag is only ever typed by the person after the reserve (no literal in the justfile)
+- [Phase 06]: 06-08: a narrowed replay (--ci-subset or --exclude) compares only the selected cases; the supplementary projection section is compared only when the published summary has it
 
 ### Pending Todos
 
@@ -344,6 +346,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T23:27:15.515Z
-Stopped at: Completed 06-10-PLAN.md
+Last session: 2026-11-28T23:45:17.193Z
+Stopped at: Completed 06-08-PLAN.md
 Resume file: None
