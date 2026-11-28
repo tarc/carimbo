@@ -48,8 +48,9 @@ public sealed class LlmCacheStore(string directory)
 {
     /// <summary>
     /// Format version written for every entry: the response carries its ordered content blocks and the key fields
-    /// carry the effort (D-07). Any version other than this, <see cref="BlocksEntryVersion"/> and
-    /// <see cref="LegacyEntryVersion"/> is a miss.
+    /// carry the effort (D-07). Version 3 is also the first that may hold a refusal or max_tokens answer, stored so a
+    /// read_only replay reproduces it (D-54); versions 1 and 2 only ever held end_turn and tool_use answers. Any
+    /// version other than this, <see cref="BlocksEntryVersion"/> and <see cref="LegacyEntryVersion"/> is a miss.
     /// </summary>
     public const string EntryVersion = "llm-cache-entry-3";
 

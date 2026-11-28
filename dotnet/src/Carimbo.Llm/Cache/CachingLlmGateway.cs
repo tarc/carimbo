@@ -5,8 +5,12 @@ namespace Carimbo.Llm;
 /// Compose it outside cost accounting so the stored answer carries its original cost; a hit then replays
 /// latency, usage and cost as recorded while reporting zero HTTP attempts, so replay is never mistaken for spend.
 /// D-54: an end_turn, tool_use, max_tokens or refusal answer is stored, so a replay reproduces refused and
-/// truncated outcomes; stop_sequence and other answers are never stored. A tool_use answer is a complete answer:
-/// the request that follows it carries the blocks and tool results and so has its own key.
+/// truncated outcomes; stop_sequence and other answers are never stored. Only a replay sees an incomplete answer:
+/// <see cref="LlmCacheMode.ReadOnly"/> serves any entry, <see cref="LlmCacheMode.ReadWrite"/> serves only an
+/// end_turn or tool_use entry and otherwise calls the provider and overwrites the entry, and
+/// <see cref="LlmCacheMode.Refresh"/> never overwrites an end_turn or tool_use entry with a refusal or truncation.
+/// A tool_use answer is a complete answer: the request that follows it carries the blocks and tool results and so
+/// has its own key.
 /// </summary>
 public sealed class CachingLlmGateway(
     ILlmGateway inner,
@@ -24,7 +28,11 @@ public sealed class CachingLlmGateway(
 
         var key = LlmCacheKey.Compute(request);
 
-        if (mode != LlmCacheMode.Refresh && store.TryRead(key, out var entry))
+        // read_only replays any stored answer; read_write serves only a complete one and re-asks the model otherwise,
+        // so a stored refusal or truncation never stands in for a new run's answer (D-13, D-54).
+        if (mode != LlmCacheMode.Refresh
+            && store.TryRead(key, out var entry)
+            && (mode == LlmCacheMode.ReadOnly || IsServable(entry.Response.StopReason)))
         {
             return entry.Response with
             {
