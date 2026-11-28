@@ -603,11 +603,34 @@ public class CachingGatewayTests
     }
 
     [Theory]
-    [InlineData(LlmStopReason.MaxTokens)]
-    [InlineData(LlmStopReason.Refusal)]
+    [InlineData(LlmStopReason.MaxTokens, "max_tokens")]
+    [InlineData(LlmStopReason.Refusal, "refusal")]
+    public async Task A_refusal_or_truncation_is_stored_and_a_read_only_replay_serves_it(LlmStopReason stop, string wire)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var inner = new CountingGateway(_ => Answer("partial", stop) with { StopDetail = "scripted detail" });
+
+            var response = await Gateway(dir, inner, LlmCacheMode.ReadWrite).CompleteAsync(Request(), Ct);
+            var replay = await Gateway(dir, inner).CompleteAsync(Request(), Ct);
+
+            Assert.True(response.Cache!.Stored);
+            Assert.Equal(stop, response.StopReason);
+            var file = Assert.Single(EntryFiles(dir));
+            Assert.Contains($"\"stop_reason\": \"{wire}\"", File.ReadAllText(file), StringComparison.Ordinal);
+            Assert.Equal(LlmCacheStatus.Hit, replay.Cache!.Status);
+            Assert.False(replay.Cache.Stored);
+            Assert.Equal(0, replay.HttpAttempts);
+            Assert.Equal(stop, replay.StopReason);
+            Assert.Equal("scripted detail", replay.StopDetail);
+            Assert.Equal(1, inner.Calls);
+        });
+    }
+
+    [Theory]
     [InlineData(LlmStopReason.StopSequence)]
     [InlineData(LlmStopReason.Other)]
-    public async Task Only_an_end_turn_or_tool_use_answer_is_cached_so_these_are_not(LlmStopReason stop)
+    public async Task A_stop_sequence_or_other_answer_is_never_stored_so_these_are_not(LlmStopReason stop)
     {
         await WithTempDirectory(async dir =>
         {

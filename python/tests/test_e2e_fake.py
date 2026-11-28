@@ -369,9 +369,9 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
             assert attempt["cache"]["stored"] is True
     refused = run_a["case-003"]["response"]
     assert refused["outcome"]["status"] == "refused"
-    assert refused["attempts"][0]["cache"]["stored"] is False
-    # 1 attempt for case-001, 3 for case-002 (initial + 2 repairs); the refusal is never stored.
-    assert len(_cache_entries(tmp_path)) == 4
+    assert refused["attempts"][0]["cache"]["stored"] is True
+    # 1 attempt for case-001, 3 for case-002 (initial + 2 repairs) and the refusal of case-003 (D-54).
+    assert len(_cache_entries(tmp_path)) == 5
     for record in run_a.values():
         assert record["request"]["overrides"] is None
     # The recording run pays for every call: incurred equals the notional cost everywhere.
@@ -408,11 +408,13 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
             assert after["http_attempts"] == 0
             assert after["latency_ms"] == before["latency_ms"] == 1234
             assert after["cost_usd"] == before["cost_usd"]
-    # A refused answer is never replayed as an answer: it was not cached, so it is a miss.
-    missed = run_b["case-003"]["response"]["outcome"]
-    assert missed["status"] == "infrastructure_failure"
-    assert missed["failure"]["kind"] == "cache_miss"
-    assert len(_cache_entries(tmp_path)) == 4
+    # A stored refusal replays as the refusal it was, not as a cache miss (D-13, D-54).
+    replayed_refusal = run_b["case-003"]["response"]
+    assert replayed_refusal["outcome"]["status"] == "refused"
+    assert replayed_refusal["stop_reason"] == "refusal"
+    assert replayed_refusal["attempts"][0]["cache"]["status"] == "hit"
+    assert replayed_refusal["attempts"][0]["http_attempts"] == 0
+    assert len(_cache_entries(tmp_path)) == 5
     run_json = json.loads((replay_dir / "run.json").read_text(encoding="utf-8"))
     assert run_json["overrides"] == {"cache_mode": "read_only"}
     # A replay costs nothing against the cap while its notional cost stays visible (D-19, D-29).
@@ -423,15 +425,18 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
         assert [a["incurred_cost_usd"] for a in replayed["attempts"]] == ["0.00000000"] * len(
             replayed["attempts"]
         )
-    miss_response = run_b["case-003"]["response"]
-    assert miss_response["cost_usd"] is None
-    assert miss_response["incurred_cost_usd"] == "0.00000000"
-    assert miss_response["attempts"][0]["incurred_cost_usd"] == "0.00000000"
+    refusal_response = run_b["case-003"]["response"]
+    assert refusal_response["cost_usd"] == run_a["case-003"]["response"]["cost_usd"]
+    assert refusal_response["incurred_cost_usd"] == "0.00000000"
+    assert refusal_response["attempts"][0]["incurred_cost_usd"] == "0.00000000"
     assert Decimal(run_json["spent_usd"]) == 0
     assert Decimal(run_json["assumed_usd"]) == 0
     assert run_json["unpriced_cases"] == 0
     assert Decimal(run_json["notional_usd"]) == sum(
-        (Decimal(run_a[case_id]["response"]["cost_usd"]) for case_id in ("case-001", "case-002")),
+        (
+            Decimal(run_a[case_id]["response"]["cost_usd"])
+            for case_id in ("case-001", "case-002", "case-003")
+        ),
         Decimal(0),
     )
     assert Decimal(run_json["notional_usd"]) > 0
@@ -450,7 +455,7 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
     assert recorded["cache"] == {"hits": 0, "answered_attempts": 5, "hit_rate": 0.0}
     assert recorded["totals"]["incurred_cost_usd"] == recorded["totals"]["cost_usd"]
     assert recorded["config"]["cache_modes"] == ["read_write"]
-    assert replayed_summary["cache"] == {"hits": 4, "answered_attempts": 4, "hit_rate": 1.0}
+    assert replayed_summary["cache"] == {"hits": 5, "answered_attempts": 5, "hit_rate": 1.0}
     assert Decimal(replayed_summary["totals"]["incurred_cost_usd"]) == 0
     assert Decimal(replayed_summary["totals"]["cost_usd"]) > 0
     assert replayed_summary["totals"]["unpriced_incurred_cases"] == 0
@@ -464,11 +469,13 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
     assert replayed_cases["case-001"]["model_latency_ms"] == 1234
     assert replayed_cases["case-002"]["model_latency_ms"] == 3 * 1234
     assert recorded_cases["case-001"]["model_latency_ms"] == 1234
-    assert replayed_cases["case-003"]["answered_attempts"] == 0
+    assert replayed_cases["case-003"]["answered_attempts"] == 1
+    assert replayed_cases["case-003"]["cache_hits"] == 1
+    assert replayed_cases["case-003"]["status"] == recorded_cases["case-003"]["status"] == "refused"
     assert replayed_summary["model_latency_ms"]["max"] == 3 * 1234
     markdown = (replay_dir / "summary.md").read_text(encoding="utf-8")
     assert "incurred, US$" in markdown
-    assert "- cache: 4/4 answered attempts from the cache" in markdown
+    assert "- cache: 5/5 answered attempts from the cache" in markdown
 
     # Run C: another replicate salt changes every key, so a read_only rerun misses every case.
     salted_dir = tmp_path / "runs" / "run-c"
@@ -486,7 +493,7 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
         outcome = record["response"]["outcome"]
         assert outcome["status"] == "infrastructure_failure"
         assert outcome["failure"]["kind"] == "cache_miss"
-    assert len(_cache_entries(tmp_path)) == 4
+    assert len(_cache_entries(tmp_path)) == 5
 
     # Run D: refresh ignores the stored answers and calls the scripted model again.
     refresh_dir = tmp_path / "runs" / "run-d"
@@ -506,7 +513,7 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
             assert attempt["cache"]["status"] == "refresh"
             assert attempt["cache"]["mode"] == "refresh"
     assert run_d["case-003"]["response"]["outcome"]["status"] == "refused"
-    assert len(_cache_entries(tmp_path)) == 4
+    assert len(_cache_entries(tmp_path)) == 5
 
     # A resume keeps the run's cache configuration: other overrides are a usage error.
     mixed = _evals(
@@ -535,7 +542,7 @@ def test_model_prompt_version_and_repair_budget_overrides_keep_each_configuratio
 
     # The recording run under the host defaults: extract-003, the host model, two repairs.
     recorded = run_into("run-a")
-    assert len(_cache_entries(tmp_path)) == 4
+    assert len(_cache_entries(tmp_path)) == 5
     for record in recorded.values():
         assert record["response"]["effective"]["prompt_version"] == "extract-003"
         assert record["response"]["effective"]["model"] == "claude-haiku-4-5"
@@ -565,11 +572,11 @@ def test_model_prompt_version_and_repair_budget_overrides_keep_each_configuratio
         assert response["effective"]["model"] == "claude-sonnet-5-5"
         assert response["outcome"]["status"] == "infrastructure_failure"
         assert response["outcome"]["failure"]["kind"] == "cache_miss"
-    assert len(_cache_entries(tmp_path)) == 4  # a miss in read_only stores nothing
+    assert len(_cache_entries(tmp_path)) == 5  # a miss in read_only stores nothing
 
     # Recorded under extract-002, the same configuration is a hit from then on.
     run_into("run-d", "--prompt-version", "extract-002")
-    assert len(_cache_entries(tmp_path)) == 8
+    assert len(_cache_entries(tmp_path)) == 10
     replay = run_into("run-e", "--prompt-version", "extract-002", "--cache-mode", "read_only")
     for case_id in ("case-001", "case-002"):
         response = replay[case_id]["response"]
