@@ -667,3 +667,11 @@ def block_problems(text: str, repo_root: Path = REPO_ROOT) -> list[str]:
                 "run carimbo-evals results --write on the file"
             )
     return problems
+
+
+# Stubs for the RED step of plan 06-04 task 3; the figure check replaces them in the next commit.
+DIGIT_EXCLUSIONS: dict[str, re.Pattern[str]] = {}
+
+
+def figure_problems(text: str, repo_root: Path = REPO_ROOT, lint_whole: bool = False) -> list[str]:
+    return []
