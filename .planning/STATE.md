@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-04-PLAN.md
-last_updated: "2026-11-28T22:19:10.427Z"
+stopped_at: Completed 06-02-PLAN.md
+last_updated: "2026-11-28T22:50:52.089Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 7ef7142dcbc20b6f926a458b68f4452c7c81e8f2
+state_head: f1519588c8690d7affac7e3be0d67ae07b160ef8
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 81
+  completed_plans: 82
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 4 of 20
+Plan: 5 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -142,6 +142,7 @@ Progress: [████████░░] 75%
 | Phase 06 P01 | 7 min | 2 tasks | 8 files |
 | Phase 06 P03 | 5 min | 2 tasks | 5 files |
 | Phase 06 P04 | 70 min | 3 tasks | 4 files |
+| Phase 06 P02 | 31 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -278,6 +279,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-03: D-50 to D-58 recorded before any paid step or test-split look: one-time US$12 Phase 6 cap with per-step caps, supplementary image row without recipient.name (D-51), one more Phase 7 test look (D-52), keyless replay (D-53), stored refusals (D-54), exact-baseline PR gate (D-55)
 - [Phase 06]: 06-03: user decisions of 2026-11-13 recorded: a resume of the same test-split run under its own approval completes the one look (D-50); read_only of skeleton, dev-split and decisions needs no provider key (D-53); every-number rule for RESULTS.md and the README figures region (D-56)
 - [Phase 06]: 06-04: results blocks count every case of a row in cost per correct invoice (excluded included); a null cost makes the row n/a (unpriced); results --check reports a refused block as a problem, --write exits 2
+- [Phase 06]: 06-02: overrides.effort is an ordinal allow-list (low, medium, high, xhigh, max), null counts as absent, 400 never echoes the value; effective.effort is always present and nullable; eval contract stays version 3
+- [Phase 06]: 06-02: pricing_version anthropic-2026-11-12 adds claude-haiku-5-5 (0.10/0.125/0.20/0.01/0.50 per MTok, prompts up to 100,000 tokens) and corrects Sonnet 5.5 cache_read to 0.10
 
 ### Pending Todos
 
@@ -332,6 +335,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T22:19:10.192Z
-Stopped at: Completed 06-04-PLAN.md
+Last session: 2026-11-28T22:50:51.894Z
+Stopped at: Completed 06-02-PLAN.md
 Resume file: None

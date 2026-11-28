@@ -317,14 +317,14 @@ Plans:
   3. Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores.
   4. A results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy.
 
-**Plans:** 3/20 plans executed
+**Plans:** 4/20 plans executed
 **Wave 1**
 - [x] 06-01-PLAN.md — Tracer: effort in the model request, sent as output_config.effort, keyed (llm-cache-key-3/-4) and recorded in entry v3, every old key unchanged (wave 1)
 - [x] 06-03-PLAN.md — D-50 to D-58 recorded before any spend or holdout look (cap, pair, supplementary row, Phase 7 look, replay, cache, gate, artifacts, live tier, effort); range to D-58 (wave 1)
 - [x] 06-04-PLAN.md — `carimbo-evals results`: tables from committed summaries, cost per correct and p95, and the D-22 every-number check (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 06-02-PLAN.md — Effort on the eval endpoint (override and echo), Haiku 5.5 pricing, regenerated goldens and strict contract (wave 2)
+- [x] 06-02-PLAN.md — Effort on the eval endpoint (override and echo), Haiku 5.5 pricing, regenerated goldens and strict contract (wave 2)
 - [ ] 06-05-PLAN.md — `run --effort` recorded to config.efforts, the D-51 supplementary image row, `run --ci-subset` (wave 2)
 - [ ] 06-06-PLAN.md — D-13: refused and truncated answers stored and replayed in read_only, never served to a new run (wave 2)
 
@@ -408,5 +408,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 3.1. Thin Agent Slice | 13/13 | Complete    | 2026-10-22 |
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
-| 6. Gated CI and Results | 3/20 | In Progress | - |
+| 6. Gated CI and Results | 4/20 | In Progress | - |
 | 7. Deterministic checks | 0/TBD | Not started | - |

@@ -83,7 +83,7 @@ coverage:
         ref: "just dotnet-check (2222 tests, compare-mode goldens) and python/tests/test_contract_golden.py (36 passed)"
         status: pass
       - kind: other
-        ref: "pricing-version scan over data/contract: pricing ok anthropic-2026-11-12"
+        ref: "pricing-version scan over data/contract (the plan's third verify command): pricing ok anthropic-2026-11-12"
         status: pass
     human_judgment: false
 
@@ -111,9 +111,9 @@ status: complete
 - Eval and decision goldens regenerated through `just golden` (21 files: new pricing version, `effort` member in the eval set; the overrides golden echoes `"effort": "medium"`). Every recorded cost in the goldens is unchanged.
 - `contract.py` has an optional `Overrides.effort` and a required, nullable `Effective.effort`; `test_contract_golden.py` asserts the overrides golden echoes the request's effort and that every other golden echoes null.
 
-## Confirmed prices (pricing page, fetched 2026-11-12 by plan 06-02 on the date of the run, same values as the RESEARCH figures)
+## Confirmed prices (pricing page re-fetched 2026-11-28 during execution)
 
-The page was re-fetched at execution and matched the RESEARCH values exactly, so the planned version string was used.
+The page, re-fetched at execution (2026-11-28), matched the RESEARCH values (fetched 2026-11-12) exactly, so the planned version string `anthropic-2026-11-12` was used. Its date names the research fetch, not the execution date.
 
 | Model | input | cache_write_5m | cache_write_1h | cache_read | output |
 |-------|-------|----------------|----------------|-----------|--------|
