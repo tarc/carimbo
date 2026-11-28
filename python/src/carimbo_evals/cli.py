@@ -7,6 +7,9 @@ and no ``--allow-test-split``, D-49), 3 stopped at the cost cap, 4 harness error
 ``compare`` reads two ``summary.json`` files: 0 whenever the comparison ran, even with regressions
 (the gate belongs to Phase 6), 2 when it refuses (runs that are not comparable, or a file that is
 not a usable summary). It has no option that overrides a refusal.
+``results`` renders (``--write``) or checks (``--check``) the marked blocks of markdown files: 0
+clean, 1 when a check finds problems (one per line on stdout), 2 on a usage error (a missing file,
+both or neither mode, and for ``--write`` a block the tool refuses to render).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ import typer
 
 from carimbo_evals import compare as compare_runs
 from carimbo_evals import decision_grader, decision_summary
+from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
 from carimbo_evals.runner import (
     DECISION_SPEC,
@@ -402,6 +406,52 @@ def compare(
     if out is not None:
         compare_runs.write_comparison(out, comparison)
     typer.echo(compare_runs.render_markdown(comparison), nl=False)
+
+
+@app.command()
+def results(
+    write: Annotated[
+        list[Path] | None,
+        typer.Option("--write", help="Re-render every results block of this file (repeatable)."),
+    ] = None,
+    check: Annotated[
+        list[Path] | None,
+        typer.Option("--check", help="Check the blocks and figures of this file (repeatable)."),
+    ] = None,
+    root: Annotated[
+        Path, typer.Option(help="Repository root that block sources are relative to.")
+    ] = result_tables.REPO_ROOT,
+) -> None:
+    """Render the results blocks of markdown files from committed summaries, or check them.
+
+    Exactly one of --write and --check. Bytes outside the blocks are never changed.
+    """
+    if bool(write) == bool(check):
+        typer.echo("error: pass exactly one of --write and --check", err=True)
+        raise typer.Exit(EXIT_USAGE)
+    problems: list[str] = []
+    for path in write or check or []:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            typer.echo(f"error: {path}: {exc}", err=True)
+            raise typer.Exit(EXIT_USAGE) from exc
+        if write:
+            try:
+                rendered = result_tables.rewrite(text, root)
+            except result_tables.ResultsError as exc:
+                typer.echo(f"error: {path}: {exc}", err=True)
+                raise typer.Exit(EXIT_USAGE) from exc
+            if rendered != text:
+                path.write_text(rendered, encoding="utf-8")
+        else:
+            problems += [
+                f"{path}: {problem}" for problem in result_tables.block_problems(text, root)
+            ]
+    for problem in problems:
+        typer.echo(problem)
+    if problems:
+        raise typer.Exit(1)
 
 
 @app.command()

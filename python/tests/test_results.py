@@ -35,7 +35,7 @@ def load(relative: str) -> dict[str, Any]:
 
 
 def write_summary(root: Path, name: str, summary: dict[str, Any]) -> str:
-    """Store ``summary`` as ``evals/results/<name>/summary.json`` under ``root``; the relative path."""
+    """Store ``summary`` under ``root`` as evals/results/<name>/summary.json; its relative path."""
     relative = f"evals/results/{name}/summary.json"
     target = root / relative
     target.parent.mkdir(parents=True)
