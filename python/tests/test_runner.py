@@ -1359,6 +1359,124 @@ def test_cli_split_dev_with_a_test_split_case_id_is_an_unknown_id(
     assert seen == []
 
 
+SUBSET_SPLITS = {"case-001": "dev", "case-002": "test", "case-003": "dev", "case-004": "test"}
+
+
+# --- --ci-subset (plan 06-05) ---------------------------------------------------------------
+
+
+def _write_manifest(cases_dir: Path, splits: dict[str, str], ci_subset: Any) -> None:
+    manifest: dict[str, Any] = {
+        "cases": [{"case_id": cid, "split": split} for cid, split in splits.items()]
+    }
+    if ci_subset is not None:
+        manifest["ci_subset"] = ci_subset
+    (cases_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def test_read_ci_subset_of_the_dataset_is_the_manifests_20_dev_ids() -> None:
+    manifest = json.loads(Path("data/dataset/manifest.json").read_text(encoding="utf-8"))
+    splits = runner.read_case_splits(Path("data/dataset"))
+
+    subset = runner.read_ci_subset(Path("data/dataset"))
+
+    assert subset == manifest["ci_subset"]
+    assert len(subset) == 20
+    assert {splits[case_id] for case_id in subset} == {"dev"}
+
+
+def test_read_ci_subset_is_empty_without_a_usable_list(tmp_path: Path) -> None:
+    assert runner.read_ci_subset(Path("data/skeleton")) == []
+    assert runner.read_ci_subset(tmp_path) == []
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("not json", encoding="utf-8")
+    assert runner.read_ci_subset(tmp_path) == []
+    for bad in ([], "nfe-0001", {"a": 1}, ["a", 2], None):
+        manifest.write_text(json.dumps({"ci_subset": bad}), encoding="utf-8")
+        assert runner.read_ci_subset(tmp_path) == []
+    manifest.write_text(json.dumps(["a"]), encoding="utf-8")
+    assert runner.read_ci_subset(tmp_path) == []
+
+
+def test_cli_ci_subset_selects_exactly_the_subset_in_discovery_order(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-003", "case-001"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--split", "dev", "--ci-subset")
+    assert result.exit_code == 0, result.output
+    assert sorted(seen) == ["case-001", "case-003"]
+    run_json = json.loads((tmp_path / "out" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["case_ids"] == ["case-001", "case-003"]
+
+
+def test_cli_ci_subset_over_the_dataset_selects_its_20_ids(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    transport, seen = _transport()
+    result = cli_env(transport, "--cases", "data/dataset", "--split", "dev", "--ci-subset")
+    assert result.exit_code == 0, result.output
+    manifest = json.loads(Path("data/dataset/manifest.json").read_text(encoding="utf-8"))
+    assert sorted(seen) == sorted(manifest["ci_subset"])
+    assert len(seen) == 20
+
+
+def test_cli_ci_subset_with_a_case_in_the_subset_selects_only_that_case(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-003"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset", "--case", "case-003")
+    assert result.exit_code == 0, result.output
+    assert seen == ["case-003"]
+
+
+def test_cli_ci_subset_with_a_case_outside_the_subset_is_an_unknown_case(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-003"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset", "--case", "case-004", "--allow-test-split")
+    assert result.exit_code == 2
+    assert "unknown case id" in result.output
+    assert seen == []
+
+
+@pytest.mark.parametrize("subset", [None, [], "case-001", ["case-001", 2]])
+def test_cli_ci_subset_without_a_usable_subset_exits_2_naming_the_manifest(
+    cli_env: Callable[..., Any], tmp_path: Path, subset: Any
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, subset)
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset")
+    assert result.exit_code == 2
+    assert "manifest.json" in result.output
+    assert "ci_subset" in result.output
+    assert seen == []
+
+
+def test_cli_ci_subset_over_a_directory_without_a_manifest_exits_2(
+    cli_env: Callable[..., Any],
+) -> None:
+    transport, seen = _transport()  # tmp_path/cases has no manifest, like data/skeleton
+    result = cli_env(transport, "--ci-subset")
+    assert result.exit_code == 2
+    assert "manifest.json" in result.output
+    assert seen == []
+
+
+def test_cli_ci_subset_does_not_lift_the_test_split_refusal(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-002"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset")
+    _assert_refused_before_any_work(result, seen, tmp_path)
+    allowed = cli_env(transport, "--ci-subset", "--allow-test-split")
+    assert allowed.exit_code == 0, allowed.output
+    assert sorted(seen) == ["case-001", "case-002"]
+
+
 # --- the held-out test split needs --allow-test-split (IN-03, D-49) ------------------------------
 
 SPLIT_MAP = {"case-001": "dev", "case-002": "test", "case-003": "dev", "case-004": "test"}
