@@ -153,6 +153,9 @@ public sealed record ExtractionOverrides
 
     /// <summary>A repair budget to use instead of <see cref="ExtractionSettings.MaxRepairs"/>, within 0..<see cref="ExtractionSettings.MaxRepairsLimit"/>.</summary>
     public int? MaxRepairs { get; init; }
+
+    /// <summary>The effort every attempt of this extraction is sent at (D-07); null sends none and the provider default applies.</summary>
+    public LlmEffort? Effort { get; init; }
 }
 
 /// <summary>
@@ -198,6 +201,7 @@ public sealed record ExtractionResult(
     string PromptVersion,
     string RepairPromptVersion,
     int MaxRepairs,
+    LlmEffort? Effort,
     string SchemaSha256,
     DateOnly ReferenceDate);
 
@@ -235,6 +239,7 @@ public sealed class InvoiceExtractor(
         // The endpoint validates first; the range check here is defence in depth (T-03-21).
         var model = context.Overrides.Model ?? settings.Model;
         var maxRepairs = context.Overrides.MaxRepairs ?? settings.MaxRepairs;
+        var effort = context.Overrides.Effort;
         if (maxRepairs is < 0 or > ExtractionSettings.MaxRepairsLimit)
         {
             throw new ArgumentOutOfRangeException(
@@ -277,6 +282,9 @@ public sealed class InvoiceExtractor(
                 RepairPromptVersion = index == 0 ? null : effective.RepairPromptVersion,
                 CacheMode = context.Overrides.CacheMode,
                 ReplicateSalt = context.Overrides.ReplicateSalt,
+
+                // The same effort on every attempt, repairs included: a run states one effort (D-07).
+                Effort = effort,
             };
 
             LlmResponse response;
@@ -295,7 +303,7 @@ public sealed class InvoiceExtractor(
                     null,
                     null);
                 attempts.Add(failure);
-                return Result(context, effective, model, maxRepairs, attempts, failure.Outcome, failure.Findings, failure.RawOutput);
+                return Result(context, effective, model, maxRepairs, effort, attempts, failure.Outcome, failure.Findings, failure.RawOutput);
             }
 
             // The stop reason decides first: a refusal or a truncated answer must never be parsed
@@ -343,11 +351,11 @@ public sealed class InvoiceExtractor(
                     }
 
                     // Spent: what is still wrong is the last candidate that parsed, not the broken answer.
-                    return Result(context, effective, model, maxRepairs, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput);
+                    return Result(context, effective, model, maxRepairs, effort, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput);
 
                 default:
                     // Success, a typed failure, an initial schema_invalid, or a validation failure with no budget left.
-                    return Result(context, effective, model, maxRepairs, attempts, outcome, findings, response.Text);
+                    return Result(context, effective, model, maxRepairs, effort, attempts, outcome, findings, response.Text);
             }
         }
 
@@ -409,6 +417,7 @@ public sealed class InvoiceExtractor(
         ExtractionContract effective,
         string model,
         int maxRepairs,
+        LlmEffort? effort,
         IReadOnlyList<ExtractionAttempt> attempts,
         ExtractionOutcome outcome,
         IReadOnlyList<ValidationFinding> findings,
@@ -422,6 +431,7 @@ public sealed class InvoiceExtractor(
             effective.PromptVersion,
             effective.RepairPromptVersion,
             maxRepairs,
+            effort,
             effective.OutputSchemaSha256,
             context.ReferenceDate);
 }

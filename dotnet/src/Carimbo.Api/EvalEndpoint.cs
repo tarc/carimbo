@@ -171,6 +171,20 @@ internal static class EvalEndpoint
             maxRepairs = budget;
         }
 
+        // Allow-list of the five wire names, ordinal. Absent and JSON null both mean no effort, like max_repairs;
+        // the message lists the levels and never the submitted value (T-06-01).
+        LlmEffort? effort = null;
+        if (request.Overrides?.Effort is { ValueKind: not JsonValueKind.Null } suppliedEffort)
+        {
+            if (suppliedEffort.ValueKind != JsonValueKind.String
+                || !LlmEfforts.TryParse(suppliedEffort.GetString(), out var parsedEffort))
+            {
+                return Invalid("overrides.effort", "must be one of low, medium, high, xhigh, max.");
+            }
+
+            effort = parsedEffort;
+        }
+
         var buffer = new byte[(request.Document.ContentBase64.Length * 3 / 4) + 3];
         if (!Convert.TryFromBase64String(request.Document.ContentBase64, buffer, out var written))
         {
@@ -199,6 +213,7 @@ internal static class EvalEndpoint
                     PromptVersion = promptVersion,
                     Model = model,
                     MaxRepairs = maxRepairs,
+                    Effort = effort,
                 },
             };
             var result = await extractor.ExtractAsync(pdf, extractionContext, context.RequestAborted);
@@ -399,7 +414,8 @@ internal sealed record EvalOverrides(
     JsonElement? ReplicateSalt = null,
     JsonElement? PromptVersion = null,
     JsonElement? Model = null,
-    JsonElement? MaxRepairs = null);
+    JsonElement? MaxRepairs = null,
+    JsonElement? Effort = null);
 
 internal sealed record EvalDocument(string MediaType, string ContentBase64);
 
@@ -474,6 +490,7 @@ internal sealed record EvalResponse(
                 result.PromptVersion,
                 result.RepairPromptVersion,
                 result.MaxRepairs,
+                result.Effort is { } usedEffort ? LlmEfforts.ToWire(usedEffort) : null,
                 result.SchemaSha256,
                 pricingVersion,
                 result.ReferenceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -497,6 +514,7 @@ internal sealed record EvalEffective(
     string PromptVersion,
     string RepairPromptVersion,
     int MaxRepairs,
+    string? Effort,
     string SchemaSha256,
     string PricingVersion,
     string ReferenceDate,
