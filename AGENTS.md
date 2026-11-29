@@ -63,14 +63,14 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
 | `just skeleton 1.00 0` | the same with repair disabled (second argument is `Extraction:MaxRepairs`, default 2) |
-| `just skeleton 1.00 2 read_only` | replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred (third argument is the cache mode: `read_write` default, `read_only`, `refresh`, `off`) |
+| `just skeleton 1.00 2 read_only` | replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (the Api runs in replay-only mode with both key variables unset; `CARIMBO_REPLAY_CACHE_DIR` names another directory to replay, for read_only only). The third argument is the cache mode: `read_write` default, `read_only`, `refresh`, `off`; every mode but `read_only` needs the key |
 | `just spike-live` | live paid gateway spike (cap US$1.00); rewrites `docs/spikes/01-llm-gateway.md` |
 | `just schema-probe` | live paid schema probe (cap US$0.25); rewrites `docs/spikes/02-schema-probe.md` |
 | `just agent-probe` | live paid probe of tools plus structured output on the agent conversation (cap US$0.10); rewrites `docs/spikes/03-agent-probe.md` |
 | `just decisions` | live paid run of the eight decision cases: starts the Tools host and the Api, runs `carimbo-evals decisions`, then grades (cap US$1.00 per run; second argument is the cache mode) |
-| `just decisions 1.00 read_only` | replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred (the Tools host still runs; the provider key must be present) |
+| `just decisions 1.00 read_only` | replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset; the Tools host still runs) |
 | `just dev-split` | live paid run of the 54 `dev` cases of `data/dataset`, then grade (cap US$2.50 per run; second argument is the cache mode) |
-| `just dev-split 2.50 read_only` | replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred (the provider key must be present) |
+| `just dev-split 2.50 read_only` | replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset) |
 | `just model-probe` | live paid probe of `claude-haiku-5-5` on PDF plus structured output at several efforts (cap US$0.25); rewrites `docs/spikes/04-haiku-55-probe.md` |
 | `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | live paid run of `data/dataset` with the typed model, effort, cost cap and reserve (prompt `extract-003`, repair budget 2, `read_write` cache), then grade; the Phase 6 runs; trailing flags select cases and are passed as typed; `EVAL_RUN_DIR` reuses a run directory for a resume |
 | `just replay REPORT` | keyless replay of the published run `evals/reports/REPORT` from `evals/fixtures/REPORT` on the Api in replay mode, then the score check against the published summary; no provider key is needed or read |
@@ -109,7 +109,7 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - Dev procedure with secretspec (optional; exporting the variable works too): run `secretspec config global init` once per machine, then `secretspec set CARIMBO_ANTHROPIC_API_KEY` at the prompt (never with the value as an argument), then `secretspec run -- claude --continue` (or `secretspec run -- opencode`), because an agent session sees only the variables present at launch.
 - An agent that invokes secretspec itself must pass `--reason` or set `SECRETSPEC_REASON`; the live recipes already do.
 - Never print, log, echo or commit a key. Agents check presence only, never the value.
-- The replay recipes (`just replay`, `just replay-all`, `just replay-gate`) never need or read a provider key: they start the Api in replay mode over committed fixtures with both key variables unset, refuse unless it logs `model gateway: replay-only`, and never go through secretspec (D-53).
+- The replay recipes (`just replay`, `just replay-all`, `just replay-gate`) and the `read_only` modes of `just skeleton`, `just dev-split` and `just decisions` never need or read a provider key (D-12): they start the Api in replay mode over committed fixtures with both key variables unset, refuse unless it logs `model gateway: replay-only`, and never go through secretspec (D-53).
 - Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`, `just skeleton`, `just decisions`, `just dev-split` and `just eval-run`, with caps of US$1.00 per run (US$0.25 for the schema probe and the model probe, US$0.10 for the agent probe, US$2.50 for the dev split, and for `just eval-run` the cap and reserve typed on the command line) and US$5 per phase. Phase 6 instead has a one-time US$12 cap across all its paid steps, and each Phase 6 paid step takes a per-step cap decided at its approval checkpoint within that total, in place of the US$1.00 per-run default; the run order and the per-step check are in D-50. CI uses no provider key.
 
 ## What not to use

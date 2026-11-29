@@ -375,7 +375,7 @@ _eval-run model effort max_cost reserve *flags:
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
 
-    # 1. The provider key must be present (value never shown).
+    # 1. A provider key is required here (value never shown).
     if [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
       echo "provider key unset: export CARIMBO_ANTHROPIC_API_KEY (fallback ANTHROPIC_API_KEY), or store it with: secretspec set CARIMBO_ANTHROPIC_API_KEY" >&2
       exit 2

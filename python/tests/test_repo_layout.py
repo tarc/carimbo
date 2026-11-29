@@ -58,6 +58,11 @@ def test_the_test_split_leak_check_catches_every_spelling() -> None:
         assert _test_split_leaks(leaking), leaking
 
 
+# read_only replays the directory CARIMBO_REPLAY_CACHE_DIR names, default .cache/llm (D-12).
+REPLAY_DIR_OVERRIDE = 'cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"'
+UNSET_KEYS = "env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY"
+
+
 def _recipes() -> dict[str, list[str]]:
     """Recipe name to its body lines (the indented lines after the header)."""
     recipes: dict[str, list[str]] = {}
@@ -222,7 +227,9 @@ def test_skeleton_carries_the_repair_budget_to_the_api_by_configuration() -> Non
 
 def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
     body = "\n".join(_recipes()["_skeleton-run"])
-    assert body.count('Llm__Cache__Directory="${PWD}/.cache/llm"') == 1
+    assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
+    assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
+    assert REPLAY_DIR_OVERRIDE in body
     assert body.count("--cache-mode {{ cache_mode }}") == 1
     for name in ("README.md", "AGENTS.md"):
         assert "just skeleton 1.00 2 read_only" in _read(name), f"{name} lacks the replay command"
@@ -239,7 +246,9 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     body = "\n".join(recipes["_decisions-run"])
     assert body.count("--max-cost-usd {{ max_cost }}") == 1
     assert body.count("--cache-mode {{ cache_mode }}") == 1
-    assert body.count('Llm__Cache__Directory="${PWD}/.cache/llm"') == 1
+    assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
+    assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
+    assert REPLAY_DIR_OVERRIDE in body
     assert "Agent__ToolsUrl=" in body
     assert "Tools__CasesDirectory=" in body
     assert "carimbo-evals grade-decisions" in body
@@ -327,10 +336,12 @@ def test_dev_split_recipe_is_capped_to_the_dev_cases() -> None:
         "--max-cost-usd {{ max_cost }}",
         "--cache-mode {{ cache_mode }}",
         "dataset-check",
-        'Llm__Cache__Directory="${PWD}/.cache/llm"',
+        'cache_dir="${PWD}/.cache/llm"',
+        'Llm__Cache__Directory="${cache_dir}"',
         'grade --run "${run_dir}" --cases data/dataset',
     ):
         assert body.count(required) == 1, required
+    assert REPLAY_DIR_OVERRIDE in body
     assert _test_split_leaks(justfile) == []
     for name in ("README.md", "AGENTS.md"):
         assert "just dev-split 2.50 read_only" in _read(name), f"{name} lacks the replay command"
@@ -379,7 +390,6 @@ def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> 
 
 
 REPLAY_RECIPES = ("_with-replay-api", "replay", "replay-all", "replay-gate")
-UNSET_KEYS = "env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY"
 
 
 def test_replay_recipes_are_keyless_replay_only_and_never_run_a_paid_command() -> None:
@@ -411,3 +421,61 @@ def test_replay_recipes_are_keyless_replay_only_and_never_run_a_paid_command() -
         for command in ("just replay-gate", "just replay-gate update", "just replay-all"):
             assert command in text, f"{name} lacks `{command}`"
         assert re.search(r"just replay(?![-\w])", text), f"{name} lacks `just replay <report>`"
+
+
+KEYLESS_READ_ONLY_PAIRS = (
+    ("skeleton", "_skeleton-run"),
+    ("dev-split", "_dev-split-run"),
+    ("decisions", "_decisions-run"),
+)
+READ_ONLY_BRANCH = re.compile(
+    r'if \[ "\{\{ cache_mode \}\}" = "read_only" \]; then\n(?P<branch>.*?)\n\s*(?:elif|fi)\b',
+    re.DOTALL,
+)
+
+
+def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the_cap() -> None:
+    # D-12, user decision 2026-11-13: the read_only mode of skeleton, dev-split and decisions never
+    # reads a provider key; the other modes keep the key wrapper, the key check and their cap.
+    recipes = _recipes()
+    for public, run in KEYLESS_READ_ONLY_PAIRS:
+        body = "\n".join(recipes[public])
+        branch = READ_ONLY_BRANCH.search(body)
+        assert branch, f"{public} has no read_only branch"
+        assert "_with-provider-key" not in branch["branch"], public
+        assert f'exec "${{just_cmd[@]}}" {run} ' in branch["branch"], public
+        assert body.count("_with-provider-key") == 1, public
+        # The wrapper call comes after the read_only branch closes, so it covers every other mode.
+        assert body.index("_with-provider-key") > branch.end(), public
+
+        run_body = "\n".join(recipes[run])
+        read_only = READ_ONLY_BRANCH.search(run_body)
+        assert read_only, f"{run} has no read_only branch"
+        assert UNSET_KEYS in read_only["branch"], run
+        assert "Llm__Replay=true" in read_only["branch"], run
+        assert REPLAY_DIR_OVERRIDE in read_only["branch"], run
+        # The provider-key check stays, and only for the modes that are not read_only.
+        assert 'elif [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ]' in run_body, run
+        assert run_body.count("secretspec set CARIMBO_ANTHROPIC_API_KEY") == 1, run
+        # The Api starts under the unset-or-plain `env` prefix with the replay settings, and the
+        # run is refused unless the Api says it is replay-only.
+        assert '"${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development' in run_body, run
+        assert '"${replay_env[@]}"' in run_body, run
+        assert "model gateway: replay-only" in run_body, run
+        assert "--max-cost-usd {{ max_cost }}" in run_body, run
+
+    justfile = _read("justfile")
+    assert re.search(
+        r'^skeleton max_cost="1\.00" max_repairs="2" cache_mode="read_write":$', justfile, re.M
+    )
+    assert re.search(r'^dev-split max_cost="2\.50" cache_mode="read_write":$', justfile, re.M)
+    assert re.search(r'^decisions max_cost="1\.00" cache_mode="read_write":$', justfile, re.M)
+    assert _test_split_leaks(justfile) == []
+
+
+def test_docs_say_read_only_needs_no_provider_key() -> None:
+    for name in ("README.md", "AGENTS.md", "justfile"):
+        text = _read(name)
+        assert not re.search(r"key must (still )?be present", text), name
+    for name in ("README.md", "AGENTS.md"):
+        assert "CARIMBO_REPLAY_CACHE_DIR" in _read(name), name
