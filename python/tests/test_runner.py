@@ -301,6 +301,118 @@ async def test_a_cache_miss_with_no_cost_and_zero_incurred_is_free_not_unpriced(
     assert report.assumed_usd == Decimal(0)
 
 
+def _attempts_transport(
+    case_incurred: str | None,
+    attempts: list[dict[str, Any]],
+    *,
+    cost: str | None = None,
+    steps_key: str = "attempts",
+) -> tuple[httpx2.MockTransport, list[str]]:
+    """A mock endpoint whose case-level and per-call incurred costs are given (WR-01)."""
+    seen: list[str] = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        case_id = json.loads(request.content)["case_id"]
+        seen.append(case_id)
+        body = _body(case_id, cost)
+        body["incurred_cost_usd"] = case_incurred
+        body[steps_key] = attempts
+        return httpx2.Response(200, json=body)
+
+    return httpx2.MockTransport(handler), seen
+
+
+async def test_a_billed_attempt_before_an_unknown_one_is_spent_and_only_the_unknown_is_reserved(
+    tmp_path: Path,
+) -> None:
+    # nfe-0036's shape: the first attempt was answered and billed, the repair attempt failed without
+    # a known cost, so the case-level incurred cost is null (D-61). The billed attempt is spend.
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.13862650"}, {"incurred_cost_usd": None}],
+        cost="0.13862650",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.18"))
+    assert report.spent_usd == Decimal("0.13862650")
+    assert report.assumed_usd == Decimal("0.18")  # one unknown attempt, one reserve
+    assert report.unpriced_cases == 1
+    assert report.notional_usd == Decimal("0.13862650")
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert Decimal(run_json["spent_usd"]) == Decimal("0.13862650")
+
+
+async def test_every_unknown_attempt_is_reserved_and_every_known_one_is_spent(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [
+            {"incurred_cost_usd": "0.10"},
+            {"incurred_cost_usd": None},
+            {"incurred_cost_usd": "0.05"},
+            {"incurred_cost_usd": None},
+        ],
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal("0.15")
+    assert report.assumed_usd == Decimal("0.40")
+    assert report.unpriced_cases == 1
+
+
+async def test_a_null_case_cost_with_no_attempt_detail_is_charged_one_reserve(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(None, [])
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal(0)
+    assert report.assumed_usd == Decimal("0.20")
+
+
+async def test_decision_steps_are_accounted_like_extraction_attempts(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.04"}, {"incurred_cost_usd": None}],
+        steps_key="steps",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal("0.04")
+    assert report.assumed_usd == Decimal("0.20")
+
+
+async def test_a_known_case_cost_is_not_recomputed_from_its_attempts(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport("0.30", [{"incurred_cost_usd": "0.10"}])
+    report = await _run(tmp_path, cases, transport, concurrency=1)
+    assert report.spent_usd == Decimal("0.30")
+    assert report.assumed_usd == Decimal(0)
+
+
+async def test_a_billed_attempt_counts_against_the_cap_before_the_next_dispatch(
+    tmp_path: Path,
+) -> None:
+    # Case 1 leaves 0.10 of billed spend and one 0.05 reserve: 0.15 + 0.05 > 0.18, so the run
+    # stops after one case. Before WR-01 the billed 0.10 was missing from the spend.
+    cases = _make_cases(tmp_path / "cases", 3)
+    transport, seen = _attempts_transport(
+        None, [{"incurred_cost_usd": "0.10"}, {"incurred_cost_usd": None}]
+    )
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("0.18"),
+        reserve_usd=Decimal("0.05"),
+    )
+    assert seen == ["case-001"]
+    assert report.stopped_reason == "cost_cap"
+    assert report.spent_usd == Decimal("0.10")
+
+
 async def test_a_resumed_replay_charges_earlier_records_on_incurred_cost(tmp_path: Path) -> None:
     cases = _make_cases(tmp_path / "cases", 4)
     first, _ = _priced_transport("0.30", "0.00000000")

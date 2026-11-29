@@ -568,7 +568,8 @@ async def test_a_null_incurred_cost_charges_the_reserve_and_counts_unpriced(
     )
     assert report.completed == 2
     assert report.unpriced_cases == 2
-    assert report.assumed_usd == Decimal("0.50")
+    # Each case body holds two steps whose own incurred cost is null: one reserve per unknown step.
+    assert report.assumed_usd == Decimal("1.00")
     assert report.spent_usd == Decimal(0)
 
 
