@@ -332,35 +332,27 @@ def _money(value: str) -> Decimal:
         raise ReplayRefusal(f"summary tolerance {value!r} is not a decimal") from None
 
 
-def replay_report(
-    report_dir: Path,
-    fixtures_dir: Path,
+def _send_and_grade(
+    summary: dict[str, Any],
+    run_json: dict[str, Any],
+    overrides: dict[str, Any],
+    selected_ids: list[str],
     *,
     cases_dir: Path,
     base_url: str,
     api_key: str,
     out_dir: Path,
-    ci_subset: bool = False,
-    exclude: tuple[str, ...] = (),
-    concurrency: int = 2,
-    transport: httpx2.AsyncBaseTransport | None = None,
-    on_record: Any = None,
-) -> ReplayResult:
-    """Replay a published report against a replay host and compare the scores.
+    concurrency: int,
+    transport: httpx2.AsyncBaseTransport | None,
+    on_record: Any,
+) -> tuple[RunReport, dict[str, Any]]:
+    """Send ``selected_ids`` to a host that proved replay mode, then grade and store the run.
 
-    Refuses (``ReplayRefusal``, before any request and before ``out_dir`` is touched) a report
-    that lacks ``summary.json`` or ``run.json``, fixtures that fail ``verify_fixtures``, a
-    selection with a case missing from ``cases_dir``, and a host that does not answer replay. The
-    fixtures directory is only read. ``run_cases`` gets a cost cap and a reserve of 0, so an
-    incurred cost stops the replay at once.
+    The shared tail of ``replay_report`` and ``replay_baseline``: it refuses (before any request and
+    before ``out_dir`` is touched) a selection with a case missing from ``cases_dir`` and a host
+    that does not answer replay, sends with a cost cap and reserve of 0, and grades with the
+    published summary's tolerance and resamples.
     """
-    summary = read_json_object(report_dir / "summary.json")
-    run_json = read_json_object(report_dir / "run.json")
-    problems = verify_fixtures(fixtures_dir)
-    if problems:
-        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
-    overrides = build_overrides(run_json, summary)
-    selected_ids = select_case_ids(summary, cases_dir, ci_subset=ci_subset, exclude=exclude)
     available = {case.case_id: case for case in discover_cases(cases_dir)}
     missing = [case_id for case_id in selected_ids if case_id not in available]
     if missing:
@@ -394,6 +386,51 @@ def replay_report(
         resamples=resamples if isinstance(resamples, int) else DEFAULT_RESAMPLES,
     )
     write_summary(out_dir, replayed)
+    return report, replayed
+
+
+def replay_report(
+    report_dir: Path,
+    fixtures_dir: Path,
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    ci_subset: bool = False,
+    exclude: tuple[str, ...] = (),
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    on_record: Any = None,
+) -> ReplayResult:
+    """Replay a published report against a replay host and compare the scores.
+
+    Refuses (``ReplayRefusal``, before any request and before ``out_dir`` is touched) a report
+    that lacks ``summary.json`` or ``run.json``, fixtures that fail ``verify_fixtures``, a
+    selection with a case missing from ``cases_dir``, and a host that does not answer replay. The
+    fixtures directory is only read. ``run_cases`` gets a cost cap and a reserve of 0, so an
+    incurred cost stops the replay at once.
+    """
+    summary = read_json_object(report_dir / "summary.json")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    overrides = build_overrides(run_json, summary)
+    selected_ids = select_case_ids(summary, cases_dir, ci_subset=ci_subset, exclude=exclude)
+    report, replayed = _send_and_grade(
+        summary,
+        run_json,
+        overrides,
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
+    )
     expected, actual = score_projection(summary), score_projection(replayed)
     narrowed = len(selected_ids) != len(expected["cases"])
     if narrowed:
@@ -407,6 +444,57 @@ def replay_report(
         differences=projection_differences(expected, actual),
         selected=len(selected_ids),
         published=len(summary["cases"]),
+    )
+
+
+def replay_baseline(
+    baseline: dict[str, Any],
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    on_record: Any = None,
+) -> ReplayResult:
+    """Replay the CI subset a gate baseline names, against a replay host.
+
+    The selection is the baseline's cases minus its declared exclusions, the overrides and the
+    reference date come from the baseline's source report and the fixtures from the baseline. The
+    result's ``differences`` is always empty: comparing the scores is the gate's job
+    (``gate.check_baseline``), which also reads the cache-miss count this replay leaves in its
+    summary. Refuses as ``replay_report`` does.
+    """
+    report_dir, fixtures_dir = Path(baseline["source"]), Path(baseline["fixtures"])
+    summary = read_json_object(report_dir / "summary.json")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    excluded = {str(entry["case_id"]) for entry in baseline["declared_exclusions"]}
+    selected_ids = [case_id for case_id in baseline["cases"] if case_id not in excluded]
+    if not selected_ids:
+        raise ReplayRefusal("no case left to replay")
+    sent, replayed = _send_and_grade(
+        summary,
+        run_json,
+        build_overrides(run_json, summary),
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
+    )
+    return ReplayResult(
+        report=sent,
+        summary=replayed,
+        differences=[],
+        selected=len(selected_ids),
+        published=len(baseline["cases"]),
     )
 
 

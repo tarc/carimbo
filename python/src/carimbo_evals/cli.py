@@ -15,7 +15,16 @@ both or neither mode, and for ``--write`` a block the tool refuses to render).
 missing cache entry; nothing is written). ``replay`` re-sends a published report's graded cases to a
 replay-mode host (D-11) and compares the score projection: 0 match, 1 differences (one per line),
 2 refusal (the host does not answer replay, a fixture fails verification, a missing key or file),
-3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap.
+3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap. ``replay
+--baseline`` replays the CI subset a gate baseline names instead (fixtures, overrides and cases from
+the baseline) and leaves the score comparison to ``gate``: 0 replayed, 2 and 4 as above.
+``gate init`` writes a ``gate-baseline-1`` file from a published report (metrics null), ``gate
+update`` fills its metrics from a complete replay summary and ``gate check`` compares a replay
+summary with it for equality: 0 equal, 1 any difference (one per line; a cache miss, an incomplete
+replay, an identity or case-set difference, a changed metric or a flipped case, an improvement
+included), 2 a refusal (a missing, foreign or metric-less baseline, an unusable summary). Each
+prints the declared exclusions first, and none has an option that waives, skips or loosens a check
+(D-08).
 """
 
 from __future__ import annotations
@@ -32,11 +41,11 @@ from typing import Annotated, Any
 import typer
 
 from carimbo_evals import compare as compare_runs
-from carimbo_evals import decision_grader, decision_summary
+from carimbo_evals import decision_grader, decision_summary, gate
 from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
 from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
-from carimbo_evals.replay import ReplayRefusal, replay_report
+from carimbo_evals.replay import ReplayRefusal, replay_baseline, replay_report
 from carimbo_evals.runner import (
     DECISION_SPEC,
     DEFAULT_MAX_COST_USD,
@@ -465,7 +474,16 @@ def publish(
 
 @app.command()
 def replay(
-    report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
+    report: Annotated[
+        Path | None, typer.Option(help="Published report directory (evals/reports/NAME).")
+    ] = None,
+    baseline: Annotated[
+        Path | None,
+        typer.Option(
+            help="Replay the CI subset a gate baseline names (exclusive with --report): fixtures, "
+            "overrides and cases come from the baseline."
+        ),
+    ] = None,
     fixtures: Annotated[
         Path | None,
         typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
@@ -495,33 +513,71 @@ def replay(
     Sends the cases the published summary graded, with overrides rebuilt from run.json and the
     summary and cache_mode read_only, to a host that answers replay on GET /eval/mode; it refuses
     any other host before a case is sent. The replay barrier is the host's proof of replay mode,
-    not a flag (D-11, D-53). The eval key is read only from CARIMBO_EVAL_API_KEY.
+    not a flag (D-11, D-53). The eval key is read only from CARIMBO_EVAL_API_KEY. With --baseline
+    it replays the cases of a gate baseline instead and does not compare: `gate check` does.
     """
+    if (report is None) == (baseline is None):
+        typer.echo(
+            "error: give exactly one of --report and --baseline (they are exclusive)", err=True
+        )
+        raise typer.Exit(EXIT_USAGE)
+    if baseline is not None:
+        stray = [
+            option
+            for option, given in (
+                ("--fixtures", fixtures is not None),
+                ("--ci-subset", ci_subset),
+                ("--exclude", bool(exclude)),
+            )
+            if given
+        ]
+        if stray:
+            typer.echo(
+                f"error: {', '.join(stray)} cannot be combined with --baseline: the baseline "
+                "names the fixtures and the cases",
+                err=True,
+            )
+            raise typer.Exit(EXIT_USAGE)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
             f"error: set {API_KEY_ENV} in the environment (there is no key option)", err=True
         )
         raise typer.Exit(EXIT_USAGE)
-    name = report.resolve().name
-    fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = out if out is not None else Path("evals") / "runs" / f"replay-{name}-{stamp}"
     try:
-        result = replay_report(
-            report,
-            fixtures_dir,
-            cases_dir=cases,
-            base_url=base_url,
-            api_key=api_key,
-            out_dir=out_dir,
-            ci_subset=ci_subset,
-            exclude=tuple(exclude or ()),
-            concurrency=concurrency,
-            on_record=lambda record: typer.echo(_line(record)),
-        )
+        if baseline is not None:
+            name = "gate-baseline"
+            out_dir = out if out is not None else Path("evals") / "runs" / f"replay-gate-{stamp}"
+            result = replay_baseline(
+                gate.load_baseline(baseline),
+                cases_dir=cases,
+                base_url=base_url,
+                api_key=api_key,
+                out_dir=out_dir,
+                concurrency=concurrency,
+                on_record=lambda record: typer.echo(_line(record)),
+            )
+        else:
+            assert report is not None
+            name = report.resolve().name
+            fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
+            out_dir = out if out is not None else Path("evals") / "runs" / f"replay-{name}-{stamp}"
+            result = replay_report(
+                report,
+                fixtures_dir,
+                cases_dir=cases,
+                base_url=base_url,
+                api_key=api_key,
+                out_dir=out_dir,
+                ci_subset=ci_subset,
+                exclude=tuple(exclude or ()),
+                concurrency=concurrency,
+                on_record=lambda record: typer.echo(_line(record)),
+            )
     except (
         ReplayRefusal,
+        gate.GateRefusal,
         FileExistsError,
         CorruptRunError,
         RunConfigMismatchError,
@@ -540,6 +596,9 @@ def replay(
             "error: the replay did not finish cleanly (harness errors or a cost stop)", err=True
         )
         raise typer.Exit(EXIT_HARNESS_ERRORS)
+    if baseline is not None:
+        typer.echo(f"replayed the gate baseline: {result.selected} of {result.published} cases")
+        return
     if result.differences:
         for difference in result.differences:
             typer.echo(difference)
@@ -550,6 +609,104 @@ def replay(
         else f"{result.selected} of {result.published} published cases"
     )
     typer.echo(f"replay matches {name}: {scope}")
+
+
+gate_app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    help="The exact-baseline gate over the replayed CI subset (D-08 to D-10).",
+)
+app.add_typer(gate_app, name="gate")
+
+
+def _gate_refused(exc: Exception) -> typer.Exit:
+    typer.echo(f"refused: {exc}", err=True)
+    return typer.Exit(EXIT_USAGE)
+
+
+@gate_app.command("init")
+def gate_init(
+    report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
+    fixtures: Annotated[Path, typer.Option(help="Its fixtures directory (evals/fixtures/NAME).")],
+    cases: Annotated[Path, typer.Option(help="Dataset directory holding manifest.json.")] = Path(
+        "data/dataset"
+    ),
+    baseline: Annotated[Path, typer.Option(help="The baseline file to write.")] = (
+        gate.DEFAULT_BASELINE
+    ),
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Declare a CI-subset case with no answer (repeatable)."),
+    ] = None,
+) -> None:
+    """Write a baseline for the manifest's CI subset from a published report; metrics stay null.
+
+    Replay it with `replay --baseline`, then fill the metrics with `gate update`. A subset case
+    the report did not answer must be declared with --exclude (D-10); each reason is taken from
+    the report's summary.
+    """
+    excludes = tuple(exclude or ())
+    typer.echo(gate.exclusions_line(set(excludes)))
+    try:
+        written = gate.init_baseline(report, fixtures, cases, excludes)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    gate.write_baseline(baseline, written)
+    typer.echo(
+        f"gate init: wrote {baseline}: {len(written['cases'])} cases, "
+        f"{len(written['declared_exclusions'])} declared exclusions, metrics null "
+        "(replay it with `replay --baseline`, then run `gate update`)"
+    )
+
+
+@gate_app.command("check")
+def gate_check(
+    summary: Annotated[Path, typer.Option(help="summary.json (or its run directory) of a replay.")],
+    baseline: Annotated[Path, typer.Option(help="The baseline file.")] = gate.DEFAULT_BASELINE,
+) -> None:
+    """Fail unless the replay summary equals the baseline in every counted way.
+
+    Exit 0 equal, 1 any difference (a cache miss, an incomplete replay, an identity or case-set
+    difference, a changed metric or a flipped case; an improvement too), 2 a refusal. There is no
+    option that waives, skips or loosens a check.
+    """
+    try:
+        loaded = gate.load_baseline(baseline)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    typer.echo(gate.exclusions_line(gate.exclusion_ids(loaded)))
+    try:
+        violations = gate.check_baseline(loaded, gate.read_summary(summary))
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    for line in gate.render_lines(loaded, violations):
+        typer.echo(line)
+    if violations:
+        raise typer.Exit(1)
+
+
+@gate_app.command("update")
+def gate_update(
+    summary: Annotated[Path, typer.Option(help="summary.json (or its run directory) of a replay.")],
+    baseline: Annotated[Path, typer.Option(help="The baseline file.")] = gate.DEFAULT_BASELINE,
+) -> None:
+    """Fill the baseline's metrics from a complete replay of its own cases.
+
+    Refuses a summary that is incomplete, has a cache miss or does not share the baseline's
+    identity and case set. The change is a diff to commit in the same pull request as its cause.
+    """
+    try:
+        loaded = gate.load_baseline(baseline)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    typer.echo(gate.exclusions_line(gate.exclusion_ids(loaded)))
+    try:
+        updated = gate.update_baseline(loaded, gate.read_summary(summary))
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    gate.write_baseline(baseline, updated)
+    cases = len(gate.expected_case_ids(updated))
+    typer.echo(f"gate update: wrote the metrics of {cases} cases to {baseline}")
 
 
 @app.command()

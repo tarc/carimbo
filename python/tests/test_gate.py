@@ -14,6 +14,10 @@ from typing import Any
 
 import pytest
 import typer.main
+from typer.testing import CliRunner
+
+from carimbo_evals import gate
+from carimbo_evals.cli import app
 from carimbo_evals.gate import (
     BASELINE_VERSION,
     GateRefusal,
@@ -21,10 +25,6 @@ from carimbo_evals.gate import (
     init_baseline,
     update_baseline,
 )
-from typer.testing import CliRunner
-
-from carimbo_evals import gate
-from carimbo_evals.cli import app
 from carimbo_evals.replay import score_projection
 
 IDS = [f"nfe-{n:04d}" for n in range(1, 21)]
