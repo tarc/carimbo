@@ -10,7 +10,7 @@ requirements-completed: []
 
 # Phase 6 Plan 15: the 10-case Sonnet 5.5 dev check and the cost projection Summary
 
-Blocked at Task 1 (`checkpoint:decision`, `gate="blocking-human"`): the offline gate passed and CHECK_SHA is recorded; the human has not yet replied `approve-spend` or `stop`. Nothing has been spent in this plan.
+Blocked at Task 2 (`checkpoint:human-action`, `gate="blocking-human"`): the offline gate passed, CHECK_SHA is recorded and the human replied `approve-spend`; the paid run is the human's to run. Nothing has been spent in this plan yet.
 
 ## Offline gate
 
@@ -31,7 +31,10 @@ US$0.33285769 of US$12 so far (D-50): US$0.0378 (plan 06-12 probe) plus US$0.295
 
 ## Spend approval
 
-Pending: awaiting the human's reply (`approve-spend` or `stop`). Not recorded yet; never inferred.
+- Reply (verbatim, typed by the human): `approve-spend`
+- Recorded at: 2026-11-29T16:00:51Z
+- Verify commands, both exit 0 against CHECK_SHA 732947d24389dfa72a10a614376ae8f65166f5d0: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` and `test -z "$(git status --porcelain -- . ':(exclude).planning')"`.
+- Task 2 (the paid run) is human-run; nothing has been spent in this plan yet.
 
 ## Deviations from Plan
 
