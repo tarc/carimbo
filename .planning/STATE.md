@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
-status: executing
-stopped_at: Completed 06-20-PLAN.md
-last_updated: "2026-11-29T18:39:08.975Z"
+status: verifying
+stopped_at: Completed 06-18-PLAN.md
+last_updated: "2026-11-29T18:57:05.640Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 865fa6a6e3de960cea7e088c56f8a6a5089e7e6e
+state_head: 15e250e611f4da755816980f00b336526ee6d79b
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 99
-  completed_plans: 98
+  completed_plans: 99
   percent: 75
 ---
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 
 Phase: 06 (Gated CI and Results) — EXECUTING
 Plan: 21 of 21
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-28 — Phase 06 execution started
 
 Progress: [████████░░] 75%
@@ -159,6 +159,7 @@ Progress: [████████░░] 75%
 | Phase 06 P11 | 50min | 3 tasks | 6 files |
 | Phase 06 P17 | 55min | 3 tasks | 1 files |
 | Phase 06 P20 | 25 min | 2 tasks | 4 files |
+| Phase 06 P18 | 20 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -316,6 +317,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-11: live-ci reserves Haiku 5.5 US$0.03 and Sonnet 5.5 US$0.18; dedicated Anthropic workspace carimbo-live-eval holds the live key (limits are per workspace, not per key)
 - [Phase 06]: 06-17: Sonnet 5.5 test re-run in a new directory after the workspace-limit infrastructure failure; no second look (27 cache hits equal attempt 1's stored attempts); D-61 pending for 06-18
 - [Phase 06]: 06-20: both test runs published as recorded; paired McNemar on the test text row is inconclusive (b 0, c 4, p 1/8); Phase 6 spend US$7.96697310 recorded, US$8.10559960 corrected
+- [Phase 06]: Phase 6 spend cited as the billed total US$8.10559960 (not the recorded-convention US$7.96697310): D-61 — Attempt 1 of the Sonnet test run billed US$0.13862650 that the runner did not count
+- [Phase 06]: Sonnet test re-run after an infrastructure stop is allowed when every answered attempt is served from the cache: D-61 — The no-second-look rule protects answered cases; cache keys prove none was re-asked
 
 ### Pending Todos
 
@@ -370,6 +373,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T18:39:08.769Z
-Stopped at: Completed 06-20-PLAN.md
+Last session: 2026-11-29T18:57:05.418Z
+Stopped at: Completed 06-18-PLAN.md
 Resume file: None

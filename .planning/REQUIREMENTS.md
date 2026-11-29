@@ -92,8 +92,8 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 
 ### Results
 
-- [ ] **RES-01**: First results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency
-- [ ] **RES-02**: A written failure analysis explains the main failure categories using the taxonomy
+- [x] **RES-01**: First results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency
+- [x] **RES-02**: A written failure analysis explains the main failure categories using the taxonomy
 - [x] **RES-03**: `docs/DECISIONS.md` gains superseding entries for the accepted D-03, D-07 and D-15 refinements
 
 ### Agent Slice
@@ -213,8 +213,8 @@ Each v1 requirement maps to exactly one phase in `.planning/ROADMAP.md`, the pha
 | CI-02 | Phase 6 | Complete |
 | CI-03 | Phase 6 | Complete |
 | CI-04 | Phase 6 | Complete |
-| RES-01 | Phase 6 | Pending |
-| RES-02 | Phase 6 | Pending |
+| RES-01 | Phase 6 | Complete |
+| RES-02 | Phase 6 | Complete |
 | RES-03 | Phase 1 | Complete |
 | AGT-01 | Phase 3.1 | Complete |
 | AGT-02 | Phase 3.1 | Complete |
