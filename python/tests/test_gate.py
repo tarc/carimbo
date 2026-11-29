@@ -33,6 +33,7 @@ IDENTITY_CONFIG = {
     "prompt_versions": ["extract-003"],
     "max_repairs": ["2"],
     "efforts": ["medium"],
+    "max_tokens": ["32000"],
     "schema_sha256s": ["a" * 64],
     "replicate_salts": [],
     "cache_modes": ["read_write"],
@@ -143,6 +144,7 @@ def test_init_names_the_source_the_identity_the_subset_and_leaves_metrics_null(
     assert identity["tags_version"] == "tags-001"
     assert identity["tolerance"] == "0.01"
     assert identity["config"]["efforts"] == ["medium"]
+    assert identity["config"]["max_tokens"] == ["32000"]
     assert identity["config"]["schema_sha256s"] == ["a" * 64]
     assert "cache_modes" not in identity["config"]
     assert "pricing_versions" not in identity["config"]
@@ -270,13 +272,35 @@ def test_an_identity_difference_fails_naming_the_key(
     assert any(key in line for line in violations), violations
 
 
-@pytest.mark.parametrize("key", ["efforts", "schema_sha256s", "models_requested", "max_repairs"])
+@pytest.mark.parametrize(
+    "key", ["efforts", "schema_sha256s", "models_requested", "max_repairs", "max_tokens"]
+)
 def test_a_config_difference_fails_naming_the_key(sources: dict[str, Path], key: str) -> None:
     baseline, summary = _ready(sources)
     changed = copy.deepcopy(summary)
     changed["config"][key] = ["different"]
     violations = check_baseline(baseline, changed)
     assert any(key in line for line in violations), violations
+
+
+def test_a_replay_at_another_max_tokens_is_an_identity_violation_naming_max_tokens(
+    sources: dict[str, Path],
+) -> None:
+    baseline, summary = _ready(sources)
+    changed = copy.deepcopy(summary)
+    changed["config"]["max_tokens"] = ["16000"]
+    violations = check_baseline(baseline, changed)
+    assert any("max_tokens" in line for line in violations), violations
+
+
+def test_a_summary_without_max_tokens_reads_as_empty_and_matches_a_baseline_of_the_same_run(
+    sources: dict[str, Path],
+) -> None:
+    older = _summary()
+    del older["config"]["max_tokens"]
+    baseline = update_baseline(_init(sources, older), older)
+    assert baseline["identity"]["config"]["max_tokens"] == []
+    assert check_baseline(baseline, older) == []
 
 
 def test_a_config_value_outside_identity_does_not_matter(sources: dict[str, Path]) -> None:

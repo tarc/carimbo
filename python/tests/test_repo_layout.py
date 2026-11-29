@@ -345,6 +345,7 @@ def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> 
         "--model {{ model }}",
         "--effort {{ effort }}",
         "--prompt-version extract-003 --max-repairs 2",
+        "--max-tokens 32000",
         "--max-cost-usd {{ max_cost }}",
         "--reserve-usd {{ reserve }}",
         "--cache-mode read_write",
