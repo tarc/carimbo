@@ -5,6 +5,12 @@ subsystem: evals
 tags: [sonnet-5-5, test-split, spend-approval, haiku-resume]
 status: complete
 plan_head_before: cdb0da86137b42d08810b13e4859a521c6be2fce
+plan_head_after: 914fd091ebc224a38d0866fd3c9600b4bdce5527
+commits: 4
+actuals:
+  tokens: 3300
+  tasks: 3
+  commits: 4
 requirements-completed: []
 ---
 
