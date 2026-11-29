@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "64a9faf9c4b9b7f31116378e133ac29c730045f0381640e5aabb2853644cc5f6",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": "repair-001",
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "0855a761c3dff60b9d2fe885354a0a0eac1e6b1fddc919303d09d7f1ed7ea493",
+    "replicate_salt": "",
+    "follow_up_count": 4,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:20:55.254Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u0022352608UBMRK80O000163550070000068121527419822\u0022,\u0022number\u0022:6812,\u0022series\u0022:7,\u0022issue_date\u0022:\u00222026-08-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022UBMRK80O000163\u0022,\u0022name\u0022:\u0022Ara\u00FAjo CONSTRU\u00C7\u00D5ES SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022796077590063\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002244596210000160\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Cunha IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022368296677594\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00174\u0022,\u0022description\u0022:\u0022LAMPADA LED 9W\u0022,\u0022ncm\u0022:\u002285395200\u0022,\u0022cst_csosn\u0022:\u0022040\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002223.5900\u0022,\u0022unit_price\u0022:\u0022308.1240\u0022,\u0022total\u0022:\u00227268.65\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00287\u0022,\u0022description\u0022:\u0022MESA ESCRITORIO 120X60\u0022,\u0022ncm\u0022:\u002294033000\u0022,\u0022cst_csosn\u0022:\u0022040\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002247.4100\u0022,\u0022unit_price\u0022:\u0022466.9220\u0022,\u0022total\u0022:\u002222136.77\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002229405.42\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002229405.42\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-09-03\u0022,\u0022amount\u0022:\u00229801.81\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-10-03\u0022,\u0022amount\u0022:\u00229801.81\u0022},{\u0022number\u0022:\u0022003\u0022,\u0022due_date\u0022:\u00222026-11-02\u0022,\u0022amount\u0022:\u00229801.80\u0022}]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS\u002BhQKEAgUGAI4AUIIdGhpbmtpbmcSDMAm/HrTAo7Cvdt7KhoMjWdFKBmeoX70Qga0IjAJGhj9u6ajx7mY8W9pjqk57FcvtdT1rbkU7GuGBlObCbT2cGUeURHFTybu4wh4aHoqlxR3Ox0wWIqBF7EZSoJPL64cLI24vrjsUN4IFGu\u002Bc9\u002BZq\u002BGVWAPoUoOVU18M/SwlMCgbrqudgL2PH\u002BxlrFANHR\u002Byg9tUkKeJoW10WZfiP0s2MyX\u002BAGggZ2P7s85bAtV/DUZM1qID25EK/GqVobzsJQohmtGvIAE8wbcnLAqYMZ8WcvNHQp3dGL1O83dPpdT/OM75EiSyM/i3nnTUtVZWwVU6Fm2YBLo5qjtpP\u002BSyJmir6vNuxpSGSMtX2VcdVkAd\u002Bao66VCxiKAR89lfDSIx/sT2T\u002BVKwXOAtXcJ\u002Btph2/oOKqXBe9RDDuVwKe3iw6y\u002BBtIHiBRxam8BowmhzFhUGGMzPMU/ds\u002B/\u002BRNNy9Cjb9vVlgmc3KVC8WTlyFNK61rGRy34vuZzcj9Zd0tki/qbli10GXPOCX6Ood1rGrs6zDPS\u002BK37XOPr31dt935QF0Hv/wpchc\u002B5NgdSqR0UJ6oLKu/Whl9y7KlqmDG2xmmzO5\u002Bh5TnLaYydULvyXSU14u/Go5ZTHIfm7yyBfCoY8srd1AJHgkeTssqNwm25XszDXy1yPQz3p04pKqXxSX7vDQg7zWrcPuzLFQO\u002BT62UJI7pTpEuVzvMWrm96PkhmGYW/fWj1ej6bBPlzpunEd6yErjZ5OndlJ9UkjreIO72HQnsTqH3tR6c5kBt58wBPivexfBEJ0fXFWHSwL2hE3SXcaH7NLnlFZaFfAKRUEh3Qve0gz/wkvdmmxBQFbY5v83qWB/Fw5c9gxj/CQGLFbjeqPWR6kaVShOpbeul/DtaMtz9K59hzRvrrkItAggpLUAC00C8d581CRkYvydoa2pr1/QzH3jUfD0SoLV\u002B7qEpIkXaad6wGv57J4Hob6Sybuk6qYClekWRltIB8SoqIH61z56bKg4ntyF9FDI2eUr16OpGEF6HlZfAqWzOQoVq/ucyMmuC5kepzSj8Z8GJL1hupbkKn6X69ocBTgXFZ6pMOruGHSyIRRb2sUq9NgeIYGTnWi6MqDA4JcRi1kT5knTW3t4IBukKJppgfDwupL9C6xlpkj6Q9T5OCdcB2peE3iKO7WeV92OFacKhIrYwckexcYGYsfuEJuORBUPRw6P8fy57/tuuuo1SeKhs1bP0klqGBQ/qpt3BAB69qql9RhS52wQxyQxA7F/0gyIACT41TfHd588a2E7qrhwMERnJF/\u002BwiSwD6jND539K02MnD5liUQRREoWZniEbx\u002BUYA4jCyzCqYJfFkfUcVeubvywb0STuF84d0jUZQQ9rf3kazmcVHvyRPZu1IHKcbXRqrkHBr3SW3cvZ050G0Obp2zKoDIzA6yIwflNr9Z9uCCSGK9rKbETTesezwYgcxkO9oYuCm1/AX//ZeY9q1VzdiYHTskjWY09izx2Vlbf6df9Tu/eZPINFPqqF3pGyQt6OJFOP0\u002BGwhembrDBCTDWgYym8Y0EQRlgNc0ASusr/zeaCLm6dDigQUfVE\u002BX26\u002BkgfWyB\u002BKlKX8ktWp2GuFNkbnHtMhQwfLtLJXXPc/i5Dg2VUYy4tbS4iq8fMlofuQC/D7DJFKfKSdMnYAL4QFyr9EWxRT8STnldajP6nHQhO\u002B06FdhK5a94RjVkBBLya1MqtDqx4gzhQxpS9yRs8wndnVg98Sfdmh8\u002B0yi4\u002BmyjhwGrXapH2QULfQIN3REcn0TlVAzDD/VsH8mHRouNSeE8Uyxwg1ukfVvwAKOl1MAKudmkQDknAQvRWhFXLfdGCVex/dxfGGC0QTgpGimwNmFiRF/RLpVlfjJVOakx/hP4GKJSpM04J2jEvaZ2H9bLX1m\u002BJOBM3TQFujPWhK/TJ5dzenVNI82dbpU8n62WtRxG07\u002B6hexzk7sUmPnFxCohoTDcjnrv8sRLXp/hG2Am9ijGKpoyLgoRgJOGKapqM/yigjKPu3vl7jJS\u002BtHjAfb55DQYLk17CHFV66v3wbHs0d1IsDha5Q57P1TFW3xdyyPNrXpaLGEl5FPj6dFIGJFd7NRo76XlyPIHEsUPFlal2afL879LBBF00Cy8GTQ7UCIvAH3vuw2gUQA8yP8bwKhe1UCgBaVzU\u002B3cqsh1ZoSefvfmJhk0zPvo12poayrUKiel1nOLMSnFl\u002BB7rXwB90oQFMcfVtTJDku4nMOMhUROqWOQ3eypzsUj0zFX0jvdmB67kvoQW6OrFbGlk\u002BWcKkOKo5KP4HVc6ttAufKdv5DfmJ0BuzfXo1Gf9qxUBF5Opcnb0kLa\u002BQd8RL\u002Bz/ykAQri0PR73A2Fiu6hYj1VIX/Z6TqTZkft/qw0Qz02Cfrfk3KxWy\u002BmKeqfbl1lGljOBNpu7Kc9evdKpRC7rDiJ1lQu/VpkKrWJUbjnav\u002B/gO\u002BXUnXx3\u002Bcq2rMhWFnXNwbSLqUiKwjfmKkrXKavyDa1JgG4UgP7F8N0CViDOmi4irbpoywVlccFBI6Nh3Rr2Fo1OT7VLZB3/W9F6fglU4q0r0bxDk\u002B/m/B3gddNjw2bZ4FXOHNvdYe4eWWpHnOOsSvXBpxkNw8eLqHUq671M8Qv/cHn63iqh8NunNDQc0rOx/IzKKBGRIUK6VftVVlBmQVkOj1o8oWKsh78H1mEzGHfpG/psuLE5Lpq0Xi4a7D8y6lonmVB6HtGY2N447dK6z9YcrHSHU5w2AYBq6XtyFFZ\u002BFbU0mqH3B8qjk0QuI9eEI0AQrRMFNoSE/y/\u002BFCf8LWpAM/KlK6EOMpRH\u002BF\u002BfytyzmNPxBdSvs5sxbtYDCjWqhFe9PgKGSescUyfSpGzymVzU0GjQPZYdP9yQ6Buuy1RD17egHncjfIz\u002BDtlst1jU85yhLbbg\u002BGb72MVuKVabrtda5LCeVfDWkzJfLozZEcSG7eRBIPhsOgZ01wcAFDhB0tY/xNaHWSBrOfAZFa/GZHBauFHvdhyaLZKX/pzmMON9av3u\u002Bsypf9Ljw596yfQ6q2jnI/JO0vVFXXvOnLRfq5g1CwPSwiTACVGNITZMaDSD5pEXzVrs8nT/iqV1jqCR6ICe3fw8d55ewi5EDMGR1eo79/pPE/9t6udszknxcgrb\u002B\u002BgprmtpfyHaGYuYYzphOWH\u002BE6TSZKEwg\u002BFMzAC4pnvvTeZG8RQGfWBFlRpDB5P76pI4uTNq2xlqWQIJfR2Z0L0lHs9PdAzhpkUEfN3oSFzDXa3ovAqtAAFkpVMwpYcACpCElc\u002BxiUhdROXLGaNH1NQXC89D6ZKdhPmY8qOSQta12ro4lvax01jvg8CMtzyp8QSGtOmU7OM3d0oUjMztvJkjJ0I3rHQPcxAXMEk4STGodOMUKYujolRJI04WeqBrxnKl3Sy/TqyQrw0yVEUvB7NWNYa/8yJz3UHE/vRK2\u002BWdMCOKl3YoUMJZO2ZadqU/efurbCmJDlN9eigD5v59QAjlZV\u002BIStATtLqQB3\u002BPP2ODAeilBdCXzdZmP9csmG/u\u002BKaUbW3EV1QCPVf90Y307nX3cuuE7LL8YAQ==",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u0022352608UBMRK80O000163550070000068121527419822\u0022,\u0022number\u0022:6812,\u0022series\u0022:7,\u0022issue_date\u0022:\u00222026-08-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022UBMRK80O000163\u0022,\u0022name\u0022:\u0022Ara\u00FAjo CONSTRU\u00C7\u00D5ES SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022796077590063\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002244596210000160\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Cunha IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022368296677594\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00174\u0022,\u0022description\u0022:\u0022LAMPADA LED 9W\u0022,\u0022ncm\u0022:\u002285395200\u0022,\u0022cst_csosn\u0022:\u0022040\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002223.5900\u0022,\u0022unit_price\u0022:\u0022308.1240\u0022,\u0022total\u0022:\u00227268.65\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00287\u0022,\u0022description\u0022:\u0022MESA ESCRITORIO 120X60\u0022,\u0022ncm\u0022:\u002294033000\u0022,\u0022cst_csosn\u0022:\u0022040\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002247.4100\u0022,\u0022unit_price\u0022:\u0022466.9220\u0022,\u0022total\u0022:\u002222136.77\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002229405.42\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002229405.42\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-09-03\u0022,\u0022amount\u0022:\u00229801.81\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-10-03\u0022,\u0022amount\u0022:\u00229801.81\u0022},{\u0022number\u0022:\u0022003\u0022,\u0022due_date\u0022:\u00222026-11-02\u0022,\u0022amount\u0022:\u00229801.80\u0022}]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3399,
+      "output_tokens": 1831,
+      "cache_read_tokens": 5861,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXgYCRBWV8cK5wbdvfj8",
+    "latency_ms": 12314.1832,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.02569410",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}
