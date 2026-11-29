@@ -50,6 +50,16 @@ Reply, verbatim: `Haiku 0.70 reserve 0.03, Sonnet 7.90 reserve 0.18`
 - The human chose a Sonnet cap of 7.90, below the proposed 8.10 and at the largest cap that keeps both in-flight overshoot bounds inside US$12: 0.97071659 + 0.70 + 7.90 + 0.1152 + 2.3040 = US$11.98991659, at most US$12.00.
 - EFFORT_HAIKU = EFFORT_SONNET = `medium`; both runs use `extract-003`, repair budget 2 and `max_tokens` 32000 (D-59).
 
+## Holdout check (before the Haiku test approval)
+
+Run on 2026-11-29, between 16:27Z and 16:33Z (UTC), with the second verify command of Task 2 (`devenv shell -- uv run --project python python -I`, the script is the plan's, run from the repo root). It printed `no test-split model answer 100`: no model answer for any of the 100 test cases in `evals/results`, `evals/runs`, `evals/reports`, `evals/fixtures` or `.cache/llm`. The holdout is unseen, and D-51 (supplementary image row) and D-52 (one more look in Phase 7) were committed before this check.
+
+## Offline gate
+
+`devenv shell -- just check` exited 0 at 2026-11-29T16:33Z (UTC): dotnet-check, py-check, the generated-file checks, `docs ok` and `secrets ok` all passed.
+
+CHECK_SHA: `e31de7b1b6e80b6c2b511483ee077fde054c80a0` (HEAD when the check ran; the working tree was clean, and the commit that records this section changes only `.planning`).
+
 ## Phase 6 spend
 
 US$0.97071659 of US$12 so far (D-50). No test run has been spent.
