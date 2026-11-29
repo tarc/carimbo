@@ -281,6 +281,20 @@ def test_live_ci_validates_its_inputs_before_the_key_and_fixes_the_run_arguments
     assert _test_split_leaks(_read("justfile")) == []
 
 
+def test_live_ci_fails_when_grading_fails_or_no_summary_is_written() -> None:
+    # WR-04: a swallowed grading failure left a green job with no scores.
+    body = "\n".join(_recipes()["_live-ci-run"])
+    grade_lines = [line for line in body.splitlines() if "carimbo-evals grade" in line]
+    assert len(grade_lines) == 1, grade_lines
+    assert "|| true" not in grade_lines[0]
+    assert "grade_rc=$?" in grade_lines[0]
+    gate = body[body.index('if [ "${grade_rc}" -ne 0 ]') :]
+    assert gate.index("exit 1") < gate.index('[ ! -f "${run_dir}/summary.json" ]')
+    assert '[ ! -f "${run_dir}/summary.json" ]' in gate
+    # The summary and compare output are written before the recipe can exit on either.
+    assert body.index("GITHUB_STEP_SUMMARY") < body.index('if [ "${grade_rc}" -ne 0 ]')
+
+
 def test_ci_workflow_still_holds_no_secret_next_to_the_live_tier() -> None:
     assert "secrets." not in _read(".github/workflows/ci.yml")
 

@@ -457,7 +457,7 @@ _eval-run model effort max_cost reserve *flags:
 # (a decimal above 0 and at most 0.25, default 0.25). They are checked here, before the key lookup, so a bad input is refused
 # with exit 2 and never reaches the provider key or the shell of the run script.
 
-# Live tier (paid, capped at US$0.25): the 20 CI-subset dev cases with the cache off; reports scores, fails only on a cost-cap stop, harness errors or infrastructure failures.
+# Live tier (paid, capped at US$0.25): the 20 CI-subset dev cases with the cache off; reports scores, fails only on a cost-cap stop, harness errors, a grading failure, a missing summary or infrastructure failures.
 live-ci:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -563,8 +563,10 @@ _live-ci-run model cap:
       --model "${model}" --effort "${effort}" --prompt-version extract-003 --max-repairs 2 --max-tokens 32000 \
       --cache-mode off --max-cost-usd "${cap}" --reserve-usd "${reserve}" || run_rc=$?
     stop_api
+    # A grading failure is kept, not swallowed: it fails the job in step 10, after the summary and compare output are written.
+    grade_rc=0
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset || true
+      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset || grade_rc=$?
     fi
 
     # 8. Compare against the published Haiku 5.5 dev run the baseline names. A refusal (another model, say) is printed, not fatal.
@@ -591,14 +593,20 @@ _live-ci-run model cap:
       } >>"${GITHUB_STEP_SUMMARY}"
     fi
 
-    # 10. Exit non-zero only for a cost-cap stop (3), harness errors (4), another runner failure or an infrastructure failure (1), never for scores.
+    # 10. Exit non-zero only for a cost-cap stop (3), harness errors (4), another runner failure, a grading failure, a missing
+    #     summary or an infrastructure failure (1), never for scores.
     if [ "${run_rc}" -ne 0 ]; then
       exit "${run_rc}"
     fi
-    infrastructure=0
-    if [ -f "${run_dir}/summary.json" ]; then
-      infrastructure="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1]))["counts"]["infrastructure_failure"])' "${run_dir}/summary.json")"
+    if [ "${grade_rc}" -ne 0 ]; then
+      echo "live tier: grading failed (exit ${grade_rc}), so no scores were written" >&2
+      exit 1
     fi
+    if [ ! -f "${run_dir}/summary.json" ]; then
+      echo "live tier: the run finished but ${run_dir}/summary.json is missing" >&2
+      exit 1
+    fi
+    infrastructure="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1]))["counts"]["infrastructure_failure"])' "${run_dir}/summary.json")"
     if [ "${infrastructure}" -gt 0 ]; then
       echo "live tier: ${infrastructure} case(s) ended in an infrastructure failure" >&2
       exit 1
