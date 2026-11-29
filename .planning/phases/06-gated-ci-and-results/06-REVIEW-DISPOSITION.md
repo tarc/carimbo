@@ -3,6 +3,22 @@ phase: 06
 review: 06-REVIEW.md
 titles: json
 findings:
+  - id: WR-06
+    severity: warning
+    disposition: fixed
+    title: "A 4xx that ends a retried call is booked as free, although an earlier attempt of the same call may have been billed"
+  - id: IN-01
+    severity: info
+    disposition: fixed
+    title: "The replay grader falls back to tolerance 0.01 where the grader's default is 0.00"
+  - id: IN-02
+    severity: info
+    disposition: fixed
+    title: "`figure_problems` can report the wrong line, or raise `IndexError`, when a document holds a non-LF line separator"
+  - id: IN-03
+    severity: info
+    disposition: fixed
+    title: "Gate and replay entry points read summary members that the shape check does not cover"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -23,35 +39,24 @@ findings:
     severity: warning
     disposition: fixed
     title: "The model probe's budget undercounts billed calls that did not return a response"
-  - id: IN-01
-    severity: info
-    disposition: open
-    title: "The replay grader falls back to tolerance 0.01 where the grader's default is 0.00"
-  - id: IN-02
-    severity: info
-    disposition: open
-    title: "`figure_problems` can report the wrong line, or raise `IndexError`, when a document holds a non-LF line separator"
-  - id: IN-03
-    severity: info
-    disposition: open
-    title: "Gate and replay entry points read summary members that the shape check does not cover"
-open: 3
-total: 8
-recorded: 2026-11-29T21:39:48.174Z
+open: 0
+total: 9
+recorded: 2026-11-29T22:00:42.899Z
 ---
 
 # Phase 06: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 06-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 06-REVIEW-FIX.md |
-| WR-03 | warning | fixed | 06-REVIEW-FIX.md |
-| WR-04 | warning | fixed | 06-REVIEW-FIX.md |
-| WR-05 | warning | fixed | 06-REVIEW-FIX.md |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
+| WR-06 | warning | fixed | 06-REVIEW-FIX.md |
+| IN-01 | info | fixed | 06-REVIEW-FIX.md |
+| IN-02 | info | fixed | 06-REVIEW-FIX.md |
+| IN-03 | info | fixed | 06-REVIEW-FIX.md |
+| WR-01 | warning | fixed | 06-REVIEW-FIX.md (not in the current review) |
+| WR-02 | warning | fixed | 06-REVIEW-FIX.md (not in the current review) |
+| WR-03 | warning | fixed | 06-REVIEW-FIX.md (not in the current review) |
+| WR-04 | warning | fixed | 06-REVIEW-FIX.md (not in the current review) |
+| WR-05 | warning | fixed | 06-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
