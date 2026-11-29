@@ -28,6 +28,8 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 - ✓ Graders: schema validity, exact match (IDs, CNPJ, access key), numeric tolerance (amounts, taxes), line-item matching, with self-tests over all 154 cases — Phase 5 (grader-003, tolerance 0.00 by default, optimal row matching, D-42)
 - ✓ Run summary with per-field and per-slice accuracy, Wilson intervals on distinct invoices, silent-error rate and failure tags — Phase 5 (failure-tags-1 frozen by D-48 before any `test` run; one capped live dev run, 51 of 54 cases, US$2.30699480)
 - ✓ `compare` lists per-field deltas and regressed cases between two runs, with an exact McNemar verdict, and refuses runs that are not comparable — Phase 5 (D-45)
+- ✓ CI replays a small eval subset on every PR, fork PRs included, with no secrets, and fails on any regression — Phase 6 (an exact baseline over 20 dev cases from committed fixtures, D-55, in place of per-grader thresholds; UAT: PR #12 CI run 46319733360 `gate: OK: 20 cases equal gate-baseline-1`), plus a dispatch-only live tier capped at US$0.25 (D-57, D-63; UAT runs 46321129041 stopped at its US$0.01 cap with exit 3, 46321908752 completed 20 cases for US$0.10776439)
+- ✓ First results table comparing two models — Phase 6 (Haiku 5.5 and Sonnet 5.5 on the 100-case `test` split, with intervals, cost per correct invoice, p95 latency, an exact McNemar verdict and a failure analysis in docs/RESULTS.md; every published run replays keylessly, D-56, D-60)
 
 ### Active
 
@@ -35,8 +37,6 @@ Current milestone: **Milestone 1: Extraction, measured** (brief Phases 1–4), p
 
 - [ ] Domain records (`Invoice`, `Party`, `LineItem`, `Taxes`, `Decision`) defined in C#; JSON Schema exported and committed; CI fails on a stale schema
 - [ ] Eval runner executes a dataset against the eval endpoint with bounded concurrency, writing JSONL per case plus a run summary
-- [ ] CI runs a small eval subset on PRs and fails below configured thresholds
-- [ ] First results table comparing two models or two prompt versions
 - [ ] Decide how to catch a recipient mismatch the model mis-reads (Phase 3.1 live finding: dc-004 approved an invoice addressed to another company while citing both ids; citations check provenance, not values, and the guard checks only extraction status) — candidates: a deterministic recipient check, or a stronger model comparison; undecided
 
 Phases 5 and 6 will be scoped down to make room for the slice. The cuts are decided when each phase is discussed (D-26); until then the items above stand as written. Phase 4 cut nothing: generation is offline and free, so the live budget for full-dataset runs is a Phase 5 or 6 question (D-40).
@@ -127,6 +127,21 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-46 D-26 review for Phase 5 and the live dev run | Cut what Phase 5 did not need, and bound the one paid run at US$2.50 | ✓ Run once in Phase 5: the cap stopped it at 51 of 54 dev cases |
 | D-47 DANFE wrap hazards stay visible and unforgiven | A confound is reported, not hidden and not forgiven | ✓ Implemented in Phase 5: the hazards do not dominate the dev failures |
 | D-48 Failure tag list frozen for the test split | The rules cannot be re-fitted once the holdout is seen | ✓ Recorded in Phase 5: failure-tags-1 with grader-003, human reply `freeze-as-is` |
+| D-49 Review follow-ups of Phase 5: run state, the test-split barrier, primary-metric pointers | A killed or narrowed run must not grade as complete; the holdout opens only on purpose | ✓ Implemented in Phase 5, passed deliberately in Phase 6 |
+| D-50 Phase 6 measurement plan, model pair and the one-time US$12 cap | Bound all Phase 6 spend before any paid step | ✓ Phase 6 billed US$8.21336399 including the UAT live run |
+| D-51 Supplementary image row without recipient.name | Declared before the first test run so it cannot be fitted to the result | ✓ Reported in Phase 6, not a primary metric |
+| D-52 One more test-split run pre-declared for Phase 7 | Exactly one further holdout look, for a change designed from dev evidence only, measured against the Phase 6 baseline | — Pending (Phase 7) |
+| D-53 Keyless replay mode | A reviewer reproduces every published run with no provider key | ✓ Implemented in Phase 6 (`just replay-all`: 3 runs matched) |
+| D-54 Refused and truncated answers are stored for replay | A replay must reproduce failures too, never serve them to a new run | ✓ Implemented in Phase 6 |
+| D-55 The PR gate: an exact baseline over the CI subset | Replayed answers are deterministic, so any counted difference is a code change | ✓ Implemented in Phase 6, green on PR #12 |
+| D-56 Published artifacts and the results document | Every published figure is anchored to a committed summary | ✓ Implemented in Phase 6 (`results --check`) |
+| D-57 Live eval tier in one GitHub environment | Live scores need a key; confine it to a reviewed, main-only, capped dispatch | ✓ Implemented in Phase 6; UAT dispatched it twice |
+| D-58 Effort in the request and the cache key; Haiku 5.5 pricing | Effort changes the answer, so it must be keyed and recorded | ✓ Implemented in Phase 6 |
+| D-59 Extraction max_tokens 32000 for the Phase 6 runs | The Haiku 5.5 probe hit max_tokens 16000 on the 80-item case at every effort | ✓ Implemented in Phase 6 |
+| D-60 Phase 6 published results and the gate baseline | Fix which runs are published and which one the gate replays | ✓ Recorded in Phase 6 |
+| D-61 Sonnet test run re-run after an infrastructure stop | The first run stopped on `cost_cap` for a reason that was not spend | ✓ Recorded in Phase 6 |
+| D-62 Attempt-level cost accounting | Billed attempts count as spend; provably rejected requests are free | ✓ Implemented in Phase 6 (review fixes WR-01, WR-02, WR-06) |
+| D-63 The live tier offers Haiku 5.5 only | Keep the live tier within its US$0.25 cap and comparable to the published dev run | ✓ Implemented in Phase 6 |
 
 ## Evolution
 
@@ -146,4 +161,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-06 after Phase 5*
+*Last updated: 2026-11-29 after Phase 6*

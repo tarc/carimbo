@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3.1: Thin Agent Slice** (INSERTED) - Read-only MCP tools, hand-written agent loop with a step budget, typed approve/reject/escalate decision, graded decision cases (completed 2026-10-22)
 - [x] **Phase 4: Synthetic Dataset** - 150+ seeded, varied and degraded cases with validated ground truth, manifest and fixed CI subset (completed 2026-10-29)
 - [x] **Phase 5: Comparable Measurement** - Full graders, confidence intervals, silent-error rate, failure taxonomy and run comparison (completed 2026-11-06)
-- [ ] **Phase 6: Gated CI and Results** - Fork-safe PR gate from committed fixtures, budgeted live tier, published two-model results and failure analysis
+- [x] **Phase 6: Gated CI and Results** - Fork-safe PR gate from committed fixtures, budgeted live tier, published two-model results and failure analysis (completed 2026-11-29)
 - [ ] **Phase 7: Deterministic checks** - Barcode access key at intake, recipient guard on the agent, measured against the Phase 6 baseline
 
 ## Phase Details
@@ -317,7 +317,7 @@ Plans:
   3. Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores.
   4. A results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy.
 
-**Plans:** 21/21 plans executed
+**Plans:** 21/21 plans complete
 **Wave 1**
 - [x] 06-01-PLAN.md — Tracer: effort in the model request, sent as output_config.effort, keyed (llm-cache-key-3/-4) and recorded in entry v3, every old key unchanged (wave 1)
 - [x] 06-03-PLAN.md — D-50 to D-58 recorded before any spend or holdout look (cap, pair, supplementary row, Phase 7 look, replay, cache, gate, artifacts, live tier, effort); range to D-58 (wave 1)
@@ -413,5 +413,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 3.1. Thin Agent Slice | 13/13 | Complete    | 2026-10-22 |
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
-| 6. Gated CI and Results | 21/21 | In Progress | - |
+| 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
 | 7. Deterministic checks | 0/TBD | Not started | - |
