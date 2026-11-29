@@ -121,12 +121,12 @@ internal static class ModelProbe
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             File.WriteAllText(full + ".tmp", text, new UTF8Encoding(false));
             File.Move(full + ".tmp", full, overwrite: true);
-            Console.WriteLine($"PROBE DONE: spend {Run.Money(run.Spent)} of {Run.Money(budget)}; wrote {outPath}");
+            Console.WriteLine($"PROBE DONE: spend {Run.Money(run.Spent)} plus assumed {Run.Money(run.Assumed)} of {Run.Money(budget)}; wrote {outPath}");
             return 0;
         }
         catch (OperationCanceledException)
         {
-            Console.WriteLine($"INTERRUPTED: spend so far {Run.Money(run.Spent)}; nothing was written");
+            Console.WriteLine($"INTERRUPTED: spend so far {Run.Money(run.Spent)} plus assumed {Run.Money(run.Assumed)}; nothing was written");
             return 130;
         }
     }
@@ -199,8 +199,11 @@ internal static class ModelProbe
         private readonly LlmPricingTable pricing = LlmPricingTable.LoadEmbedded();
         private readonly ExtractionContract contract = ExtractionContract.Default;
         private readonly List<CallRecord> records = [];
+        private readonly ProbeBudget ledger = new(budget, CallReserveUsd);
 
-        public decimal Spent { get; private set; }
+        public decimal Spent => ledger.Spent;
+
+        public decimal Assumed => ledger.Assumed;
 
         public static string Money(decimal value) => "US$" + value.ToString("F4", CultureInfo.InvariantCulture);
 
@@ -215,7 +218,7 @@ internal static class ModelProbe
             {
                 number++;
                 var label = $"call {number} ({call.Case}, effort {EffortName(call.Effort)})";
-                if (Spent + CallReserveUsd > budget)
+                if (!ledger.CanSend)
                 {
                     records.Add(new CallRecord(call, "skipped: budget", null, false, false, null, false, 0m, "budget"));
                     Console.WriteLine($"  skipped {label}");
@@ -234,13 +237,15 @@ internal static class ModelProbe
             try
             {
                 var response = await gateway.CompleteAsync(BuildRequest(call, pdfs[call.Case]), ct);
-                var cost = response.Cost?.AmountUsd ?? 0m;
-                Spent += cost;
+                var priced = response.Cost?.AmountUsd;
+                ledger.Answered(priced);
                 var valid = response.StopReason == LlmStopReason.EndTurn && ParsesClean(response.Text);
-                return new CallRecord(call, "HTTP 200", 200, true, false, response, valid, cost, null);
+                return new CallRecord(
+                    call, priced is null ? "HTTP 200 (unpriced)" : "HTTP 200", 200, true, false, response, valid, priced ?? 0m, null);
             }
             catch (LlmGatewayException ex)
             {
+                ledger.Failed(ex.HttpStatus);
                 var status = ex.HttpStatus?.ToString(CultureInfo.InvariantCulture) ?? "none";
                 return new CallRecord(
                     call, $"failed: {ex.Kind}, HTTP {status}", ex.HttpStatus, false, ex.HttpStatus == 400, null, false, 0m, null);
@@ -294,7 +299,7 @@ internal static class ModelProbe
             doc.AppendLine($"- Max tokens: {MaxTokens}");
             doc.AppendLine($"- Prompt: `{contract.PromptVersion}`; model-facing schema sha256 `{contract.OutputSchemaSha256}` ({Encoding.UTF8.GetByteCount(contract.OutputSchemaJson)} bytes)");
             doc.AppendLine("- Each call is the first extraction request: no follow-up turns, no document cache breakpoint, no response cache, no HTTP retries");
-            doc.AppendLine($"- Probe budget: {Money(budget)}; a call is skipped when the spend so far plus {Money(CallReserveUsd)} would pass the budget");
+            doc.AppendLine($"- Probe budget: {Money(budget)}; a call is skipped when the spend so far, the assumed reserve and {Money(CallReserveUsd)} would pass the budget");
             doc.AppendLine();
 
             doc.AppendLine("## Result");
@@ -386,7 +391,8 @@ internal static class ModelProbe
             doc.AppendLine("## Spend");
             doc.AppendLine();
             doc.AppendLine($"- Total: {Money(Spent)}");
-            doc.AppendLine($"- Budget: {Money(budget)}; within budget: {Spent <= budget}");
+            doc.AppendLine($"- Assumed (a {Money(CallReserveUsd)} reserve for each call that may have been billed without a known cost): {Money(Assumed)}");
+            doc.AppendLine($"- Budget: {Money(budget)}; within budget: {ledger.Within} (total plus assumed {Money(ledger.Committed)})");
             doc.AppendLine($"- Calls sent: {records.Count(r => r.SkipNote is null)} of {records.Count}");
         }
     }

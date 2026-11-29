@@ -1,0 +1,42 @@
+/// <summary>
+/// The model probe's budget (WR-05). <see cref="Spent"/> is what answered, priced calls cost. <see cref="Assumed"/> is
+/// <c>reserve</c> for every call that may have been billed without a known cost: an answered call whose model is
+/// unpriced, and a failure that is not a provider rejection with a 4xx status (a timeout, a dropped connection or a
+/// 5xx may already have been billed). The next call is sent only while both, plus one more reserve, fit in the limit.
+/// </summary>
+internal sealed class ProbeBudget(decimal limit, decimal reserve)
+{
+    public decimal Limit { get; } = limit;
+
+    public decimal Spent { get; private set; }
+
+    public decimal Assumed { get; private set; }
+
+    public decimal Committed => Spent + Assumed;
+
+    public bool CanSend => Committed + reserve <= Limit;
+
+    public bool Within => Committed <= Limit;
+
+    /// <summary>A call that returned a response; a null cost means the model is unpriced, so the reserve is assumed.</summary>
+    public void Answered(decimal? cost)
+    {
+        if (cost is { } known)
+        {
+            Spent += known;
+        }
+        else
+        {
+            Assumed += reserve;
+        }
+    }
+
+    /// <summary>A call that produced no response. A known 4xx status was rejected before generation and costs nothing.</summary>
+    public void Failed(int? httpStatus)
+    {
+        if (httpStatus is not (>= 400 and < 500))
+        {
+            Assumed += reserve;
+        }
+    }
+}

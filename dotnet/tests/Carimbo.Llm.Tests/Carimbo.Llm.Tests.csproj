@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The model probe's budget rule has no dependencies, so the test compiles the file itself. -->
+    <Compile Include="../../tools/LlmSpike/ProbeBudget.cs" Link="ProbeBudget.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
