@@ -12,6 +12,7 @@
     "max_repairs": 0,
     "cache_mode": "off",
     "replicate_salt": "golden-1",
-    "effort": "medium"
+    "effort": "medium",
+    "max_tokens": 32000
   }
 }

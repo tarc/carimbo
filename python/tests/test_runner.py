@@ -1049,6 +1049,47 @@ def test_cli_refuses_to_resume_a_run_with_a_different_effort(
     assert seen == []
 
 
+def test_cli_sends_max_tokens_as_an_override_and_records_it_in_run_json(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+    result = cli_env(transport, "--max-tokens", "32000")
+    assert result.exit_code == 0, result.output
+    assert [p["overrides"] for p in payloads] == [{"max_tokens": 32000}] * 4
+    out = tmp_path / "out"
+    assert all(r["request"]["overrides"] == {"max_tokens": 32000} for r in _records(out))
+    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["overrides"] == {
+        "max_tokens": 32000
+    }
+
+
+@pytest.mark.parametrize("value", ["0", "128001", "-1", "abc", "2.5"])
+def test_cli_rejects_max_tokens_outside_one_to_128000_before_any_request(
+    cli_env: Callable[..., Any], value: str
+) -> None:
+    transport, seen = _transport()
+    env = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
+    result = cli_env(transport, "--max-tokens", value, env=env)
+    assert result.exit_code == 2, result.output
+    assert "--max-tokens" in result.output
+    assert seen == []
+
+
+def test_cli_refuses_to_resume_a_run_with_a_different_max_tokens(
+    cli_env: Callable[..., Any],
+) -> None:
+    first, _ = _transport("0.01")
+    assert cli_env(first, "--max-tokens", "32000").exit_code == 0
+
+    transport, seen = _transport("0.01")
+    result = cli_env(transport, "--resume", "--max-tokens", "16000")
+
+    assert result.exit_code == 2, result.output
+    assert "max_tokens" in result.output
+    assert seen == []
+
+
 @pytest.mark.parametrize("budget", ["6", "-1", "2.5", "two"])
 def test_cli_rejects_a_repair_budget_outside_zero_to_five_before_any_request(
     cli_env: Callable[..., Any], budget: str

@@ -28,6 +28,7 @@ CONFIG_KEYS = (
     "prompt_versions",
     "max_repairs",
     "efforts",
+    "max_tokens",
     "cache_modes",
     "replicate_salts",
     "schema_sha256s",

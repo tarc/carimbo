@@ -70,6 +70,7 @@ class Effective(_Strict):
     repair_prompt_version: str
     max_repairs: int
     effort: Effort | None
+    max_tokens: int
     schema_sha256: str
     pricing_version: str
     reference_date: str
@@ -137,6 +138,7 @@ class Overrides(_Strict):
     cache_mode: CacheMode | None = None
     replicate_salt: str | None = None
     effort: Effort | None = None
+    max_tokens: int | None = None
 
 
 class EvalRequest(_Strict):
