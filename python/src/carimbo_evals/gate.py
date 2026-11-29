@@ -36,6 +36,7 @@ IDENTITY_CONFIG_KEYS = (
     "prompt_versions",
     "max_repairs",
     "efforts",
+    "max_tokens",
     "schema_sha256s",
     "replicate_salts",
 )

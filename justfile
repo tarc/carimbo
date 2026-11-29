@@ -72,11 +72,11 @@ decision-cases-check:
 e2e:
     uv run --project python pytest python/tests -q -m e2e
 
-# Fail unless the decision records D-18 to D-58 and the spike recommendation, schema probe and agent probe results are present.
+# Fail unless the decision records D-18 to D-59 and the spike recommendation, schema probe and agent probe results are present.
 docs-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58; do
+    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59; do
       grep -qE "^## ${id} " docs/DECISIONS.md || { echo "docs/DECISIONS.md has no '## ${id} ' heading" >&2; exit 1; }
     done
     grep -qE '^## Recommendation' docs/spikes/01-llm-gateway.md \
@@ -317,8 +317,9 @@ _dev-split-run max_cost cache_mode:
 
 # Phase 6 paid recipe (D-50): one capped run of data/dataset on any model and effort, then grade. Used for the dev run,
 # the Sonnet check and both held-out runs. Model, effort, cost cap (US$) and reserve (US$) are typed every time: the cap
-# is per run, the Phase 6 total is US$12, and a small cap needs a reserve below it. Prompt extract-003, repair budget 2
-# and cache mode read_write (recorded under .cache/llm) are fixed here so every published run is configured alike.
+# is per run, the Phase 6 total is US$12, and a small cap needs a reserve below it. Prompt extract-003, repair budget 2,
+# max_tokens 32000 (D-59) and cache mode read_write (recorded under .cache/llm) are fixed here so every published run
+# is configured alike.
 # Case selection goes in the trailing flags, passed exactly as typed: split, case, CI subset, resume. A run of the
 # held-out cases also needs the D-49 flag, typed by the person running it and never written in this file.
 # EVAL_RUN_DIR reuses that run directory (with the runner's resume flag among the trailing flags) after an interruption.
@@ -392,7 +393,7 @@ _eval-run model effort max_cost reserve *flags:
     run_dir="${EVAL_RUN_DIR:-evals/runs/{{ model }}-$(date -u +%Y%m%dT%H%M%SZ)}"
     run_rc=0
     uv run --project python carimbo-evals run --cases data/dataset --out "${run_dir}" \
-      --model {{ model }} --effort {{ effort }} --prompt-version extract-003 --max-repairs 2 \
+      --model {{ model }} --effort {{ effort }} --prompt-version extract-003 --max-repairs 2 --max-tokens 32000 \
       --max-cost-usd {{ max_cost }} --reserve-usd {{ reserve }} --cache-mode read_write \
       {{ flags }} || run_rc=$?
     stop_api

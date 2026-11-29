@@ -640,6 +640,7 @@ replayed.
 ---
 
 ## D-29 Eval contract 3: per-request overrides, cache block and incurred cost (refines D-24, and D-23 on the repair budget)
+**Refined by:** D-59 (2026-11-29)
 **Phase:** 3
 
 **Decision:**
@@ -1120,6 +1121,7 @@ replayed.
 ---
 
 ## D-50 Phase 6 measurement plan, model pair and the one-time US$12 cap (refines D-21 and D-46)
+**Refined by:** D-59 (2026-11-29)
 **Phase:** 6
 
 **Decision:**
@@ -1303,6 +1305,34 @@ replayed.
 - An always-present effort member in the key: it would move every recorded key and strand the Phase 3 to 5 fixtures.
 - Changing the default model together with the pricing table: the published pair is passed explicitly, so the defaults need not move.
 - Bumping `contract_version`: the new members are additive and older clients keep working.
+
+---
+
+## D-59 Extraction max_tokens 32000 for the Phase 6 runs, set per request and recorded (refines D-29 and D-50)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29 (CONTEXT D-07: the configuration of a published run is explicit and recorded).
+- Evidence: the probe (`docs/spikes/04-haiku-55-probe.md`, plan 06-12) hit `max_tokens` 16000 on nfe-0038 (80 items, 2 pages) at low, medium and high, each response one thinking block and none schema-valid, and Haiku 5.5 thinks by default. The committed Haiku 4.5 dev run (`evals/results/dev-split-20261106T001800Z`, no thinking) answered nfe-0038 with 14119 output tokens, 34637 characters and 119 item rows for 80 items, which at Haiku 5.5's tokenizer (about 30% more tokens) is about 18400 tokens before any thinking. A correct 80-row answer is about 9600 Haiku 4.5 tokens (about 283 characters per row), about 12500 at the new tokenizer. Thinking at medium on the probe's small cases was roughly 800 (nfe-0002) and 2000 (nfe-0094) tokens, inferred as total output minus the answer because the probe does not split tokens per block. The manifest tags 34 cases many_items (10 dev, 24 test, all text-layer), the largest two with 80 items (nfe-0038 dev, nfe-0083 test).
+- Mechanism: eval contract 3 gains `overrides.max_tokens` (a JSON integer from 1 to 128000, JSON null counts as absent, anything else is a 400 keyed `overrides.max_tokens` that does not echo the value) and an always-present `effective.max_tokens` (the override, else `Extraction:MaxTokens`), with `contract_version` staying "3" (additive, as D-58). The value is recorded in run.json `overrides`, per graded case as `max_tokens` and in summary.json `config.max_tokens`; `compare` lists it under what changed and the gate baseline identity (D-55) includes it. `max_tokens` has been in every cache key since `llm-cache-key-1` (D-27), so no key version changes, every recorded key stays valid, and a replay at another value misses instead of serving an answer recorded under another cap. `carimbo-evals replay` re-sends the recorded overrides, so a keyless replay uses the recorded value.
+- Value: `just eval-run` pins `--max-tokens 32000` beside `extract-003` and repair budget 2, so the Haiku 5.5 dev run, the Sonnet 5.5 check and both test runs share it, and the live tier of plan 06-11 passes the same value. `Extraction:MaxTokens` stays 16000 for every other caller. The `max_tokens` 16000 of D-50's test-run configuration becomes 32000.
+- Why 32000: the largest estimated answer (about 18400 tokens, if rows are over-generated as Haiku 4.5 did) plus a few thousand thinking tokens fits with room, and an answer that still reaches 32000 is more than 2.5 times a correct answer for the largest invoice, a model failure rather than the cap.
+- Limits: Claude Haiku 5.5 and Claude Sonnet 5.5 accept up to 128K output tokens on the synchronous Messages API (models overview fetched 2026-11-29; the claude-api reference cached 2026-11-03 agrees), hence the override's upper bound 128000. The gateway sends non-streaming requests with an explicit per-attempt timeout (`Llm:Anthropic:TimeoutSeconds`, default 300 s), so the SDK derives no timeout from `max_tokens` and refuses nothing, and an adapter test proves a 32000 request is sent unchanged against the pinned SDK 12.53.0.
+- Time: Haiku 5.5 wrote 16000 tokens in 45.6 to 47.2 s on nfe-0038, so a full 32000-token attempt takes about 95 s, inside 300 s. Sonnet 5.5's long-output speed is not measured in this project, and a full 32000-token attempt fits 300 s only above about 107 tokens per second, so plan 06-15 records the Sonnet check's largest output and latency per attempt and any timeout before the cost checkpoint (known risk).
+- Cost (pricing `anthropic-2026-11-12`: Haiku 5.5 output 0.50 and input 0.10, Sonnet 5.5 output 10.00 and input 2.00 per MTok): the worst case is three full-cap attempts per case, the two repairs carrying the earlier answers as input, so the raise adds at most 48000 output and 48000 input tokens per case, US$0.0288 on Haiku (US$0.29 over the 10 dev many_items cases, US$0.69 over the 24 test ones) and US$0.576 on Sonnet (US$1.73 over the three many_items cases of the Sonnet check, US$13.82 over the 24 test ones). The per-case ceiling at 32000 is about US$0.06 on Haiku and US$1.20 on Sonnet (about US$0.03 and US$0.62 at 16000). Expected cost moves far less, because only answers longer than 16000 tokens change, on the Haiku 4.5 evidence the 80-item invoices.
+- Caps (none is changed here): plan 06-13 (Haiku dev, US$1.00): the D-06 estimate of about US$0.25 plus the US$0.29 worst case stays under the cap. Plan 06-15 (Sonnet check, US$1.50): its three many_items cases (34, 38 and 50 items) have answers of about 5500 to 7900 tokens at the new tokenizer, so the old cap bound them only if Sonnet thought for more than about 8000 tokens; the estimate holds, the worst case exceeds the cap as the 16000 worst case already did, and a cap stop is kept, not rerun. Plans 06-16 and 06-17: the test caps are set from costs measured at 32000, and plan 06-15 records the per-case ceilings and the in-flight overshoot bound (two cases in flight) for the cost checkpoint. The US$12 Phase 6 cap and its per-step check (D-50) are unchanged.
+
+**Rationale:** The human decided after plan 06-12 to raise the cap so the scores measure the model and not the output cap (06-12-SUMMARY.md, open issues). A request override echoed in `effective` is recorded per case and in every summary and replays from run.json without any host setting, which an Api setting cannot do.
+
+**Rejected:**
+- An `Extraction__MaxTokens` setting passed by `just eval-run`: it is host-level, never echoed or recorded per case, and a replay host started without it misses every entry with no recorded reason.
+- A typed `max_tokens` positional on `just eval-run`: the published runs could differ.
+- Raising the default `Extraction:MaxTokens`: every recorded key of Phases 3 to 5 and of the skeleton and dev-split recipes would move.
+- 64000: the Haiku dev worst case would add US$0.86 against a US$1.00 cap, a full Haiku attempt takes about 185 s against the 300 s timeout, and the Sonnet per-case ceiling doubles.
+- 128000: a full Haiku attempt passes the 300 s timeout.
+- Keeping 16000: the over-generated answer alone exceeds it at Haiku 5.5's tokenizer, so the score would measure the cap.
+- Disabling Haiku 5.5's thinking: accepted at medium, but it changes the configuration D-50 records, plan 06-12's effort decision was taken with thinking on, and Sonnet 5.5 rejects `disabled`.
+- Streaming requests: a gateway change that 32000 does not need at Haiku's measured speed.
 
 ---
 
