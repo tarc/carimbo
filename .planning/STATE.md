@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-08-PLAN.md
-last_updated: "2026-11-28T23:45:17.394Z"
+stopped_at: Completed 06-12-PLAN.md
+last_updated: "2026-11-29T00:37:59.269Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: c949b6c84aaecf304368e40848fc8ff2bcb5bdcc
+state_head: 3b510714643df45ec985fab4b1c7146052a699a7
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 98
-  completed_plans: 87
+  completed_plans: 88
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 10 of 20
+Plan: 11 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -148,6 +148,7 @@ Progress: [████████░░] 75%
 | Phase 06 P07 | 30 min | 2 tasks | 5 files |
 | Phase 06 P10 | 33 min | 2 tasks | 6 files |
 | Phase 06 P08 | 60 min | 3 tasks | 6 files |
+| Phase 06 P12 | about 1h (paused at checkpoints) | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -292,6 +293,7 @@ Recent decisions affecting current work:
 - [Phase 06]: Model probe verdict is PASS only when medium on nfe-0002 and nfe-0094 return 200, end_turn and a schema-valid invoice and low, medium and high are each accepted without a 400; a skipped call leaves the verdict FAIL
 - [Phase 06]: just eval-run pins extract-003, repair budget 2 and read_write cache and takes typed model, effort, cap and reserve; the held-out split flag is only ever typed by the person after the reserve (no literal in the justfile)
 - [Phase 06]: 06-08: a narrowed replay (--ci-subset or --exclude) compares only the selected cases; the supplementary projection section is compared only when the published summary has it
+- [Phase 06]: 06-12: effort matched-medium chosen by the human (EFFORT_HAIKU=medium, EFFORT_SONNET=medium); Haiku 5.5 probe PASS, US$0.0378 spent
 
 ### Pending Todos
 
@@ -346,6 +348,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T23:45:17.193Z
-Stopped at: Completed 06-08-PLAN.md
+Last session: 2026-11-29T00:37:59.002Z
+Stopped at: Completed 06-12-PLAN.md
 Resume file: None

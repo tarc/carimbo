@@ -5,6 +5,12 @@ subsystem: tooling
 tags: [haiku-5-5, probe, spend-approval, effort]
 status: complete
 plan_head_before: 3c09e5a5b57cb6e3712f9201228076fef250a5b6
+plan_head_after: 3b510714643df45ec985fab4b1c7146052a699a7
+commits: 4
+actuals:
+  tokens: 4000
+  tasks: 3
+  commits: 4
 requirements-completed: []
 ---
 
@@ -75,6 +81,20 @@ None.
 
 None.
 
-## Self-Check
+## Commits
 
-Pending final verification.
+- 27ad15c: record offline gate CHECK_SHA before the probe spend approval
+- af369ac: record the approve-probe spend approval
+- c8582b2: commit the Haiku 5.5 probe result and record its spend
+- 3b51071: record the effort decision matched-medium
+
+`commits: 4` is measured from the ledger up to `plan_head_after` (3b51071); the final metadata commit (SUMMARY, STATE, ROADMAP) follows it and is not in the count.
+
+## Requirements
+
+RES-01 is declared by this plan and by later plans of the phase (06-13, 06-16, 06-18), so it stays unchecked in REQUIREMENTS.md.
+
+## Self-Check: PASSED
+
+- FOUND: docs/spikes/04-haiku-55-probe.md
+- FOUND commits: 27ad15c, af369ac, c8582b2, 3b51071
