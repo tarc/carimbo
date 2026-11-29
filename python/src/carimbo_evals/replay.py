@@ -67,6 +67,35 @@ def read_json_object(path: Path) -> dict[str, Any]:
     return value
 
 
+# Members of a summary that ``score_projection`` reads as objects, and the ones nested in them.
+_PROJECTED_OBJECTS = ("headline", "field_accuracy", "items", "silent_errors", "failure_tags")
+
+
+def projection_shape_problem(summary: dict[str, Any]) -> str | None:
+    """Why ``score_projection`` cannot read ``summary``, or ``None`` when it can.
+
+    The projected members are absent or null (an older summary), or objects; a list or a scalar
+    there would raise inside the projection instead of being refused (IN-03).
+    """
+    for key in _PROJECTED_OBJECTS:
+        if summary.get(key) is not None and not isinstance(summary[key], dict):
+            return f"{key} is not an object"
+    tags = summary.get("failure_tags")
+    counts = tags.get("counts") if isinstance(tags, dict) else None
+    if counts is not None and not isinstance(counts, dict):
+        return "failure_tags.counts is not an object"
+    return None
+
+
+def read_published_summary(path: Path) -> dict[str, Any]:
+    """The ``summary.json`` of a published report, refused when its scores cannot be projected."""
+    summary = read_json_object(path)
+    problem = projection_shape_problem(summary)
+    if problem is not None:
+        raise ReplayRefusal(f"{path} is not a graded summary: {problem}")
+    return summary
+
+
 def _single(summary: dict[str, Any], config_key: str) -> list[Any]:
     config = summary.get("config")
     values = config.get(config_key) if isinstance(config, dict) else None
@@ -411,7 +440,7 @@ def replay_report(
     fixtures directory is only read. ``run_cases`` gets a cost cap and a reserve of 0, so an
     incurred cost stops the replay at once.
     """
-    summary = read_json_object(report_dir / "summary.json")
+    summary = read_published_summary(report_dir / "summary.json")
     run_json = read_json_object(report_dir / "run.json")
     problems = verify_fixtures(fixtures_dir)
     if problems:
@@ -467,7 +496,7 @@ def replay_baseline(
     summary. Refuses as ``replay_report`` does.
     """
     report_dir, fixtures_dir = Path(baseline["source"]), Path(baseline["fixtures"])
-    summary = read_json_object(report_dir / "summary.json")
+    summary = read_published_summary(report_dir / "summary.json")
     run_json = read_json_object(report_dir / "run.json")
     problems = verify_fixtures(fixtures_dir)
     if problems:

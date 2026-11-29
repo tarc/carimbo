@@ -221,6 +221,64 @@ def test_update_refuses_a_summary_that_is_not_the_baselines_complete_replay(
         update_baseline(baseline, summary)
 
 
+MALFORMED_MEMBERS = [
+    {"headline": [1]},
+    {"field_accuracy": "all"},
+    {"items": [{"matched": 1}]},
+    {"silent_errors": 3},
+    {"failure_tags": [1]},
+    {"failure_tags": {"counts": [1]}},
+]
+MALFORMED_IDS = [
+    "headline-list",
+    "field-accuracy-string",
+    "items-list",
+    "silent-errors-number",
+    "failure-tags-list",
+    "failure-tag-counts-list",
+]
+
+
+@pytest.mark.parametrize("members", MALFORMED_MEMBERS, ids=MALFORMED_IDS)
+def test_a_summary_with_a_malformed_projected_member_is_refused_not_a_traceback(
+    sources: dict[str, Path], members: dict[str, Any]
+) -> None:
+    baseline, _ = _ready(sources)
+    malformed = _summary(**members)
+    with pytest.raises(GateRefusal, match="not an object"):
+        check_baseline(baseline, malformed)
+    with pytest.raises(GateRefusal, match="not an object"):
+        update_baseline(baseline, malformed)
+    with pytest.raises(GateRefusal, match="not an object"):
+        _init(sources, malformed)
+    with pytest.raises(GateRefusal, match="not an object"):
+        gate.read_summary(sources["report"])
+
+
+def test_a_summary_without_the_optional_projected_members_still_projects(
+    sources: dict[str, Path],
+) -> None:
+    older = _summary()
+    for key in ("headline", "field_accuracy", "items", "silent_errors", "failure_tags"):
+        del older[key]
+    baseline = update_baseline(_init(sources, older), older)
+    assert check_baseline(baseline, older) == []
+
+
+@pytest.mark.parametrize("members", MALFORMED_MEMBERS, ids=MALFORMED_IDS)
+def test_gate_check_exits_2_on_a_malformed_summary_member(
+    tmp_path: Path, sources: dict[str, Path], members: dict[str, Any]
+) -> None:
+    baseline, _ = _ready(sources)
+    path = tmp_path / "ci-subset.json"
+    gate.write_baseline(path, baseline)
+    _write_summary(tmp_path, _summary(**members))
+    done = _invoke("check", "--summary", str(tmp_path / "summary.json"), "--baseline", str(path))
+    assert done.exit_code == 2, done.output
+    assert "not an object" in done.output
+    assert "Traceback" not in done.output
+
+
 # --- check -----------------------------------------------------------------------------------
 
 

@@ -23,7 +23,11 @@ from pathlib import Path
 from typing import Any
 
 from carimbo_evals.publish import verify_fixtures
-from carimbo_evals.replay import projection_differences, score_projection
+from carimbo_evals.replay import (
+    projection_differences,
+    projection_shape_problem,
+    score_projection,
+)
 from carimbo_evals.runner import read_ci_subset
 from carimbo_evals.summary import EXCLUDED_STATUSES
 
@@ -105,7 +109,7 @@ def _summary_problem(summary: Any) -> str | None:
     for key in ("counts", "dataset", "config"):
         if not isinstance(summary.get(key), dict):
             return f"no {key} object"
-    return None
+    return projection_shape_problem(summary)
 
 
 def _require_summary(summary: Any) -> None:

@@ -524,6 +524,26 @@ def test_a_published_summary_without_a_tolerance_is_regraded_at_the_grader_defau
     assert seen["tolerance"] == DEFAULT_TOLERANCE == Decimal("0.00")
 
 
+@pytest.mark.parametrize(
+    ("member", "value"),
+    [("headline", [1]), ("field_accuracy", "all"), ("failure_tags", {"counts": [1]})],
+)
+def test_a_published_summary_with_a_malformed_projected_member_is_refused_before_any_request(
+    tmp_path: Path, replay_cli: Callable[..., Any], member: str, value: Any
+) -> None:
+    # IN-03: a refusal (exit 2), not an AttributeError out of the projection.
+    report = _published(tmp_path, _split_ids("dev", 1))
+    published = json.loads((report / "summary.json").read_text(encoding="utf-8"))
+    published[member] = value
+    (report / "summary.json").write_text(json.dumps(published), encoding="utf-8")
+    host = MockHost()
+    result = replay_cli(host, report, _fixtures(tmp_path))
+    assert result.exit_code == 2, result.output
+    assert "not an object" in result.output
+    assert host.posts == [] and host.mode_requests == 0
+    assert not (tmp_path / "replay-out").exists()
+
+
 def test_a_narrowed_replay_compares_only_the_selected_cases(
     tmp_path: Path, replay_cli: Callable[..., Any]
 ) -> None:
