@@ -2015,6 +2015,8 @@ public class EvalEndpointTests
     [InlineData(LlmFailureKind.Timeout, null)]
     [InlineData(LlmFailureKind.Network, null)]
     [InlineData(LlmFailureKind.BadRequest, null)]
+    [InlineData(LlmFailureKind.Timeout, 408)]
+    [InlineData(LlmFailureKind.Network, 499)]
     public async Task A_failure_that_may_have_been_billed_stays_unknown(LlmFailureKind kind, int? httpStatus)
     {
         var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(

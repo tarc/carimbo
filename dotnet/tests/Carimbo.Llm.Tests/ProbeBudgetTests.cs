@@ -32,6 +32,8 @@ public sealed class ProbeBudgetTests
     [InlineData(null)]
     [InlineData(500)]
     [InlineData(529)]
+    [InlineData(408)]
+    [InlineData(499)]
     public void A_failure_that_may_have_been_billed_is_charged_the_reserve(int? httpStatus)
     {
         var budget = new ProbeBudget(0.25m, Reserve);
