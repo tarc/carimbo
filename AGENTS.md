@@ -35,7 +35,10 @@ data/decision/        generated decision cases, policy, manifest and expected la
 data/contract/        golden extraction and decision responses (generated) and the two hand-written request examples
 evals/runs/           run output, git-ignored
 evals/results/        committed copies of the live runs the README cites (verbatim)
-docs/                 DECISIONS.md (decision records) and docs/spikes/
+evals/reports/        published runs of Phase 6: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
+evals/fixtures/       each published run's cache entries, verbatim, and MANIFEST.json, for keyless replay
+evals/gate/           ci-subset.json, the exact baseline of the PR gate
+docs/                 DECISIONS.md (decision records), RESULTS.md (the results tables and failure analysis, rendered by carimbo-evals results) and docs/spikes/
 .github/workflows/    ci.yml, which calls the same just recipes
 .planning/            GSD planning artifacts
 ```
@@ -58,7 +61,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-59, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-61, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
@@ -131,8 +134,8 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - Quick tasks run on `gsd/quick-{num}-{slug}` (`git.quick_branch_template`), which the quick workflow forks from `origin/main`. A standalone docs change may use `docs/<slug>`.
 - A phase ships with `/gsd-ship` as a pull request into `main`, merged with a merge commit once CI is green. No squash merge and no rebase merge.
 - After a merge, rebase every branch still in flight onto `origin/main`.
-- Before `/gsd-ship`, README.md reflects the completed phase: its Status row reads `Complete (YYYY-MM-DD)` with the completion date from the ROADMAP progress table, its Verification and UAT section has a `- Phase N:` bullet that links the phase's `*-VERIFICATION.md`, results and spend cite only committed, measured files (run directories under `evals/results/`), and decision-record ranges reach the newest D-id.
-- `python/tests/test_readme_drift.py` runs in `just py-check`, so `just check` and CI fail until the mechanical parts hold: the Status rows against the ROADMAP, the verification links, the `just docs-check` range in README.md, this file and the justfile, and the links to `evals/results/`. The ROADMAP marks a phase Complete only after its verification, so the Status row and the verification bullet are written then, on the phase branch, before `/gsd-ship`.
+- Before `/gsd-ship`, README.md reflects the completed phase: its Status row reads `Complete (YYYY-MM-DD)` with the completion date from the ROADMAP progress table, its Verification and UAT section has a `- Phase N:` bullet that links the phase's `*-VERIFICATION.md`, results and spend cite only committed, measured files (run directories under `evals/results/` or `evals/reports/`), and decision-record ranges reach the newest D-id.
+- `python/tests/test_readme_drift.py` runs in `just py-check`, so `just check` and CI fail until the mechanical parts hold: the Status rows against the ROADMAP, the verification links, the `just docs-check` range in README.md, this file and the justfile, and the links to `evals/results/` and `evals/reports/` (every committed run directory under either must be linked from README.md, and every such link must exist). The ROADMAP marks a phase Complete only after its verification, so the Status row and the verification bullet are written then, on the phase branch, before `/gsd-ship`.
 - The last plan of every phase carries the README task for the narrative parts (what works today, results, spend, what is not measured yet). Plan checkers flag a phase plan set whose last plan lacks it.
 
 ## Planning

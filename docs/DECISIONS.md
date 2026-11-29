@@ -1121,7 +1121,7 @@ replayed.
 ---
 
 ## D-50 Phase 6 measurement plan, model pair and the one-time US$12 cap (refines D-21 and D-46)
-**Refined by:** D-59 (2026-11-29)
+**Refined by:** D-59 (2026-11-29), D-60 (2026-11-29), D-61 (2026-11-29)
 **Phase:** 6
 
 **Decision:**
@@ -1333,6 +1333,63 @@ replayed.
 - Keeping 16000: the over-generated answer alone exceeds it at Haiku 5.5's tokenizer, so the score would measure the cap.
 - Disabling Haiku 5.5's thinking: accepted at medium, but it changes the configuration D-50 records, plan 06-12's effort decision was taken with thinking on, and Sonnet 5.5 rejects `disabled`.
 - Streaming requests: a gateway change that 32000 does not need at Haiku's measured speed.
+
+---
+
+## D-60 Phase 6 published results and the gate baseline (refines D-50 and D-55)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29, in plan 06-18, from the plan summaries 06-12 to 06-17 and 06-20 and the committed run files.
+- Published reports (`evals/reports/<run>/`, with fixtures in `evals/fixtures/<run>/`; every run: dataset `dataset-001`, grader `grader-003`, prompt `extract-003`, repair budget 2, `max_tokens` 32000 per D-59, pricing `anthropic-2026-11-12`, effort `medium` for both models by the human's `matched-medium` choice in plan 06-12, thinking adaptive because the gateway sends no thinking parameter, D-50):
+
+  | Report | Model | Split | Cases | `stopped_reason` | `spent_usd` |
+  |---|---|---|---|---|---|
+  | `claude-haiku-5-5-dev-20261129t032614z` | `claude-haiku-5-5` | dev | 54 | none (complete) | 0.29505769 of a US$1.00 cap |
+  | `claude-haiku-5-5-test-20261129t163716z` | `claude-haiku-5-5` | test | 100 | none (complete) | 0.50004651 of a US$0.70 cap |
+  | `claude-sonnet-5-5-test-20261129t181259z` | `claude-sonnet-5-5` | test | 100 | none (complete) | 5.12896090 of a US$6.53 cap, notional 6.63483650 (D-61) |
+
+  The Haiku 5.5 test run and the Sonnet 5.5 test run are the one look each at the holdout that D-50 allows; neither was resumed or capped, and no run was chosen among several after its results were seen. The paired verdict on the test text row is inconclusive (exact McNemar, `compare` between the two test reports); the failure analysis in `docs/RESULTS.md` describes failures and proposes no pipeline change (D-52).
+- Phase 6 spend: the billed total is US$8.10559960 of the one-time US$12 cap (D-50), US$3.89440040 under it, and it is the figure the project cites. It is the Haiku 5.5 probe 0.0378 (the probe line of `docs/spikes/04-haiku-55-probe.md`), the Haiku 5.5 dev run 0.29505769, the Sonnet 5.5 check 0.63785890, the Haiku 5.5 test run 0.50004651 and the Sonnet 5.5 test run 6.63483650 (the notional cost of the published report, equal to what both Sonnet attempts billed). D-61 states the recorded-convention total, US$7.96697310, and the 0.13862650 difference.
+- The Sonnet 5.5 check (plan 06-15, ten dev cases, effort `medium`, cap US$1.50) is dev cost evidence only: it measured the per-case cost that set the test caps (Sonnet about 11.9 times Haiku 5.5 per case), its quality figures are not a result, and it is not published and has no fixtures.
+- Gate baseline (D-55): `evals/gate/ci-subset.json`, `gate-baseline-1`, written by `carimbo-evals gate init` and `just replay-gate update` from the Haiku 5.5 dev report `claude-haiku-5-5-dev-20261129t032614z` and its fixtures, over the 20 CI-subset dev cases. Declared exclusions: none. A case without a recorded answer would be an exclusion with a reason, and the MANIFEST `cases_without_answer` of that run is empty, so every one of the 20 cases replays from a recorded answer; the count is printed on every gate run.
+- D-58 reconciled with `dotnet/src/Carimbo.Llm/pricing.json` when this record was written: the pricing version `anthropic-2026-11-12`, the five Haiku 5.5 prices (input 0.10, cache write 5m 0.125, cache write 1h 0.20, cache read 0.01, output 0.50 per MTok) and the Sonnet 5.5 cache-read price 0.10 are the same in both, so D-58 carries no correction. The Haiku 5.5 rate card for prompts over 100,000 tokens is not in the table, as D-58 says.
+- One more look at the holdout is pre-declared for Phase 7 and nothing else (D-52): it runs on the same two models, for a change designed from dev evidence only, against these two test reports, and its spend is outside the Phase 6 cap. Phase 6 results are not a tuning input.
+- Deviations from the plan of record, each recorded where it was decided: `max_tokens` 32000 in place of 16000 (D-59); one Sonnet 5.5 test re-run in a new run directory after an infrastructure stop (D-61); no Haiku resume was needed, and no run was capped.
+
+**Rationale:** The results are the product, so the records that qualify them (what was run, at what effort, what it cost, which baseline gates the PRs, what was not looked at) sit next to them and are written once, from files, after the last run. Citing the billed total and not the sum of the recorded `spent_usd` fields keeps the cap check honest: an understated spend is the failure the cap exists to prevent.
+
+**Rejected:**
+- Publishing only the better of two runs of a model, or any run chosen after its scores were seen: each model has exactly one published test run.
+- Publishing the Sonnet check run: ten hand-picked dev cases are not a split result.
+- Declaring exclusions in the gate baseline to make it pass: there is none to declare, and an exclusion without a reason makes the baseline malformed.
+- Keeping the Sonnet 5.5 check out of the spend: it is real spend inside the cap.
+
+---
+
+## D-61 Sonnet test run re-run after an infrastructure stop, and attempt-cost accounting (refines D-50 and D-52)
+**Phase:** 6
+
+**Context:** D-50 forbids a second run of a model on the `test` split in Phase 6, and plan 06-17 told the person running the paid step that a capped run is not rerun. The first Sonnet 5.5 test run stopped with `cost_cap` for a reason that was not spend.
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29, in plan 06-18, from `06-17-SUMMARY.md` and the files it names.
+- What happened. The first attempt (`evals/runs/claude-sonnet-5-5-20261129T175727Z`, git-ignored, not published) stopped with `cost_cap` after 61 of the 100 selected cases: 24 `success` and 37 `infrastructure_failure`. The first failure was the repair attempt of nfe-0036, an HTTP 400; every later case failed at its first attempt within about 260 ms with HTTP 400 and zero tokens. The cause, confirmed in the Anthropic Console, was the monthly spend limit of the `carimbo` workspace, US$5, showing US$5.28 and 100% used, so the API refused every call. The runner booked each of the 37 unpriced failures at the reserve of US$0.18, 6.66 assumed spend in all, and that tripped the US$7.90 cap: the stop was a misbooked infrastructure failure, not real spend (recorded `spent_usd` 1.36724910).
+- The re-run. The human approved `approve-rerun` (2026-11-29T18:09:58Z): a fresh run in a new directory, not a resume, at effort `medium`, with cap US$6.53 (US$7.90 less the US$1.37 of attempt 1) and reserve US$0.18, after raising the workspace limit. Its run is `evals/runs/claude-sonnet-5-5-20261129T181259Z`, complete and not capped: `spent_usd` 5.12896090, notional 6.63483650, published as `claude-sonnet-5-5-test-20261129t181259z`.
+- Refined rule. D-50's "a second run of a model on the `test` split is forbidden" and the "a capped run is not rerun" rule apply to a stop caused by real spend, and to asking the model again about a case it has answered. A stop caused by infrastructure failures that never reached the model may be re-run in a new run directory, under a new recorded human approval, provided every attempt the model had already answered is served from the cache. The look at the holdout is counted per answered attempt, not per run directory, so D-52's count is unchanged.
+- The no-second-look check. The 27 attempts the re-run served from the cache are exactly the 27 attempts the model had answered in attempt 1 (the attempts of its 24 `success` cases plus the first attempt of nfe-0036), verified by cache key: the two key sets are equal, and none of the 123 attempts that were cache misses has a key attempt 1 stored. Every other attempt was one the model had never answered, so no case the model had seen was seen again, and its repair request was the only request of nfe-0036 the model had not answered.
+- `--resume` was rejected. The runner skips completed records, and an infrastructure failure counts as completed, so a resume would have kept the 37 failures and kept charging them their assumed US$6.66, and would have stopped again at once.
+- The accounting gap, a known runner defect to be fixed in a later phase, not in this one: an attempt that reached the model and was billed, but whose case ends as `infrastructure_failure`, is not counted in `spent_usd`, because the case-level record carries no incurred cost. Attempt 1 is the instance: nfe-0036's first attempt cost US$0.13862650 and nothing recorded it, so its `spent_usd` 1.36724910 is below the sum of its attempts, its `notional_usd` 1.50587560, by exactly that amount. The re-run then served that attempt from the cache at no cost, and its `notional_usd` 6.63483650 equals attempt 1's notional plus its own spent (1.50587560 + 5.12896090), which is what the two attempts billed together. No runner code changed in Phase 6 for this.
+- The Phase 6 spend the project cites is the billed total, US$8.10559960: the probe 0.0378 + the Haiku 5.5 dev run 0.29505769 + the Sonnet check 0.63785890 + the Haiku 5.5 test run 0.50004651 + the Sonnet 5.5 test run 6.63483650, where the last figure is the published report's notional cost (`run.json` `notional_usd`, `summary.json` `totals.cost_usd`), equal to the billed total across both attempts. By the recorded convention, summing each run's `spent_usd` including 1.36724910 for attempt 1, the total is US$7.96697310. It is US$0.13862650 lower, the gap above. Both are under US$12, so no cap decision depends on the choice. As a consistency check only: the Console showed US$5.28 for the workspace after attempt 1, and the billed total up to attempt 1 (0.0378 + 0.29505769 + 0.63785890 + 0.50004651 + 1.50587560 = 2.97663870) plus the Phase 5 dev run's 2.30699480, if it was billed to the same workspace in the same month, is 5.28363350, while the recorded convention would give about 5.15. The Console also holds any other spend of the month, so this is not a proof, and the Console was not read for the final total.
+- Which figures a drift check can anchor: the Haiku 5.5 dev and test `spent_usd` and the Sonnet test `notional_usd` and `spent_usd` are in committed `run.json` files and are anchored in the README. The probe, the Sonnet check, the attempt-1 figures and both totals are in plan summaries and the probe document only, so the README carries them with the not-measured mark of D-56 and names their sources.
+
+**Rationale:** The rule against a second look protects the holdout from being seen twice, and the cache keys show that nothing was. Refusing the re-run would have left the second model with no published holdout result because of a billing limit, which is not what the rule is for. Recording the departure, its cap derivation, its approval and the accounting gap keeps the Phase 6 spend and the one-look count checkable from files.
+
+**Rejected:**
+- `--resume` of attempt 1: see above.
+- Publishing attempt 1 as the Sonnet result: it holds 61 of 100 cases, 37 of them infrastructure failures, and the re-run supersedes it; it stays unpublished and is listed in `06-20-SUMMARY.md` (T-06-41).
+- Counting only the recorded `spent_usd` total as the Phase 6 spend: it understates the billed spend by US$0.13862650.
+- Fixing the runner's accounting inside Phase 6: it would change the tool after the runs it measured were recorded; it is left as a known defect for a later phase.
 
 ---
 
