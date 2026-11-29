@@ -10,7 +10,7 @@ requirements-completed: []
 
 # Phase 6 Plan 12: the Haiku 5.5 probe and the effort decision Summary
 
-**In progress, paused at Task 1.** The offline gate passed; the plan waits for the human's spend approval (`approve-probe` or `stop`). Nothing has been spent and no key was read.
+**In progress, paused at Task 3.** The offline gate passed, the spend was approved, the human ran the probe (PASS, US$0.0378), and the plan waits for the human's effort decision.
 
 ## Offline gate
 
@@ -31,4 +31,10 @@ Task 1 (`checkpoint:decision`, `gate="blocking-human"`), never auto-approved.
 
 ## Phase 6 spend
 
-US$0 of US$12 so far (D-50). Probe cap: US$0.25.
+US$0.0378 of US$12 so far (D-50), all from the Haiku 5.5 probe (cap US$0.25; 8 of 8 calls sent, within budget).
+
+- Task 2 reply (verbatim): `done`, with `PROBE DONE: spend US$0.0378 of US$0.2500; wrote docs/spikes/04-haiku-55-probe.md`.
+- The human reported `tree-unchanged` immediately before the paid command, and the probe ran once.
+- Probe document verdict: PASS (committed verbatim as the probe wrote it).
+- Task 3 verify: `## Result` and `**Verdict:** PASS` present; `just secrets-check` printed `secrets ok`.
+- Next: Task 3, the human chooses each model's effort (blocking decision, not yet made).
