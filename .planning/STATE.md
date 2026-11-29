@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-17-PLAN.md
-last_updated: "2026-11-29T18:30:43.885Z"
+stopped_at: Completed 06-20-PLAN.md
+last_updated: "2026-11-29T18:39:08.975Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 914fd091ebc224a38d0866fd3c9600b4bdce5527
+state_head: 865fa6a6e3de960cea7e088c56f8a6a5089e7e6e
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 99
-  completed_plans: 97
+  completed_plans: 98
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 20 of 21
+Plan: 21 of 21
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -158,6 +158,7 @@ Progress: [████████░░] 75%
 | Phase 06 P16 | human-gated (cost decision, approval, human-run test) | 3 tasks | 1 files |
 | Phase 06 P11 | 50min | 3 tasks | 6 files |
 | Phase 06 P17 | 55min | 3 tasks | 1 files |
+| Phase 06 P20 | 25 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -314,6 +315,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-16: the one Haiku 5.5 holdout look is complete (100 test cases, US$0.50004651, not capped); run evals/runs/claude-haiku-5-5-20261129T163716Z, not rerun, publication left to 06-20
 - [Phase 06]: 06-11: live-ci reserves Haiku 5.5 US$0.03 and Sonnet 5.5 US$0.18; dedicated Anthropic workspace carimbo-live-eval holds the live key (limits are per workspace, not per key)
 - [Phase 06]: 06-17: Sonnet 5.5 test re-run in a new directory after the workspace-limit infrastructure failure; no second look (27 cache hits equal attempt 1's stored attempts); D-61 pending for 06-18
+- [Phase 06]: 06-20: both test runs published as recorded; paired McNemar on the test text row is inconclusive (b 0, c 4, p 1/8); Phase 6 spend US$7.96697310 recorded, US$8.10559960 corrected
 
 ### Pending Todos
 
@@ -368,6 +370,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T18:30:43.664Z
-Stopped at: Completed 06-17-PLAN.md
+Last session: 2026-11-29T18:39:08.769Z
+Stopped at: Completed 06-20-PLAN.md
 Resume file: None

@@ -80,7 +80,7 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 - [x] **EVAL-06**: Summary reports silent-error rate: values that passed validators but are wrong
 - [x] **EVAL-07**: Failures are auto-tagged with a failure taxonomy (e.g. digit transposition, party swap, dropped/merged row) feeding the failure analysis
 - [x] **EVAL-08**: `compare` lists per-field deltas and regressed cases between two runs and refuses runs with mismatched dataset or grader versions
-- [ ] **EVAL-09**: `summary.json` and a compact per-case score table are committed per published run under `evals/reports/`; raw JSONL is not committed (D-15 refined)
+- [x] **EVAL-09**: `summary.json` and a compact per-case score table are committed per published run under `evals/reports/`; raw JSONL is not committed (D-15 refined)
 - [ ] **MEAS-01**: Repair ablation (`maxRepairs=0` vs 2) with first-pass vs final grades and a repair-damage metric; on the `dev` split, if budget allows (Phase 7)
 
 ### CI
@@ -88,7 +88,7 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 - [x] **CI-01**: GitHub Actions builds and tests both stacks on every PR
 - [x] **CI-02**: PRs run the eval CI subset in cache-replay mode from committed fixtures with no secrets (fork-safe) and fail below configured per-grader thresholds (D-55: implemented as an exact baseline: any counted difference from the committed baseline fails, so no per-grader threshold is configured)
 - [x] **CI-03**: A live eval tier runs only for same-repo changes or manual dispatch, with a budget abort
-- [ ] **CI-04**: Cache fixtures for the published run are committed so a reviewer can replay the eval suite with no API key (D-15 refined)
+- [x] **CI-04**: Cache fixtures for the published run are committed so a reviewer can replay the eval suite with no API key (D-15 refined)
 
 ### Results
 
@@ -208,11 +208,11 @@ Each v1 requirement maps to exactly one phase in `.planning/ROADMAP.md`, the pha
 | EVAL-06 | Phase 5 | Complete |
 | EVAL-07 | Phase 5 | Complete |
 | EVAL-08 | Phase 5 | Complete |
-| EVAL-09 | Phase 6 | Pending |
+| EVAL-09 | Phase 6 | Complete |
 | CI-01 | Phase 1 | Complete |
 | CI-02 | Phase 6 | Complete |
 | CI-03 | Phase 6 | Complete |
-| CI-04 | Phase 6 | Pending |
+| CI-04 | Phase 6 | Complete |
 | RES-01 | Phase 6 | Pending |
 | RES-02 | Phase 6 | Pending |
 | RES-03 | Phase 1 | Complete |
