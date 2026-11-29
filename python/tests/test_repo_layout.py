@@ -186,6 +186,20 @@ def test_ci_steps_after_setup_are_just_recipes() -> None:
         assert match["name"] in defined
 
 
+def test_contract_job_runs_the_replay_gate_once_after_e2e() -> None:
+    ci = _read(".github/workflows/ci.yml")
+    match = re.search(r"^  contract:\n(?P<body>(?:    .*\n|\n)*)", ci, flags=re.MULTILINE)
+    assert match, "ci.yml has no contract job"
+    run_lines = re.findall(r"^\s*-\s+run:\s*(.+)$", match["body"], flags=re.MULTILINE)
+    steps = [command.strip() for command in run_lines]
+    assert steps.count("just replay-gate") == 1, steps
+    assert steps.index("just e2e") < steps.index("just replay-gate")
+    # The gate is a step of the existing job (A4), so the required check names stay as they are.
+    jobs = re.findall(r"^  ([a-z]+):\n    runs-on:", ci, flags=re.MULTILINE)
+    assert jobs == ["dotnet", "python", "contract"]
+    assert "just replay-gate" not in ci.replace(match["body"], "")
+
+
 def test_global_json_selects_mtp_and_packages_are_pinned_exactly() -> None:
     assert "Microsoft.Testing.Platform" in _read("global.json")
     props = _read("dotnet/Directory.Packages.props")
