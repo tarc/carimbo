@@ -22,7 +22,7 @@ from typer.testing import CliRunner
 
 from carimbo_evals import cli, replay
 from carimbo_evals.cli import app
-from carimbo_evals.grader import grade_run
+from carimbo_evals.grader import DEFAULT_TOLERANCE, grade_run
 from carimbo_evals.replay import (
     ReplayRefusal,
     build_overrides,
@@ -501,6 +501,27 @@ def test_a_projection_difference_exits_1_listing_each_on_its_own_line(
     lines = result.output.splitlines()
     assert any(line.startswith(f'case {ids[0]} status: expected "success"') for line in lines)
     assert "replay matches" not in result.output
+
+
+def test_a_published_summary_without_a_tolerance_is_regraded_at_the_grader_default(
+    tmp_path: Path, replay_cli: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # IN-01: the fallback used to be 0.01, a tolerance the grader never defaults to.
+    report = _published(tmp_path, _split_ids("dev", 1))
+    published = json.loads((report / "summary.json").read_text(encoding="utf-8"))
+    del published["tolerance"]
+    (report / "summary.json").write_text(json.dumps(published), encoding="utf-8")
+    seen: dict[str, Any] = {}
+    real = replay.grade_run
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.update(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(replay, "grade_run", spy)
+    result = replay_cli(MockHost(), report, _fixtures(tmp_path))
+    assert result.exit_code == 0, result.output
+    assert seen["tolerance"] == DEFAULT_TOLERANCE == Decimal("0.00")
 
 
 def test_a_narrowed_replay_compares_only_the_selected_cases(

@@ -24,7 +24,7 @@ from typing import Any
 
 import httpx2
 
-from carimbo_evals.grader import grade_run
+from carimbo_evals.grader import DEFAULT_TOLERANCE, grade_run
 from carimbo_evals.publish import verify_fixtures
 from carimbo_evals.runner import (
     RunReport,
@@ -382,7 +382,7 @@ def _send_and_grade(
     replayed = grade_run(
         out_dir,
         cases_dir,
-        tolerance=_money(str(summary.get("tolerance", "0.01"))),
+        tolerance=_money(str(summary.get("tolerance", DEFAULT_TOLERANCE))),
         resamples=resamples if isinstance(resamples, int) else DEFAULT_RESAMPLES,
     )
     write_summary(out_dir, replayed)
