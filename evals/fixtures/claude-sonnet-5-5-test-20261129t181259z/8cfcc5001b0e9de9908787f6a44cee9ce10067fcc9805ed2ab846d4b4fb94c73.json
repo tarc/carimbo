@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "8cfcc5001b0e9de9908787f6a44cee9ce10067fcc9805ed2ab846d4b4fb94c73",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "ee1296be0129e4d989988797cbb15f4f716b8a80ced46fa39479cf08ed7baca3",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T17:57:38.563Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002241260842283751000102550090004291581767538060\u0022,\u0022number\u0022:429158,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-08-27\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA SUJEITA A SUBSTITUICAO TRIBUTARIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002242283751000102\u0022,\u0022name\u0022:\u0022Marques LITORANEA CONSTRU\u00C7\u00D5ES BRASILEIRA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002228433822381\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Aylla da Rocha Cassiano Machado Ribeiro das Neves SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022PR\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00147\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA BIODEGRADAVEL APROVADO LINHA AUTOEXTINGUIVEL NORMA GALVANIZADO COMERCIAL BRASILEIRO\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00225101\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002210.4900\u0022,\u0022unit_price\u0022:\u0022482.6700\u0022,\u0022total\u0022:\u00225063.21\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00281\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4 RESISTENCIA PADRAO AUTOEXTINGUIVEL GERAL NORMA USO MODELO ELETROMECANICO IMPORTADO\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00225101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002244.1300\u0022,\u0022unit_price\u0022:\u002251.6200\u0022,\u0022total\u0022:\u00222277.99\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u0022227.80\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00227341.20\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u0022227.80\u0022,\u0022invoice_total\u0022:\u00227569.00\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002241260842283751000102550090004291581767538060\u0022,\u0022number\u0022:429158,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-08-27\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA SUJEITA A SUBSTITUICAO TRIBUTARIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002242283751000102\u0022,\u0022name\u0022:\u0022Marques LITORANEA CONSTRU\u00C7\u00D5ES BRASILEIRA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002228433822381\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Aylla da Rocha Cassiano Machado Ribeiro das Neves SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022PR\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00147\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA BIODEGRADAVEL APROVADO LINHA AUTOEXTINGUIVEL NORMA GALVANIZADO COMERCIAL BRASILEIRO\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00225101\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002210.4900\u0022,\u0022unit_price\u0022:\u0022482.6700\u0022,\u0022total\u0022:\u00225063.21\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00281\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4 RESISTENCIA PADRAO AUTOEXTINGUIVEL GERAL NORMA USO MODELO ELETROMECANICO IMPORTADO\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00225101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002244.1300\u0022,\u0022unit_price\u0022:\u002251.6200\u0022,\u0022total\u0022:\u00222277.99\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u0022227.80\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00227341.20\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u0022227.80\u0022,\u0022invoice_total\u0022:\u00227569.00\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 811,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7789,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXemneqQ4GYDE9FCeXWw",
+    "latency_ms": 4857.2802,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03035650",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

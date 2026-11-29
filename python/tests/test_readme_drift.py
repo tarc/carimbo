@@ -404,37 +404,58 @@ def test_docs_range_drift_catches_missing_headings() -> None:
     assert docs_range_drift("no headings\n", justfile, readme, agents)
 
 
-# --- Check (d): evals/results runs and README links agree ----------------------------------
+# --- Check (d): evals/results and evals/reports runs and README links agree ---------------------
 
-RUN_LINK = re.compile(r"\]\(evals/results/(?P<run>[^/)\s]+)")
+RUN_LINK = re.compile(r"\]\((?P<root>evals/(?:results|reports))/(?P<run>[^/)\s]+)")
+RUN_ROOTS = ("evals/results", "evals/reports")
 
 
-def results_drift(readme: str, run_dirs: list[str]) -> list[str]:
-    """Problems between the committed run directories and README's links to them."""
-    linked = {m["run"] for m in RUN_LINK.finditer(readme)}
-    problems = [
-        f"evals/results/{run} is committed but README.md does not link it: cite it in Results "
-        "so far (for example its summary.md) or remove the directory"
-        for run in sorted(set(run_dirs) - linked)
-    ]
-    problems += [
-        f"README.md links evals/results/{run}, which does not exist: fix the link or commit "
-        "the run verbatim"
-        for run in sorted(linked - set(run_dirs))
-    ]
+def results_drift(
+    readme: str, run_dirs: list[str], report_dirs: list[str] | None = None
+) -> list[str]:
+    """Problems between the committed run directories and README's links to them.
+
+    ``run_dirs`` are the directories under evals/results, ``report_dirs`` those under
+    evals/reports (the Phase 6 published runs); a run of either root must be linked from the
+    README, and every link to a run of either root must name a directory that exists.
+    """
+    committed = {"evals/results": set(run_dirs), "evals/reports": set(report_dirs or [])}
+    linked: dict[str, set[str]] = {root: set() for root in RUN_ROOTS}
+    for match in RUN_LINK.finditer(readme):
+        linked[match["root"]].add(match["run"])
+    problems: list[str] = []
+    for root in RUN_ROOTS:
+        problems += [
+            f"{root}/{run} is committed but README.md does not link it: cite it in Results "
+            "so far (for example its summary.md) or remove the directory"
+            for run in sorted(committed[root] - linked[root])
+        ]
+        problems += [
+            f"README.md links {root}/{run}, which does not exist: fix the link or commit "
+            "the run verbatim"
+            for run in sorted(linked[root] - committed[root])
+        ]
     return problems
 
 
+def _run_directories(root: str) -> list[str]:
+    return sorted(p.name for p in (REPO_ROOT / root).iterdir() if p.is_dir())
+
+
 def test_every_committed_run_is_linked_and_every_run_link_exists() -> None:
-    run_dirs = sorted(p.name for p in (REPO_ROOT / "evals" / "results").iterdir() if p.is_dir())
+    run_dirs = _run_directories("evals/results")
+    report_dirs = _run_directories("evals/reports")
     assert run_dirs, "evals/results/ has no run directories: commit the runs README.md cites"
-    problems = results_drift(_read("README.md"), run_dirs)
+    assert report_dirs, "evals/reports/ has no run directories: publish the runs README.md cites"
+    problems = results_drift(_read("README.md"), run_dirs, report_dirs)
     assert problems == [], "\n".join(problems)
 
 
 def test_results_drift_accepts_linked_runs_and_ignores_the_bare_directory() -> None:
     readme = "[all](evals/results/) [one](evals/results/run-a/summary.md)"
     assert results_drift(readme, ["run-a"]) == []
+    published = "[all](evals/reports/) [one](evals/reports/run-p/summary.md)"
+    assert results_drift(readme + published, ["run-a"], ["run-p"]) == []
 
 
 @pytest.mark.parametrize(
@@ -450,6 +471,30 @@ def test_results_drift_catches_an_unlinked_or_missing_run(
     problems = results_drift("[one](evals/results/run-a/summary.md)", run_dirs)
     assert len(problems) == 1
     assert expected in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("report_dirs", "expected"),
+    [
+        pytest.param(["run-p", "run-q"], "evals/reports/run-q is committed", id="unlinked-report"),
+        pytest.param([], "evals/reports/run-p, which does not exist", id="dead-report-link"),
+    ],
+)
+def test_results_drift_catches_an_unlinked_or_missing_published_report(
+    report_dirs: list[str], expected: str
+) -> None:
+    readme = "[a](evals/results/run-a/summary.md) [p](evals/reports/run-p/summary.md)"
+    problems = results_drift(readme, ["run-a"], report_dirs)
+    assert len(problems) == 1
+    assert expected in problems[0]
+
+
+def test_results_drift_keeps_the_two_roots_apart() -> None:
+    """A report linked as a result (or the reverse) is a dead link and an unlinked directory."""
+    problems = results_drift("[x](evals/reports/run-a/summary.md)", ["run-a"], [])
+    assert len(problems) == 2
+    assert any("evals/results/run-a is committed" in problem for problem in problems)
+    assert any("evals/reports/run-a, which does not exist" in problem for problem in problems)
 
 
 # --- Check (e): .planning/config.json and AGENTS.md agree on the branching rules -----------

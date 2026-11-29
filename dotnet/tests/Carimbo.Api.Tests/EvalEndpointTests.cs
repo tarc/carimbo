@@ -412,7 +412,7 @@ public class EvalEndpointTests
 
         Assert.Equal("0.00200000", (string?)json["cost_usd"]);
         Assert.Null((string?)json["cost_warning"]);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     [Fact]
@@ -430,7 +430,7 @@ public class EvalEndpointTests
         Assert.Null(attempt["cost_usd"]);
         Assert.Equal("unpriced_model:mystery-model", (string?)attempt["cost_warning"]);
         AssertTopLevelEqualsSums(json);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public class EvalEndpointTests
         Assert.Equal("overloaded", (string?)attempt["failure"]!["kind"]);
         Assert.Equal(0, (long?)json["usage"]!["input_tokens"]);
         AssertTopLevelEqualsSums(json);
-        Assert.Equal("anthropic-2026-10-04", (string?)json["effective"]!["pricing_version"]);
+        Assert.Equal("anthropic-2026-11-12", (string?)json["effective"]!["pricing_version"]);
     }
 
     // ---------------------------------------------------------------- contract 2: reference date (D-11, T-02-23)
@@ -1688,6 +1688,174 @@ public class EvalEndpointTests
         Assert.Equal(budget, (int?)json["effective"]!["max_repairs"]);
     }
 
+    // ---------------------------------------------------------------- overrides.effort (D-07)
+
+    [Theory]
+    [InlineData("low", LlmEffort.Low)]
+    [InlineData("medium", LlmEffort.Medium)]
+    [InlineData("high", LlmEffort.High)]
+    [InlineData("xhigh", LlmEffort.XHigh)]
+    [InlineData("max", LlmEffort.Max)]
+    public async Task A_request_effort_reaches_every_attempt_repairs_included_and_is_echoed(string wire, LlmEffort expected)
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("effort", wire)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(wire, (string?)json["effective"]!["effort"]);
+        Assert.Equal(3, json["attempts"]!.AsArray().Count);
+        Assert.Equal(3, requests.Count);
+        Assert.All(requests, request => Assert.Equal(expected, request.Effort));
+    }
+
+    [Fact]
+    public async Task Without_an_effort_the_effective_effort_is_null_and_no_request_carries_one()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.True(json["effective"]!.AsObject().ContainsKey("effort"));
+        Assert.Null(json["effective"]!["effort"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Null(request.Effort));
+    }
+
+    [Fact]
+    public async Task A_null_effort_counts_as_absent()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("effort", null)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(json["effective"]!.AsObject().ContainsKey("effort"));
+        Assert.Null(json["effective"]!["effort"]);
+        Assert.All(requests, request => Assert.Null(request.Effort));
+    }
+
+    [Theory]
+    [InlineData("\"turbo-SENTINEL\"")]
+    [InlineData("\"High\"")]
+    [InlineData("\"HIGH\"")]
+    [InlineData("\"x-high\"")]
+    [InlineData("\"\"")]
+    [InlineData("1")]
+    [InlineData("true")]
+    [InlineData("{\"EFFORT-SENTINEL\":1}")]
+    [InlineData("[\"high\"]")]
+    public async Task An_effort_outside_the_five_levels_is_a_bad_request_naming_the_field_and_never_echoing_the_value(string rawJson)
+    {
+        var calls = new Counter();
+        await using var host = await TestHost.StartAsync("Development", Key, CountingGateway(calls));
+
+        var response = await host.PostAsync(
+            Body(mutate: o => o["overrides"] = Overrides("effort", JsonNode.Parse(rawJson))), Key);
+        var text = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("overrides.effort", text);
+        Assert.DoesNotContain("SENTINEL", text);
+        Assert.DoesNotContain("turbo", text);
+        Assert.Equal(0, calls.Value);
+    }
+
+    // ---------------------------------------------------------------- overrides.max_tokens (D-59)
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32000)]
+    [InlineData(128000)]
+    public async Task A_request_max_tokens_reaches_every_attempt_repairs_included_and_is_echoed(int maxTokens)
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("max_tokens", maxTokens)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(maxTokens, (int?)json["effective"]!["max_tokens"]);
+        Assert.Equal(3, json["attempts"]!.AsArray().Count);
+        Assert.Equal(3, requests.Count);
+        Assert.All(requests, request => Assert.Equal(maxTokens, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task Without_max_tokens_the_host_default_is_sent_and_echoed()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(16000, (int?)json["effective"]!["max_tokens"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Equal(16000, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task A_null_max_tokens_counts_as_absent()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("max_tokens", null)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(16000, (int?)json["effective"]!["max_tokens"]);
+        Assert.All(requests, request => Assert.Equal(16000, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task A_host_extraction_max_tokens_is_the_default_sent_and_echoed_when_no_override_is_given()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync(
+            "Development",
+            Key,
+            AlwaysInvalidGateway(requests.Enqueue),
+            new Dictionary<string, string?> { ["Extraction:MaxTokens"] = "8000" });
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(8000, (int?)json["effective"]!["max_tokens"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Equal(8000, request.MaxTokens));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("128001")]
+    [InlineData("-1")]
+    [InlineData("2.5")]
+    [InlineData("\"32000-SENTINEL\"")]
+    [InlineData("\"32000\"")]
+    [InlineData("true")]
+    [InlineData("[]")]
+    public async Task A_max_tokens_outside_one_to_128000_is_a_bad_request_with_a_fixed_message_and_no_model_call(string rawJson)
+    {
+        var calls = new Counter();
+        await using var host = await TestHost.StartAsync("Development", Key, CountingGateway(calls));
+
+        var response = await host.PostAsync(
+            Body(mutate: o => o["overrides"] = Overrides("max_tokens", JsonNode.Parse(rawJson))), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problems = json["errors"]!["overrides.max_tokens"]!.AsArray();
+        Assert.Equal("must be an integer from 1 to 128000.", (string?)Assert.Single(problems));
+        Assert.DoesNotContain("SENTINEL", json.ToJsonString());
+        Assert.Equal(0, calls.Value);
+    }
+
     [Fact]
     public async Task Concurrent_requests_with_different_repair_budgets_each_get_their_own()
     {
@@ -1817,6 +1985,87 @@ public class EvalEndpointTests
         Assert.Equal("overloaded", (string?)json["outcome"]!["failure"]!["kind"]);
         Assert.Null(json["attempts"]![0]!["incurred_cost_usd"]);
         Assert.Null(json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Theory]
+    [InlineData(LlmFailureKind.BadRequest, 400)]
+    [InlineData(LlmFailureKind.Auth, 401)]
+    [InlineData(LlmFailureKind.Auth, 403)]
+    [InlineData(LlmFailureKind.RateLimit, 429)]
+    public async Task A_failure_with_a_known_4xx_status_was_rejected_before_generation_and_is_free(
+        LlmFailureKind kind, int httpStatus)
+    {
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "request rejected", httpStatus, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal("infrastructure_failure", (string?)json["outcome"]!["status"]);
+        Assert.Equal(httpStatus, (int?)json["outcome"]!["failure"]!["http_status"]);
+        Assert.Equal("0.00000000", (string?)json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Equal("0.00000000", (string?)json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Theory]
+    [InlineData(LlmFailureKind.BadRequest, 400)]
+    [InlineData(LlmFailureKind.RateLimit, 429)]
+    public async Task A_4xx_that_ends_a_retried_call_stays_unknown_because_an_earlier_attempt_may_have_been_billed(
+        LlmFailureKind kind, int httpStatus)
+    {
+        // WR-06: a 5xx or a timeout, then the 4xx. The status is the last attempt's only.
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "request rejected after a retry", httpStatus, "req_abc", httpAttempts: 2));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(httpStatus, (int?)json["outcome"]!["failure"]!["http_status"]);
+        Assert.Null(json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Theory]
+    [InlineData(LlmFailureKind.ServerError, 500)]
+    [InlineData(LlmFailureKind.Overloaded, 529)]
+    [InlineData(LlmFailureKind.Timeout, null)]
+    [InlineData(LlmFailureKind.Network, null)]
+    [InlineData(LlmFailureKind.BadRequest, null)]
+    [InlineData(LlmFailureKind.Timeout, 408)]
+    [InlineData(LlmFailureKind.Network, 499)]
+    public async Task A_failure_that_may_have_been_billed_stays_unknown(LlmFailureKind kind, int? httpStatus)
+    {
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "provider failure", httpStatus, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Null(json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Fact]
+    public async Task A_billed_attempt_followed_by_a_400_failure_incurs_the_billed_attempt_only()
+    {
+        // nfe-0036's shape (D-61): the first attempt was answered and billed, the repair attempt got an HTTP 400.
+        var wrong = ValidInvoiceJson(invoice => invoice["totals"]!["invoice_total"] = "156.00");
+        var gateway = new ScriptedGateway(request => request.FollowUps.Count == 0
+            ? Task.FromResult(Response(wrong, model: "claude-haiku-4-5", usage: new LlmUsage(1000, 200, 0, 0, 0)))
+            : throw new LlmGatewayException(LlmFailureKind.BadRequest, "workspace limit reached", 400, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        var attempts = json["attempts"]!.AsArray();
+        Assert.Equal(2, attempts.Count);
+        Assert.Equal("0.00200000", (string?)attempts[0]!["incurred_cost_usd"]);
+        Assert.Equal("0.00000000", (string?)attempts[1]!["incurred_cost_usd"]);
+        Assert.Equal("0.00200000", (string?)json["incurred_cost_usd"]);
         AssertTopLevelEqualsSums(json);
     }
 

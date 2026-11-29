@@ -382,6 +382,41 @@ public class DecisionEndpointTests
         Assert.Single(json["steps"]!.AsArray());
     }
 
+    [Theory]
+    [InlineData(LlmFailureKind.BadRequest, 400, "0.00000000")]
+    [InlineData(LlmFailureKind.RateLimit, 429, "0.00000000")]
+    [InlineData(LlmFailureKind.Overloaded, 529, null)]
+    [InlineData(LlmFailureKind.Timeout, null, null)]
+    public async Task A_step_failure_is_free_only_when_the_provider_rejected_it_with_a_4xx_status(
+        LlmFailureKind kind, int? httpStatus, string? expectedIncurred)
+    {
+        await using var tools = await InProcessTools.StartAsync();
+        var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "provider failure", httpStatus, "req_abc"));
+        await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
+
+        var json = await ReadJsonAsync(await host.PostToAsync(Route, DecisionBody("dc-001"), Key));
+
+        var step = Assert.Single(json["steps"]!.AsArray())!;
+        Assert.Equal(expectedIncurred, (string?)step["incurred_cost_usd"]);
+        Assert.Equal(expectedIncurred, (string?)json["incurred_cost_usd"]);
+    }
+
+    [Fact]
+    public async Task A_step_4xx_after_a_retry_stays_unknown_because_an_earlier_attempt_may_have_been_billed()
+    {
+        await using var tools = await InProcessTools.StartAsync();
+        var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
+            LlmFailureKind.RateLimit, "rate limited after a retry", 429, "req_abc", httpAttempts: 2));
+        await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
+
+        var json = await ReadJsonAsync(await host.PostToAsync(Route, DecisionBody("dc-001"), Key));
+
+        var step = Assert.Single(json["steps"]!.AsArray())!;
+        Assert.Null(step["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+    }
+
     [Fact]
     public async Task A_read_only_request_on_an_empty_cache_is_a_cache_miss_that_cost_nothing()
     {

@@ -46,8 +46,11 @@ public sealed record AgentToolCall(
     string? ErrorMessage,
     TimeSpan? Latency);
 
-/// <summary>A model failure recorded on a step or on the run. <paramref name="Kind"/> is snake_case.</summary>
-public sealed record AgentFailure(string Kind, int? HttpStatus, string? RequestId, string Message);
+/// <summary>
+/// A model failure recorded on a step or on the run. <paramref name="Kind"/> is snake_case.
+/// <paramref name="HttpAttempts"/> is how many HTTP attempts the failed call made (WR-06); it is not on the wire.
+/// </summary>
+public sealed record AgentFailure(string Kind, int? HttpStatus, string? RequestId, string Message, int HttpAttempts = 1);
 
 /// <summary>One model call and the tool calls it asked for. The response is null when the call produced none.</summary>
 public sealed record AgentStep(

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 6
+current_phase: 06
 current_phase_name: Gated CI and Results
-status: planning
-stopped_at: Phase 05 complete, ready to plan Phase 6
-last_updated: "2026-11-06T05:25:26.532Z"
-last_activity: 2026-11-06
-last_activity_desc: "Phase 05 shipped as PR #11"
-state_head: 94ba395b39fd8b72cac45868a6a9e1fb58f26080
+status: verifying
+stopped_at: Completed 06-18-PLAN.md
+last_updated: "2026-11-29T18:57:05.640Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase 06 execution started
+state_head: 15e250e611f4da755816980f00b336526ee6d79b
 progress:
-  total_phases: 7
+  total_phases: 8
   completed_phases: 6
-  total_plans: 78
-  completed_plans: 78
-  percent: 86
+  total_plans: 99
+  completed_plans: 99
+  percent: 75
 ---
 
 # Project State
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 
 ## Current Position
 
-Phase: 6 — Gated CI and Results
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-06 -- Phase 05 shipped as PR #11
+Phase: 06 (Gated CI and Results) — EXECUTING
+Plan: 21 of 21
+Status: Phase complete — ready for verification
+Last activity: 2026-11-28 — Phase 06 execution started
 
-Progress: [█████████░] 86%
+Progress: [████████░░] 75%
 
 ## Performance Metrics
 
@@ -139,6 +139,27 @@ Progress: [█████████░] 86%
 | Phase 05 P11 | 2h20m | 3 tasks | 9 files |
 | Phase 05 P12 | continuation after human decision (approx 5 min) | 3 tasks | 1 files |
 | Phase 05 P13 | 30min | 2 tasks | 4 files |
+| Phase 06 P01 | 7 min | 2 tasks | 8 files |
+| Phase 06 P03 | 5 min | 2 tasks | 5 files |
+| Phase 06 P04 | 70 min | 3 tasks | 4 files |
+| Phase 06 P02 | 31 min | 2 tasks | 11 files |
+| Phase 06 P05 | 9 min | 3 tasks | 9 files |
+| Phase 06 P06 | 15 min | 2 tasks | 5 files |
+| Phase 06 P07 | 30 min | 2 tasks | 5 files |
+| Phase 06 P10 | 33 min | 2 tasks | 6 files |
+| Phase 06 P08 | 60 min | 3 tasks | 6 files |
+| Phase 06 P12 | about 1h (paused at checkpoints) | 3 tasks | 2 files |
+| Phase 06 P09 | 30 min | 2 tasks | 9 files |
+| Phase 06 P21 | 16 min | 3 tasks | 35 files |
+| Phase 06 P13 | 36min (continuation 15min) | 3 tasks | 80 files |
+| Phase 06 P14 | 10 min | 2 tasks | 3 files |
+| Phase 06 P15 | human-gated (approval to run about 4 min of agent work) | 3 tasks | 1 files |
+| Phase 06 P19 | 15 min | 3 tasks | 6 files |
+| Phase 06 P16 | human-gated (cost decision, approval, human-run test) | 3 tasks | 1 files |
+| Phase 06 P11 | 50min | 3 tasks | 6 files |
+| Phase 06 P17 | 55min | 3 tasks | 1 files |
+| Phase 06 P20 | 25 min | 2 tasks | 4 files |
+| Phase 06 P18 | 20 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -271,6 +292,33 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-11: the cost cap stopped the live dev run at 51 of 54 dev cases (US$2.30699480); the partial run and its replay are published verbatim and a second paid run needs a new approval
 - [Phase 05]: 05-12: tag list frozen as failure-tags-1 with grader-003 (human replied freeze-as-is); no rule, version, test or published run changed
 - [Phase 05]: D-48: failure-tags-1 with grader-003 frozen unchanged before any live test run; later change is a grader version bump
+- [Phase 06]: Effort switches the cache-key version (llm-cache-key-3/4) only when set, so every recorded llm-cache-key-1/2 key stays byte-identical; entries are written as llm-cache-entry-3 with key_fields.effort and v1/v2 still read with effort null (06-01)
+- [Phase 06]: 06-03: D-50 to D-58 recorded before any paid step or test-split look: one-time US$12 Phase 6 cap with per-step caps, supplementary image row without recipient.name (D-51), one more Phase 7 test look (D-52), keyless replay (D-53), stored refusals (D-54), exact-baseline PR gate (D-55)
+- [Phase 06]: 06-03: user decisions of 2026-11-13 recorded: a resume of the same test-split run under its own approval completes the one look (D-50); read_only of skeleton, dev-split and decisions needs no provider key (D-53); every-number rule for RESULTS.md and the README figures region (D-56)
+- [Phase 06]: 06-04: results blocks count every case of a row in cost per correct invoice (excluded included); a null cost makes the row n/a (unpriced); results --check reports a refused block as a problem, --write exits 2
+- [Phase 06]: 06-02: overrides.effort is an ordinal allow-list (low, medium, high, xhigh, max), null counts as absent, 400 never echoes the value; effective.effort is always present and nullable; eval contract stays version 3
+- [Phase 06]: 06-02: pricing_version anthropic-2026-11-12 adds claude-haiku-5-5 (0.10/0.125/0.20/0.01/0.50 per MTok, prompts up to 100,000 tokens) and corrects Sonnet 5.5 cache_read to 0.10
+- [Phase 06]: 06-05: --ci-subset intersects the manifest ci_subset with discovered cases and exits 2 naming the manifest when there is none; compare needs no code for supplementary_rows (unknown keys ignored)
+- [Phase 06]: Plan 06-06: CachingLlmGateway stores refusal and max_tokens answers (D-54); read_only serves any entry, read_write serves only end_turn and tool_use, refresh never degrades a complete entry; stop_sequence and other stay unstored
+- [Phase 06]: 06-07: replay startup refusals run in fixed order (host gateway, environment, mode, directory unset, directory missing); replay never creates the fixtures directory and a locked cache compares against DefaultMode
+- [Phase 06]: Model probe verdict is PASS only when medium on nfe-0002 and nfe-0094 return 200, end_turn and a schema-valid invoice and low, medium and high are each accepted without a 400; a skipped call leaves the verdict FAIL
+- [Phase 06]: just eval-run pins extract-003, repair budget 2 and read_write cache and takes typed model, effort, cap and reserve; the held-out split flag is only ever typed by the person after the reserve (no literal in the justfile)
+- [Phase 06]: 06-08: a narrowed replay (--ci-subset or --exclude) compares only the selected cases; the supplementary projection section is compared only when the published summary has it
+- [Phase 06]: 06-12: effort matched-medium chosen by the human (EFFORT_HAIKU=medium, EFFORT_SONNET=medium); Haiku 5.5 probe PASS, US$0.0378 spent
+- [Phase 06]: 06-09: gate init takes the identity from the published source summary; a CI-subset case with no answer (not run, infrastructure_failure, harness_error) must be declared with --exclude, reason from the source status
+- [Phase 06]: 06-09: gate update refuses an incomplete or cache-miss summary or one whose identity or case set differs; gate init may overwrite a baseline (reviewed git diff); a grader or tags bump needs a republished source and gate init
+- [Phase 06]: 06-21: max_tokens travels as a request override (overrides.max_tokens, effective.max_tokens), recorded per case and in config.max_tokens; just eval-run pins 32000 while Extraction:MaxTokens stays 16000 (D-59)
+- [Phase 06]: 06-13: Haiku 5.5 dev run published as claude-haiku-5-5-dev-20261129t032614z (publish names are lowercase); US$0.29505769 spent, 54/54 complete, 0 cases without answer; text 28/30, image 4/24; Phase 6 spend US$0.3329 of 12
+- [Phase 06]: 06-14: the replay gate is a step of the contract job, so the required check names dotnet, python and contract stay unchanged; the baseline has 0 declared exclusions
+- [Phase 06]: 06-15: Sonnet 5.5 costs 11.94x Haiku 5.5 per case on ten dev cases (US$0.6379 of the US$1.50 cap); projections Haiku US$0.5399 and Sonnet US$6.4466, proposed caps US$0.70 and US$8.10 (proposals only, plan 06-16 decides); the Sonnet 32000-token overshoot bound (US$2.304) takes spend plus both caps to US$12.0747, over US$12
+- [Phase 06]: 06-19: read_only of just skeleton, dev-split and decisions is keyless (replay-only Api with both key variables unset, CARIMBO_REPLAY_CACHE_DIR names the replayed directory); paid modes keep the key check and caps
+- [Phase 06]: 06-16: test caps set by the human from measured cost: Haiku US$0.70 reserve 0.03, Sonnet US$7.90 reserve 0.18 (budget within US$12, D-50 unchanged)
+- [Phase 06]: 06-16: the one Haiku 5.5 holdout look is complete (100 test cases, US$0.50004651, not capped); run evals/runs/claude-haiku-5-5-20261129T163716Z, not rerun, publication left to 06-20
+- [Phase 06]: 06-11: live-ci reserves Haiku 5.5 US$0.03 and Sonnet 5.5 US$0.18; dedicated Anthropic workspace carimbo-live-eval holds the live key (limits are per workspace, not per key)
+- [Phase 06]: 06-17: Sonnet 5.5 test re-run in a new directory after the workspace-limit infrastructure failure; no second look (27 cache hits equal attempt 1's stored attempts); D-61 pending for 06-18
+- [Phase 06]: 06-20: both test runs published as recorded; paired McNemar on the test text row is inconclusive (b 0, c 4, p 1/8); Phase 6 spend US$7.96697310 recorded, US$8.10559960 corrected
+- [Phase 06]: Phase 6 spend cited as the billed total US$8.10559960 (not the recorded-convention US$7.96697310): D-61 — Attempt 1 of the Sonnet test run billed US$0.13862650 that the runner did not count
+- [Phase 06]: Sonnet test re-run after an infrastructure stop is allowed when every answered attempt is served from the cache: D-61 — The no-second-look rule protects answered cases; cache keys prove none was re-asked
 
 ### Pending Todos
 
@@ -305,10 +353,15 @@ None yet.
 | 261029-svg | Update README.md for Phase 4 completion: Status row, verification bullet, intro and spend | 2026-10-29 | 9668221 | [261029-svg-update-readme-md-for-phase-4-completion-](./quick/261029-svg-update-readme-md-for-phase-4-completion-/) |
 | 261106-5r4 | Fix the flaky toolbox timeout test by giving ConnectAsync its own budget | 2026-11-06 | 1515c91 | [261106-5r4-fix-the-flaky-test-a-tool-that-outlives-](./quick/261106-5r4-fix-the-flaky-test-a-tool-that-outlives-/) |
 | 10 | README: 24 declared slices over 11 dimensions, not 11 slices | 2026-11-06 | 94ba395 | — |
+| 11 | Phase 7 bookkeeping: requirements, roadmap checklist and README Status row | 2026-11-06 | 9b0cc3c | — |
+| 12 | Align README Not measured yet with the Phase 5 results and name Phase 7 in Phase 6 D-03 | 2026-11-06 | 7a17821 | — |
+| 13 | ROADMAP leftovers: Phase 7 description, overview sentence, decided model pair | 2026-11-06 | 05ef311 | — |
 
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Thin Agent Slice: read-only MCP tools, hand-written agent loop, typed approve/reject/escalate Decision, graded decision cases (D-26, AGT-01..AGT-06); Phase 3 stays next
+- Phase 7 added: Deterministic checks
+- Phase 7 edited: edited fields: goal, mode, requirements, success_criteria
 
 ## Deferred Items
 
@@ -320,6 +373,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-06T05:03:55.000Z
-Stopped at: Phase 05 complete, ready to plan Phase 6
+Last session: 2026-11-29T18:57:05.418Z
+Stopped at: Completed 06-18-PLAN.md
 Resume file: None

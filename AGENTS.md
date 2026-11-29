@@ -35,7 +35,10 @@ data/decision/        generated decision cases, policy, manifest and expected la
 data/contract/        golden extraction and decision responses (generated) and the two hand-written request examples
 evals/runs/           run output, git-ignored
 evals/results/        committed copies of the live runs the README cites (verbatim)
-docs/                 DECISIONS.md (decision records) and docs/spikes/
+evals/reports/        published runs of Phase 6: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
+evals/fixtures/       each published run's cache entries, verbatim, and MANIFEST.json, for keyless replay
+evals/gate/           ci-subset.json, the exact baseline of the PR gate
+docs/                 DECISIONS.md (decision records), RESULTS.md (the results tables and failure analysis, rendered by carimbo-evals results) and docs/spikes/
 .github/workflows/    ci.yml, which calls the same just recipes
 .planning/            GSD planning artifacts
 ```
@@ -58,19 +61,26 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-49, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-63, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
 | `just skeleton 1.00 0` | the same with repair disabled (second argument is `Extraction:MaxRepairs`, default 2) |
-| `just skeleton 1.00 2 read_only` | replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred (third argument is the cache mode: `read_write` default, `read_only`, `refresh`, `off`) |
+| `just skeleton 1.00 2 read_only` | replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (the Api runs in replay-only mode with both key variables unset; `CARIMBO_REPLAY_CACHE_DIR` names another directory to replay, for read_only only). The third argument is the cache mode: `read_write` default, `read_only`, `refresh`, `off`; every mode but `read_only` needs the key |
 | `just spike-live` | live paid gateway spike (cap US$1.00); rewrites `docs/spikes/01-llm-gateway.md` |
 | `just schema-probe` | live paid schema probe (cap US$0.25); rewrites `docs/spikes/02-schema-probe.md` |
 | `just agent-probe` | live paid probe of tools plus structured output on the agent conversation (cap US$0.10); rewrites `docs/spikes/03-agent-probe.md` |
 | `just decisions` | live paid run of the eight decision cases: starts the Tools host and the Api, runs `carimbo-evals decisions`, then grades (cap US$1.00 per run; second argument is the cache mode) |
-| `just decisions 1.00 read_only` | replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred (the Tools host still runs; the provider key must be present) |
+| `just decisions 1.00 read_only` | replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset; the Tools host still runs) |
 | `just dev-split` | live paid run of the 54 `dev` cases of `data/dataset`, then grade (cap US$2.50 per run; second argument is the cache mode) |
-| `just dev-split 2.50 read_only` | replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred (the provider key must be present) |
+| `just dev-split 2.50 read_only` | replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset) |
+| `just model-probe` | live paid probe of `claude-haiku-5-5` on PDF plus structured output at several efforts (cap US$0.25); rewrites `docs/spikes/04-haiku-55-probe.md` |
+| `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | live paid run of `data/dataset` with the typed model, effort, cost cap and reserve (prompt `extract-003`, repair budget 2, `read_write` cache), then grade; the Phase 6 runs; trailing flags select cases and are passed as typed; `EVAL_RUN_DIR` reuses a run directory for a resume |
+| `just live-ci` | the manually dispatched live tier (D-57): live paid run of the 20 CI-subset `dev` cases with the cache off, at most US$0.25 per run (`LIVE_MODEL` `claude-haiku-5-5` only, D-63; `LIVE_MAX_COST_USD` up to 0.25, both validated before the key is read), then grade and compare with the published Haiku 5.5 dev run; report only, fails on a cost-cap stop, harness errors, infrastructure failures, a grading failure or a missing summary, never on scores; GitHub dispatches it as the `Live eval` workflow |
+| `just replay REPORT` | keyless replay of the published run `evals/reports/REPORT` from `evals/fixtures/REPORT` on the Api in replay mode, then the score check against the published summary; no provider key is needed or read |
+| `just replay-all` | keyless replay of every published run under `evals/reports`: one result line per run, a final count, non-zero if any did not match (not a CI step, D-55) |
+| `just replay-gate` | the CI gate, keyless: replay the CI subset from the fixtures named by `evals/gate/ci-subset.json` and fail unless every counted score equals that baseline; a cache miss, an incomplete replay or an improvement fails too, and there is no waiver |
+| `just replay-gate update` | rewrite the baseline's metrics from that replay after an intended change; the file is committed in the same PR |
 
 `docker compose up -d` starts the local trace viewer (Jaeger, UI http://localhost:16686, loopback only).
 
@@ -80,6 +90,8 @@ Raw commands behind the two per-stack recipes:
 - Python: `uv sync --project python --locked`, then `uv run --project python ruff check python`, `ruff format --check python`, `pyright -p python` and `pytest python/tests -q`
 
 `carimbo-evals compare --first A --second B` reads two summary.json files and prints which cases regressed, worsened, improved or changed status; it exits 0 when it ran and 2 on a refusal (different dataset manifest, grader version or tolerance, a decision or old summary, a malformed file), with no override. `carimbo-evals grade --run RUN --cases CASES --out DIR` regrades a stored run into a new directory; a directory under `evals/results` that holds a summary.json is never rewritten.
+
+`carimbo-evals publish --run RUN --name NAME` copies a graded run into `evals/reports/NAME` and its cache entries into `evals/fixtures/NAME` and refuses an existing name. `carimbo-evals replay --report evals/reports/NAME` re-sends the published cases to a host that answers `replay` on `GET /eval/mode` and compares the integer score projection (exit 0 match, 1 differences, 2 refusal, 4 harness errors); `replay --baseline evals/gate/ci-subset.json` replays the baseline's cases instead. `carimbo-evals gate init|check|update` writes, checks and updates `evals/gate/ci-subset.json` (`gate-baseline-1`): `init` takes a published report and its fixtures and leaves the metrics null, `update` fills them from a complete replay summary, and `check` exits 0 only when the replay equals the baseline in identity, case set and every integer metric, 1 on any difference (printed with the baseline and actual values) and 2 on a missing, foreign or metric-less baseline; each prints `gate: declared exclusions: N` first and none has an option that waives, skips or loosens a check. `carimbo-evals results --write|--check` renders and verifies the marked tables of the results documents.
 
 `carimbo-evals run` refuses (exit 2) any selection that holds a `test`-split case unless `--allow-test-split` is passed; running the test split is a human decision (D-48, D-49), no justfile recipe passes the flag, and `python/tests/test_e2e_full_dataset.py` does only because its scripted model produces no model output.
 
@@ -101,7 +113,8 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - Dev procedure with secretspec (optional; exporting the variable works too): run `secretspec config global init` once per machine, then `secretspec set CARIMBO_ANTHROPIC_API_KEY` at the prompt (never with the value as an argument), then `secretspec run -- claude --continue` (or `secretspec run -- opencode`), because an agent session sees only the variables present at launch.
 - An agent that invokes secretspec itself must pass `--reason` or set `SECRETSPEC_REASON`; the live recipes already do.
 - Never print, log, echo or commit a key. Agents check presence only, never the value.
-- Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just skeleton`, `just decisions` and `just dev-split`, with caps of US$1.00 per run (US$0.25 for the schema probe, US$0.10 for the agent probe, US$2.50 for the dev split) and US$5 per phase. CI uses no provider key.
+- The replay recipes (`just replay`, `just replay-all`, `just replay-gate`) and the `read_only` modes of `just skeleton`, `just dev-split` and `just decisions` never need or read a provider key (D-12): they start the Api in replay mode over committed fixtures with both key variables unset, refuse unless it logs `model gateway: replay-only`, and never go through secretspec (D-53).
+- Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`, `just skeleton`, `just decisions`, `just dev-split`, `just eval-run` and `just live-ci`, with caps of US$1.00 per run (US$0.25 for the schema probe and the model probe, US$0.10 for the agent probe, US$2.50 for the dev split, and for `just eval-run` the cap and reserve typed on the command line) and US$5 per phase. Phase 6 instead has a one-time US$12 cap across all its paid steps, and each Phase 6 paid step takes a per-step cap decided at its approval checkpoint within that total, in place of the US$1.00 per-run default; the run order and the per-step check are in D-50. PR CI uses no provider key. The manually dispatched live tier (`just live-ci`, at most US$0.25 per run, workflow `.github/workflows/live-eval.yml`) reads a dedicated workspace key from the GitHub environment `live-eval` only (D-57): the environment has a required reviewer and deployment branches limited to `main`, and the dispatch inputs reach the recipe through `env`, never a `run:` line.
 
 ## What not to use
 
@@ -121,8 +134,8 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - Quick tasks run on `gsd/quick-{num}-{slug}` (`git.quick_branch_template`), which the quick workflow forks from `origin/main`. A standalone docs change may use `docs/<slug>`.
 - A phase ships with `/gsd-ship` as a pull request into `main`, merged with a merge commit once CI is green. No squash merge and no rebase merge.
 - After a merge, rebase every branch still in flight onto `origin/main`.
-- Before `/gsd-ship`, README.md reflects the completed phase: its Status row reads `Complete (YYYY-MM-DD)` with the completion date from the ROADMAP progress table, its Verification and UAT section has a `- Phase N:` bullet that links the phase's `*-VERIFICATION.md`, results and spend cite only committed, measured files (run directories under `evals/results/`), and decision-record ranges reach the newest D-id.
-- `python/tests/test_readme_drift.py` runs in `just py-check`, so `just check` and CI fail until the mechanical parts hold: the Status rows against the ROADMAP, the verification links, the `just docs-check` range in README.md, this file and the justfile, and the links to `evals/results/`. The ROADMAP marks a phase Complete only after its verification, so the Status row and the verification bullet are written then, on the phase branch, before `/gsd-ship`.
+- Before `/gsd-ship`, README.md reflects the completed phase: its Status row reads `Complete (YYYY-MM-DD)` with the completion date from the ROADMAP progress table, its Verification and UAT section has a `- Phase N:` bullet that links the phase's `*-VERIFICATION.md`, results and spend cite only committed, measured files (run directories under `evals/results/` or `evals/reports/`), and decision-record ranges reach the newest D-id.
+- `python/tests/test_readme_drift.py` runs in `just py-check`, so `just check` and CI fail until the mechanical parts hold: the Status rows against the ROADMAP, the verification links, the `just docs-check` range in README.md, this file and the justfile, and the links to `evals/results/` and `evals/reports/` (every committed run directory under either must be linked from README.md, and every such link must exist). The ROADMAP marks a phase Complete only after its verification, so the Status row and the verification bullet are written then, on the phase branch, before `/gsd-ship`.
 - The last plan of every phase carries the README task for the narrative parts (what works today, results, spend, what is not measured yet). Plan checkers flag a phase plan set whose last plan lacks it.
 
 ## Planning

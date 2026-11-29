@@ -301,6 +301,157 @@ async def test_a_cache_miss_with_no_cost_and_zero_incurred_is_free_not_unpriced(
     assert report.assumed_usd == Decimal(0)
 
 
+def _attempts_transport(
+    case_incurred: str | None,
+    attempts: list[dict[str, Any]],
+    *,
+    cost: str | None = None,
+    steps_key: str = "attempts",
+) -> tuple[httpx2.MockTransport, list[str]]:
+    """A mock endpoint whose case-level and per-call incurred costs are given (WR-01)."""
+    seen: list[str] = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        case_id = json.loads(request.content)["case_id"]
+        seen.append(case_id)
+        body = _body(case_id, cost)
+        body["incurred_cost_usd"] = case_incurred
+        body[steps_key] = attempts
+        return httpx2.Response(200, json=body)
+
+    return httpx2.MockTransport(handler), seen
+
+
+async def test_a_billed_attempt_before_an_unknown_one_is_spent_and_only_the_unknown_is_reserved(
+    tmp_path: Path,
+) -> None:
+    # nfe-0036's shape: the first attempt was answered and billed, the repair attempt failed without
+    # a known cost, so the case-level incurred cost is null (D-61). The billed attempt is spend.
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.13862650"}, {"incurred_cost_usd": None}],
+        cost="0.13862650",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.18"))
+    assert report.spent_usd == Decimal("0.13862650")
+    assert report.assumed_usd == Decimal("0.18")  # one unknown attempt, one reserve
+    assert report.unpriced_cases == 1
+    assert report.notional_usd == Decimal("0.13862650")
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert Decimal(run_json["spent_usd"]) == Decimal("0.13862650")
+
+
+async def test_every_unknown_attempt_is_reserved_and_every_known_one_is_spent(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [
+            {"incurred_cost_usd": "0.10"},
+            {"incurred_cost_usd": None},
+            {"incurred_cost_usd": "0.05"},
+            {"incurred_cost_usd": None},
+        ],
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal("0.15")
+    assert report.assumed_usd == Decimal("0.40")
+    assert report.unpriced_cases == 1
+
+
+async def test_a_null_case_cost_with_no_attempt_detail_is_charged_one_reserve(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(None, [])
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal(0)
+    assert report.assumed_usd == Decimal("0.20")
+
+
+async def test_decision_steps_are_accounted_like_extraction_attempts(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.04"}, {"incurred_cost_usd": None}],
+        steps_key="steps",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.20"))
+    assert report.spent_usd == Decimal("0.04")
+    assert report.assumed_usd == Decimal("0.20")
+
+
+async def test_a_known_case_cost_is_not_recomputed_from_its_attempts(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport("0.30", [{"incurred_cost_usd": "0.10"}])
+    report = await _run(tmp_path, cases, transport, concurrency=1)
+    assert report.spent_usd == Decimal("0.30")
+    assert report.assumed_usd == Decimal(0)
+
+
+async def test_a_billed_attempt_counts_against_the_cap_before_the_next_dispatch(
+    tmp_path: Path,
+) -> None:
+    # Case 1 leaves 0.10 of billed spend and one 0.05 reserve: 0.15 + 0.05 > 0.18, so the run
+    # stops after one case. Before WR-01 the billed 0.10 was missing from the spend.
+    cases = _make_cases(tmp_path / "cases", 3)
+    transport, seen = _attempts_transport(
+        None, [{"incurred_cost_usd": "0.10"}, {"incurred_cost_usd": None}]
+    )
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("0.18"),
+        reserve_usd=Decimal("0.05"),
+    )
+    assert seen == ["case-001"]
+    assert report.stopped_reason == "cost_cap"
+    assert report.spent_usd == Decimal("0.10")
+
+
+async def test_many_http_400_infrastructure_failures_do_not_stop_a_run_at_the_cap(
+    tmp_path: Path,
+) -> None:
+    # D-61: a provider that refuses every call with HTTP 400 (a spend limit) reached no model and
+    # billed nothing. The endpoint reports incurred 0 for such an attempt (WR-02), so the run must
+    # record every failure and not stop at the cap on assumed reserve.
+    cases = _make_cases(tmp_path / "cases", 40)
+    seen: list[str] = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        case_id = json.loads(request.content)["case_id"]
+        seen.append(case_id)
+        body = _body(case_id, None)
+        body["outcome"] = {
+            "status": "infrastructure_failure",
+            "invoice": None,
+            "failure": {"kind": "bad_request", "http_status": 400, "message": "limit"},
+            "raw_output": None,
+        }
+        body["incurred_cost_usd"] = "0.00000000"
+        body["attempts"] = [{"incurred_cost_usd": "0.00000000"}]
+        return httpx2.Response(200, json=body)
+
+    report = await _run(
+        tmp_path,
+        cases,
+        httpx2.MockTransport(handler),
+        concurrency=1,
+        max_cost_usd=Decimal("0.25"),
+        reserve_usd=Decimal("0.18"),
+    )
+    assert len(seen) == 40
+    assert report.completed == 40
+    assert report.stopped_reason is None
+    assert report.spent_usd == Decimal(0)
+    assert report.assumed_usd == Decimal(0)
+    assert report.unpriced_cases == 0
+
+
 async def test_a_resumed_replay_charges_earlier_records_on_incurred_cost(tmp_path: Path) -> None:
     cases = _make_cases(tmp_path / "cases", 4)
     first, _ = _priced_transport("0.30", "0.00000000")
@@ -1013,6 +1164,83 @@ def test_cli_sends_only_the_override_flags_that_were_given(
     assert [p["overrides"] for p in payloads] == [expected] * 4
 
 
+def test_cli_sends_the_effort_as_an_override(cli_env: Callable[..., Any], tmp_path: Path) -> None:
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+    result = cli_env(transport, "--effort", "high")
+    assert result.exit_code == 0, result.output
+    assert [p["overrides"] for p in payloads] == [{"effort": "high"}] * 4
+    assert all(r["request"]["overrides"] == {"effort": "high"} for r in _records(tmp_path / "out"))
+
+
+@pytest.mark.parametrize("effort", ["turbo", "HIGH", "", "none"])
+def test_cli_rejects_an_unknown_effort_before_any_request(
+    cli_env: Callable[..., Any], effort: str
+) -> None:
+    transport, seen = _transport()
+    env = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
+    result = cli_env(transport, "--effort", effort, env=env)
+    assert result.exit_code == 2, result.output
+    assert "No such option" not in result.output
+    assert "--effort" in result.output
+    assert seen == []
+
+
+def test_cli_refuses_to_resume_a_run_with_a_different_effort(
+    cli_env: Callable[..., Any],
+) -> None:
+    first, _ = _transport("0.01")
+    assert cli_env(first, "--effort", "high").exit_code == 0
+
+    transport, seen = _transport("0.01")
+    result = cli_env(transport, "--resume", "--effort", "low")
+
+    assert result.exit_code == 2, result.output
+    assert "effort" in result.output
+    assert seen == []
+
+
+def test_cli_sends_max_tokens_as_an_override_and_records_it_in_run_json(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+    result = cli_env(transport, "--max-tokens", "32000")
+    assert result.exit_code == 0, result.output
+    assert [p["overrides"] for p in payloads] == [{"max_tokens": 32000}] * 4
+    out = tmp_path / "out"
+    assert all(r["request"]["overrides"] == {"max_tokens": 32000} for r in _records(out))
+    assert json.loads((out / "run.json").read_text(encoding="utf-8"))["overrides"] == {
+        "max_tokens": 32000
+    }
+
+
+@pytest.mark.parametrize("value", ["0", "128001", "-1", "abc", "2.5"])
+def test_cli_rejects_max_tokens_outside_one_to_128000_before_any_request(
+    cli_env: Callable[..., Any], value: str
+) -> None:
+    transport, seen = _transport()
+    env = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
+    result = cli_env(transport, "--max-tokens", value, env=env)
+    assert result.exit_code == 2, result.output
+    assert "--max-tokens" in result.output
+    assert seen == []
+
+
+def test_cli_refuses_to_resume_a_run_with_a_different_max_tokens(
+    cli_env: Callable[..., Any],
+) -> None:
+    first, _ = _transport("0.01")
+    assert cli_env(first, "--max-tokens", "32000").exit_code == 0
+
+    transport, seen = _transport("0.01")
+    result = cli_env(transport, "--resume", "--max-tokens", "16000")
+
+    assert result.exit_code == 2, result.output
+    assert "max_tokens" in result.output
+    assert seen == []
+
+
 @pytest.mark.parametrize("budget", ["6", "-1", "2.5", "two"])
 def test_cli_rejects_a_repair_budget_outside_zero_to_five_before_any_request(
     cli_env: Callable[..., Any], budget: str
@@ -1321,6 +1549,124 @@ def test_cli_split_dev_with_a_test_split_case_id_is_an_unknown_id(
     assert result.exit_code == 2
     assert "unknown case id" in result.output
     assert seen == []
+
+
+SUBSET_SPLITS = {"case-001": "dev", "case-002": "test", "case-003": "dev", "case-004": "test"}
+
+
+# --- --ci-subset (plan 06-05) ---------------------------------------------------------------
+
+
+def _write_manifest(cases_dir: Path, splits: dict[str, str], ci_subset: Any) -> None:
+    manifest: dict[str, Any] = {
+        "cases": [{"case_id": cid, "split": split} for cid, split in splits.items()]
+    }
+    if ci_subset is not None:
+        manifest["ci_subset"] = ci_subset
+    (cases_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+def test_read_ci_subset_of_the_dataset_is_the_manifests_20_dev_ids() -> None:
+    manifest = json.loads(Path("data/dataset/manifest.json").read_text(encoding="utf-8"))
+    splits = runner.read_case_splits(Path("data/dataset"))
+
+    subset = runner.read_ci_subset(Path("data/dataset"))
+
+    assert subset == manifest["ci_subset"]
+    assert len(subset) == 20
+    assert {splits[case_id] for case_id in subset} == {"dev"}
+
+
+def test_read_ci_subset_is_empty_without_a_usable_list(tmp_path: Path) -> None:
+    assert runner.read_ci_subset(Path("data/skeleton")) == []
+    assert runner.read_ci_subset(tmp_path) == []
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("not json", encoding="utf-8")
+    assert runner.read_ci_subset(tmp_path) == []
+    for bad in ([], "nfe-0001", {"a": 1}, ["a", 2], None):
+        manifest.write_text(json.dumps({"ci_subset": bad}), encoding="utf-8")
+        assert runner.read_ci_subset(tmp_path) == []
+    manifest.write_text(json.dumps(["a"]), encoding="utf-8")
+    assert runner.read_ci_subset(tmp_path) == []
+
+
+def test_cli_ci_subset_selects_exactly_the_subset_in_discovery_order(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-003", "case-001"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--split", "dev", "--ci-subset")
+    assert result.exit_code == 0, result.output
+    assert sorted(seen) == ["case-001", "case-003"]
+    run_json = json.loads((tmp_path / "out" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["case_ids"] == ["case-001", "case-003"]
+
+
+def test_cli_ci_subset_over_the_dataset_selects_its_20_ids(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    transport, seen = _transport()
+    result = cli_env(transport, "--cases", "data/dataset", "--split", "dev", "--ci-subset")
+    assert result.exit_code == 0, result.output
+    manifest = json.loads(Path("data/dataset/manifest.json").read_text(encoding="utf-8"))
+    assert sorted(seen) == sorted(manifest["ci_subset"])
+    assert len(seen) == 20
+
+
+def test_cli_ci_subset_with_a_case_in_the_subset_selects_only_that_case(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-003"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset", "--case", "case-003")
+    assert result.exit_code == 0, result.output
+    assert seen == ["case-003"]
+
+
+def test_cli_ci_subset_with_a_case_outside_the_subset_is_an_unknown_case(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-003"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset", "--case", "case-004", "--allow-test-split")
+    assert result.exit_code == 2
+    assert "unknown case id" in result.output
+    assert seen == []
+
+
+@pytest.mark.parametrize("subset", [None, [], "case-001", ["case-001", 2]])
+def test_cli_ci_subset_without_a_usable_subset_exits_2_naming_the_manifest(
+    cli_env: Callable[..., Any], tmp_path: Path, subset: Any
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, subset)
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset")
+    assert result.exit_code == 2
+    assert "manifest.json" in result.output
+    assert "ci_subset" in result.output
+    assert seen == []
+
+
+def test_cli_ci_subset_over_a_directory_without_a_manifest_exits_2(
+    cli_env: Callable[..., Any],
+) -> None:
+    transport, seen = _transport()  # tmp_path/cases has no manifest, like data/skeleton
+    result = cli_env(transport, "--ci-subset")
+    assert result.exit_code == 2
+    assert "manifest.json" in result.output
+    assert seen == []
+
+
+def test_cli_ci_subset_does_not_lift_the_test_split_refusal(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_manifest(tmp_path / "cases", SUBSET_SPLITS, ["case-001", "case-002"])
+    transport, seen = _transport()
+    result = cli_env(transport, "--ci-subset")
+    _assert_refused_before_any_work(result, seen, tmp_path)
+    allowed = cli_env(transport, "--ci-subset", "--allow-test-split")
+    assert allowed.exit_code == 0, allowed.output
+    assert sorted(seen) == ["case-001", "case-002"]
 
 
 # --- the held-out test split needs --allow-test-split (IN-03, D-49) ------------------------------

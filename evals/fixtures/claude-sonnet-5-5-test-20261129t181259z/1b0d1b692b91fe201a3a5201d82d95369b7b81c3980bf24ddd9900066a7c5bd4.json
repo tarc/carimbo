@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "1b0d1b692b91fe201a3a5201d82d95369b7b81c3980bf24ddd9900066a7c5bd4",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "c75d93ac363c0a358b0b20dde8d1e836f25139d25969ee541eca656adae413d9",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:23:16.875Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002241260652156996200013855004000692558145813301\u0022,\u0022number\u0022:692558,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-06-12\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002252156962000138\u0022,\u0022name\u0022:\u0022da Costa SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022423827697747\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002261110345000192\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Garcia SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022212106102633\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022108991.88\u0022,\u0022freight\u0022:\u0022237.44\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002224.78\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022109204.54\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002241260652156996200013855004000692558145813301\u0022,\u0022number\u0022:692558,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-06-12\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002252156962000138\u0022,\u0022name\u0022:\u0022da Costa SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022423827697747\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002261110345000192\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Garcia SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022212106102633\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022108991.88\u0022,\u0022freight\u0022:\u0022237.44\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002224.78\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022109204.54\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 342,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 5861,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXgjKqxrK6EonCNKuNLd",
+    "latency_ms": 2911.2109,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.02084650",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

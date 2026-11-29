@@ -4,10 +4,13 @@ namespace Carimbo.Llm;
 /// The request-hash response cache (LLM-04, LLM-05, D-19) as a decorator over any <see cref="ILlmGateway"/>.
 /// Compose it outside cost accounting so the stored answer carries its original cost; a hit then replays
 /// latency, usage and cost as recorded while reporting zero HTTP attempts, so replay is never mistaken for spend.
-/// Only an <see cref="LlmStopReason.EndTurn"/> or <see cref="LlmStopReason.ToolUse"/> answer is eligible to be
-/// stored: a truncated, refused or otherwise unusual answer must never be replayed as if it were the model's
-/// answer. A tool_use answer is a complete answer: the request that follows it carries the blocks and tool results
-/// and so has its own key.
+/// D-54: an end_turn, tool_use, max_tokens or refusal answer is stored, so a replay reproduces refused and
+/// truncated outcomes; stop_sequence and other answers are never stored. Only a replay sees an incomplete answer:
+/// <see cref="LlmCacheMode.ReadOnly"/> serves any entry, <see cref="LlmCacheMode.ReadWrite"/> serves only an
+/// end_turn or tool_use entry and otherwise calls the provider and overwrites the entry, and
+/// <see cref="LlmCacheMode.Refresh"/> never overwrites an end_turn or tool_use entry with a refusal or truncation.
+/// A tool_use answer is a complete answer: the request that follows it carries the blocks and tool results and so
+/// has its own key.
 /// </summary>
 public sealed class CachingLlmGateway(
     ILlmGateway inner,
@@ -25,7 +28,11 @@ public sealed class CachingLlmGateway(
 
         var key = LlmCacheKey.Compute(request);
 
-        if (mode != LlmCacheMode.Refresh && store.TryRead(key, out var entry))
+        // read_only replays any stored answer; read_write serves only a complete one and re-asks the model otherwise,
+        // so a stored refusal or truncation never stands in for a new run's answer (D-13, D-54).
+        if (mode != LlmCacheMode.Refresh
+            && store.TryRead(key, out var entry)
+            && (mode == LlmCacheMode.ReadOnly || IsServable(entry.Response.StopReason)))
         {
             return entry.Response with
             {
@@ -42,14 +49,29 @@ public sealed class CachingLlmGateway(
         }
 
         var response = await inner.CompleteAsync(request, cancellationToken).ConfigureAwait(false);
-        var stored = TryStore(key, request, response);
+        var stored = TryStore(key, request, response, mode);
         var status = mode == LlmCacheMode.Refresh ? LlmCacheStatus.Refresh : LlmCacheStatus.Miss;
         return response with { Cache = new LlmCacheInfo(mode, status, key, stored) };
     }
 
-    private bool TryStore(string key, LlmRequest request, LlmResponse response)
+    private static bool IsStorable(LlmStopReason reason) =>
+        reason is LlmStopReason.EndTurn or LlmStopReason.ToolUse or LlmStopReason.Refusal or LlmStopReason.MaxTokens;
+
+    private static bool IsServable(LlmStopReason reason) =>
+        reason is LlmStopReason.EndTurn or LlmStopReason.ToolUse;
+
+    private bool TryStore(string key, LlmRequest request, LlmResponse response, LlmCacheMode mode)
     {
-        if (response.StopReason is not (LlmStopReason.EndTurn or LlmStopReason.ToolUse))
+        if (!IsStorable(response.StopReason))
+        {
+            return false;
+        }
+
+        // Refresh never degrades a complete answer: an incomplete one replaces only an absent or incomplete entry.
+        if (mode == LlmCacheMode.Refresh
+            && !IsServable(response.StopReason)
+            && store.TryRead(key, out var existing)
+            && IsServable(existing.Response.StopReason))
         {
             return false;
         }

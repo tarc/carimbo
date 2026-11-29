@@ -62,5 +62,6 @@ jobs:
       - uses: extractions/setup-just@v4
       - run: just schema-check
       - run: just e2e
+      - run: just replay-gate
       - run: just docs-check
       - run: just secrets-check

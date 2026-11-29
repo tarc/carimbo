@@ -131,6 +131,61 @@ public sealed record LlmRequest(
     /// same request maps to the same entry in every mode.
     /// </summary>
     public LlmCacheMode? CacheMode { get; init; }
+
+    /// <summary>
+    /// The reasoning effort, sent as <c>output_config.effort</c> only when set. Part of the response-cache key, so
+    /// a replay never serves an answer recorded at another effort (D-07).
+    /// </summary>
+    public LlmEffort? Effort { get; init; }
+}
+
+/// <summary>The effort levels the provider accepts. Wire names: low, medium, high, xhigh, max.</summary>
+public enum LlmEffort
+{
+    Low,
+    Medium,
+    High,
+    XHigh,
+    Max,
+}
+
+/// <summary>The exact wire names of <see cref="LlmEffort"/>: ordinal match only, any other spelling fails.</summary>
+public static class LlmEfforts
+{
+    public static bool TryParse(string? value, out LlmEffort effort)
+    {
+        switch (value)
+        {
+            case "low":
+                effort = LlmEffort.Low;
+                return true;
+            case "medium":
+                effort = LlmEffort.Medium;
+                return true;
+            case "high":
+                effort = LlmEffort.High;
+                return true;
+            case "xhigh":
+                effort = LlmEffort.XHigh;
+                return true;
+            case "max":
+                effort = LlmEffort.Max;
+                return true;
+            default:
+                effort = default;
+                return false;
+        }
+    }
+
+    public static string ToWire(LlmEffort effort) => effort switch
+    {
+        LlmEffort.Low => "low",
+        LlmEffort.Medium => "medium",
+        LlmEffort.High => "high",
+        LlmEffort.XHigh => "xhigh",
+        LlmEffort.Max => "max",
+        _ => throw new ArgumentOutOfRangeException(nameof(effort), effort, "Unknown effort."),
+    };
 }
 
 /// <summary>How the response cache treats a call (D-19). Wire names: off, read_write, read_only, refresh.</summary>
@@ -139,13 +194,22 @@ public enum LlmCacheMode
     /// <summary>Bypass the cache: always call the provider, never write.</summary>
     Off,
 
-    /// <summary>Serve a stored answer when there is one; otherwise call the provider and store an end_turn or tool_use answer.</summary>
+    /// <summary>
+    /// Serve a stored end_turn or tool_use answer when there is one; otherwise (no entry, or a stored refusal or
+    /// truncation) call the provider and store an end_turn, tool_use, refusal or max_tokens answer over it (D-54).
+    /// </summary>
     ReadWrite,
 
-    /// <summary>Serve a stored answer or fail with <see cref="LlmFailureKind.CacheMiss"/>; never call the provider.</summary>
+    /// <summary>
+    /// Serve any stored answer, a refusal or truncation included, or fail with <see cref="LlmFailureKind.CacheMiss"/>;
+    /// never call the provider (D-54).
+    /// </summary>
     ReadOnly,
 
-    /// <summary>Ignore any stored answer, call the provider and overwrite the entry only with an end_turn or tool_use answer.</summary>
+    /// <summary>
+    /// Ignore any stored answer, call the provider and overwrite the entry with an end_turn, tool_use, refusal or
+    /// max_tokens answer, except that a refusal or truncation never replaces a stored end_turn or tool_use entry (D-54).
+    /// </summary>
     Refresh,
 }
 
@@ -160,8 +224,11 @@ public enum LlmCacheStatus
 /// <summary>The cache layer's report on one call; <see cref="Stored"/> is true when this call wrote an entry.</summary>
 public sealed record LlmCacheInfo(LlmCacheMode Mode, LlmCacheStatus Status, string Key, bool Stored);
 
-/// <summary>Where the response cache lives and which mode applies when a request names none.</summary>
-public sealed record LlmCacheSettings(string Directory, LlmCacheMode DefaultMode);
+/// <summary>
+/// Where the response cache lives and which mode applies when a request names none. <paramref name="Locked"/> means the
+/// host serves only <paramref name="DefaultMode"/>; a request may not choose another mode.
+/// </summary>
+public sealed record LlmCacheSettings(string Directory, LlmCacheMode DefaultMode, bool Locked = false);
 
 /// <summary>The exact wire names of <see cref="LlmCacheMode"/>: ordinal match only, any other spelling fails.</summary>
 public static class LlmCacheModes
@@ -264,17 +331,26 @@ public enum LlmFailureKind
     CacheMiss,
 }
 
-/// <summary>A provider call that did not produce a response, classified without provider types.</summary>
+/// <summary>
+/// A provider call that did not produce a response, classified without provider types. <see cref="HttpStatus"/> is the
+/// status of the last HTTP attempt only; <see cref="HttpAttempts"/> says how many attempts the call made (the SDK
+/// retries inside one call), so a caller can tell a single rejected request from a failure that follows earlier attempts
+/// that may have been billed (WR-06).
+/// </summary>
 public sealed class LlmGatewayException(
     LlmFailureKind kind,
     string message,
     int? httpStatus = null,
     string? requestId = null,
-    Exception? innerException = null) : Exception(message, innerException)
+    Exception? innerException = null,
+    int httpAttempts = 1) : Exception(message, innerException)
 {
     public LlmFailureKind Kind { get; } = kind;
 
     public int? HttpStatus { get; } = httpStatus;
+
+    /// <summary>The HTTP attempts the call made, retries included. A source that makes no retries leaves the default of 1.</summary>
+    public int HttpAttempts { get; } = httpAttempts;
 
     public string? RequestId { get; } = requestId;
 }

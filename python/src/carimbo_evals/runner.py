@@ -169,6 +169,25 @@ def read_case_splits(cases_dir: Path) -> dict[str, str]:
     return splits
 
 
+def read_ci_subset(cases_dir: Path) -> list[str]:
+    """The manifest's ``ci_subset`` case ids, ``[]`` when there is no usable list of them.
+
+    Tolerant like ``read_case_splits``: a missing or malformed manifest, a manifest that is not an
+    object, and a ``ci_subset`` that is not a list of strings give ``[]``.
+    """
+    manifest_path = cases_dir / MANIFEST_NAME
+    if not manifest_path.is_file():
+        return []
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    subset = manifest.get("ci_subset") if isinstance(manifest, dict) else None
+    if not isinstance(subset, list) or not all(isinstance(case_id, str) for case_id in subset):
+        return []
+    return list(subset)
+
+
 def new_traceparent() -> tuple[str, str]:
     """Mint a W3C traceparent. Returns ``(traceparent, trace_id)``.
 
@@ -366,6 +385,15 @@ async def _run_one(
     return record
 
 
+def _calls(response: dict[str, Any]) -> list[dict[str, Any]]:
+    """The per-call entries of a response: ``attempts`` (extraction) or ``steps`` (decision)."""
+    for key in ("attempts", "steps"):
+        calls = response.get(key)
+        if isinstance(calls, list):
+            return [call for call in calls if isinstance(call, dict)]
+    return []
+
+
 def may_have_reached_provider(record: dict[str, Any]) -> bool:
     """Whether a harness-error record may have cost money at the model provider.
 
@@ -501,12 +529,13 @@ async def run_cases(
     in-flight requests finish and reports ``stopped_reason="cost_cap"``. The cap bounds recorded
     plus assumed spend, and recorded spend is the response's ``incurred_cost_usd`` (``cost_usd``
     for a record that has none), so replaying cached cases never stops at the cap while their
-    notional cost is still reported as ``notional_usd`` (D-29). A completed case with no usable
-    incurred cost is assumed to have cost ``reserve_usd`` and is counted in ``unpriced_cases``,
-    and so is every harness error that
-    ``may_have_reached_provider`` (the endpoint may have called the model before failing). Assumed
-    amounts are reported as ``assumed_usd`` and never as spend. In-flight requests can overshoot
-    the cap by at most ``concurrency * largest case cost``.
+    notional cost is still reported as ``notional_usd`` (D-29). A completed case whose incurred
+    cost is null is counted in ``unpriced_cases``: the incurred cost of each of its calls that has
+    one is recorded as spend (WR-01) and each call without one is assumed to have cost
+    ``reserve_usd`` (at least one reserve per case). The same reserve is charged for every harness
+    error that ``may_have_reached_provider`` (the endpoint may have called the model before
+    failing). Assumed amounts are reported as ``assumed_usd`` and never as spend. In-flight
+    requests can overshoot the cap by at most ``concurrency * largest case cost``.
 
     Without ``resume`` a non-empty ``cases.jsonl`` is refused (``FileExistsError``) so a case can
     never get a second record by accident. With ``resume`` completed cases are skipped (their cost
@@ -570,12 +599,29 @@ async def run_cases(
             if "incurred_cost_usd" in response
             else response.get("cost_usd")
         )
-        if cost is None:
-            unpriced += 1
-            assumed += reserve_usd
-        else:
+        if cost is not None:
             spent += cost
             largest = max(largest, cost)
+            return
+        unpriced += 1
+        if "incurred_cost_usd" not in response:
+            assumed += reserve_usd
+            return
+        # WR-01: the case-level incurred cost is null as soon as one call's is, so a call the model
+        # billed and answered earlier in the same case would vanish from the spend. Count every
+        # call whose own incurred cost is known as spend, and charge the reserve only for the calls
+        # whose cost is unknown (once at least, whatever the call list shows).
+        known = Decimal(0)
+        unknown = 0
+        for call in _calls(response):
+            amount = parse_cost(call.get("incurred_cost_usd"))
+            if amount is None:
+                unknown += 1
+            else:
+                known += amount
+        spent += known
+        largest = max(largest, known)
+        assumed += reserve_usd * max(unknown, 1)
 
     def charge_harness_error(record: dict[str, Any]) -> None:
         nonlocal assumed

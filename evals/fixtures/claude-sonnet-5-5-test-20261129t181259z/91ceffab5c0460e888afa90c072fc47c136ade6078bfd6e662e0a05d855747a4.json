@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "91ceffab5c0460e888afa90c072fc47c136ade6078bfd6e662e0a05d855747a4",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "993f0d4c7a75e82952ce2d738cf57c0866af9151c44664ee98b0b6fe95ad19c4",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T17:57:33.424Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u0022412601BJQRUYT7000126550090004430941393820486\u0022,\u0022number\u0022:443094,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-01-10\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022BJQRUYT7000126\u0022,\u0022name\u0022:\u0022Borges DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002212820042554\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Ravy Monteiro SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00147\u0022,\u0022description\u0022:\u0022PARAFUSO SEXTAVADO ACO ZINC\u0022,\u0022ncm\u0022:\u002273181500\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.2820\u0022,\u0022unit_price\u0022:\u002264.6900\u0022,\u0022total\u0022:\u00223446.81\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00227\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002249.9711\u0022,\u0022unit_price\u0022:\u0022212.5810\u0022,\u0022total\u0022:\u002210622.91\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00371\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u0022000\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002250.1778\u0022,\u0022unit_price\u0022:\u0022415.1100\u0022,\u0022total\u0022:\u002220829.31\u0022,\u0022icms_base\u0022:\u002220829.31\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00223749.28\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u002220829.31\u0022,\u0022icms_amount\u0022:\u00223749.28\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002234899.03\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002234899.03\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u0022412601BJQRUYT7000126550090004430941393820486\u0022,\u0022number\u0022:443094,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-01-10\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022BJQRUYT7000126\u0022,\u0022name\u0022:\u0022Borges DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002212820042554\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Ravy Monteiro SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00147\u0022,\u0022description\u0022:\u0022PARAFUSO SEXTAVADO ACO ZINC\u0022,\u0022ncm\u0022:\u002273181500\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.2820\u0022,\u0022unit_price\u0022:\u002264.6900\u0022,\u0022total\u0022:\u00223446.81\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00227\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002249.9711\u0022,\u0022unit_price\u0022:\u0022212.5810\u0022,\u0022total\u0022:\u002210622.91\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00371\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u0022000\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002250.1778\u0022,\u0022unit_price\u0022:\u0022415.1100\u0022,\u0022total\u0022:\u002220829.31\u0022,\u0022icms_base\u0022:\u002220829.31\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00223749.28\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u002220829.31\u0022,\u0022icms_amount\u0022:\u00223749.28\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002234899.03\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002234899.03\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 806,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7702,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXemRCFiQ8JL3mXdJes6",
+    "latency_ms": 5118.9099,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03008900",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

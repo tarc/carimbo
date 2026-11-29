@@ -8,7 +8,9 @@ namespace Carimbo.Llm;
 /// <summary>
 /// The non-content summary of the request an entry answers: enough for a human to see what was cached without
 /// the prompt, the system prompt, the schema, the tool definitions, the tool results or the document, none of which
-/// is ever stored. <see cref="DocumentSha256"/> is null for a request without a document.
+/// is ever stored. <see cref="DocumentSha256"/> is null for a request without a document. <see cref="Effort"/> is the
+/// wire name of the request's effort (D-07), null when it set none, and always null for an entry read from an older
+/// version.
 /// </summary>
 public sealed record LlmCacheKeyFields(
     string Model,
@@ -18,7 +20,8 @@ public sealed record LlmCacheKeyFields(
     string? DocumentSha256,
     string ReplicateSalt,
     int FollowUpCount,
-    int ToolCount = 0)
+    int ToolCount = 0,
+    string? Effort = null)
 {
     public static LlmCacheKeyFields From(LlmRequest request) => new(
         request.Model,
@@ -28,7 +31,8 @@ public sealed record LlmCacheKeyFields(
         request.Document is { } document ? LlmCacheKey.Sha256Hex(document.Content.Span) : null,
         request.ReplicateSalt ?? string.Empty,
         request.FollowUps.Count,
-        request.Tools.Count);
+        request.Tools.Count,
+        request.Effort is { } effort ? LlmEfforts.ToWire(effort) : null);
 }
 
 /// <summary>One stored answer. <see cref="Response"/> is as the provider call produced it, including its original attempts.</summary>
@@ -43,10 +47,15 @@ public sealed record LlmCacheEntry(string Key, LlmCacheKeyFields KeyFields, Date
 public sealed class LlmCacheStore(string directory)
 {
     /// <summary>
-    /// Format version written for every entry: the response carries its ordered content blocks. Any version other
-    /// than this and <see cref="LegacyEntryVersion"/> is a miss.
+    /// Format version written for every entry: the response carries its ordered content blocks and the key fields
+    /// carry the effort (D-07). Version 3 is also the first that may hold a refusal or max_tokens answer, stored so a
+    /// read_only replay reproduces it (D-54); versions 1 and 2 only ever held end_turn and tool_use answers. Any
+    /// version other than this, <see cref="BlocksEntryVersion"/> and <see cref="LegacyEntryVersion"/> is a miss.
     /// </summary>
-    public const string EntryVersion = "llm-cache-entry-2";
+    public const string EntryVersion = "llm-cache-entry-3";
+
+    /// <summary>The Phase 4 and 5 format (blocks, no effort). Still read, with no effort; never written.</summary>
+    public const string BlocksEntryVersion = "llm-cache-entry-2";
 
     /// <summary>The Phase 3 format (no blocks). Still read, as a response with empty blocks; never written.</summary>
     public const string LegacyEntryVersion = "llm-cache-entry-1";
@@ -164,6 +173,7 @@ public sealed class LlmCacheStore(string directory)
             writer.WriteString("replicate_salt", entry.KeyFields.ReplicateSalt);
             writer.WriteNumber("follow_up_count", entry.KeyFields.FollowUpCount);
             writer.WriteNumber("tool_count", entry.KeyFields.ToolCount);
+            WriteNullableString(writer, "effort", entry.KeyFields.Effort);
             writer.WriteEndObject();
 
             writer.WriteString(
@@ -317,7 +327,7 @@ public sealed class LlmCacheStore(string directory)
         }
 
         var entryVersion = root.GetProperty("entry_version").GetString();
-        if (entryVersion != EntryVersion && entryVersion != LegacyEntryVersion)
+        if (entryVersion != EntryVersion && entryVersion != BlocksEntryVersion && entryVersion != LegacyEntryVersion)
         {
             return null;
         }
@@ -337,7 +347,8 @@ public sealed class LlmCacheStore(string directory)
             OptionalString(fields, "document_sha256"),
             fields.GetProperty("replicate_salt").GetString()!,
             fields.GetProperty("follow_up_count").GetInt32(),
-            fields.TryGetProperty("tool_count", out var toolCount) ? toolCount.GetInt32() : 0);
+            fields.TryGetProperty("tool_count", out var toolCount) ? toolCount.GetInt32() : 0,
+            entryVersion == EntryVersion ? OptionalString(fields, "effort") : null);
 
         var recordedAt = DateTimeOffset.Parse(
             root.GetProperty("recorded_at").GetString()!,
@@ -345,7 +356,7 @@ public sealed class LlmCacheStore(string directory)
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
         var r = root.GetProperty("response");
-        var blocks = entryVersion == EntryVersion ? ParseBlocks(r) : [];
+        var blocks = entryVersion == LegacyEntryVersion ? [] : ParseBlocks(r);
         if (blocks is null)
         {
             return null;

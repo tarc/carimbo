@@ -1,0 +1,532 @@
+"""Replay a published run keyless and compare its scores with the published (CI-04, D-11, D-12).
+
+``replay_report`` rebuilds the request overrides of a published run from its ``run.json`` and
+``summary.json``, forces ``cache_mode: read_only``, refuses unless ``GET /eval/mode`` says the host
+replays, sends the cases the published summary graded through ``run_cases`` with a cost cap and
+reserve of 0, grades the records with the one grader, and compares the score projection of the two
+summaries.
+
+The D-11 exemption lives here and nowhere else: ``carimbo-evals run`` refuses a ``test``-split case
+without ``--allow-test-split`` (D-49), because the CLI cannot know the host cannot spend. ``replay``
+has no such flag and needs none: it sends nothing until the host has proved it is a replay host, a
+host whose gateway cannot call a provider and whose cache is locked to ``read_only`` (plan 06-07).
+Cost is capped at 0 as a second barrier, and the fixtures directory is only ever read.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+
+import httpx2
+
+from carimbo_evals.grader import DEFAULT_TOLERANCE, grade_run
+from carimbo_evals.publish import verify_fixtures
+from carimbo_evals.runner import (
+    RunReport,
+    discover_cases,
+    read_ci_subset,
+    run_cases,
+)
+from carimbo_evals.stats import DEFAULT_RESAMPLES
+from carimbo_evals.summary import EXCLUDED_STATUSES, OUTCOME_STATUSES, write_summary
+
+MODE_PATH = "/eval/mode"
+MODE_TIMEOUT_S = 10.0
+# Top-level projection sections a summary graded before they existed does not hold; they are
+# compared only when the published summary has them.
+OPTIONAL_SECTIONS = ("supplementary",)
+
+
+class ReplayRefusal(ValueError):
+    """A replay the tool refuses to start: nothing was sent and nothing was written to --out."""
+
+
+@dataclass(frozen=True)
+class ReplayResult:
+    """One replay: the run report, the new summary and how it differs from the published one."""
+
+    report: RunReport
+    summary: dict[str, Any]
+    differences: list[str]
+    selected: int
+    published: int
+
+
+def read_json_object(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ReplayRefusal(f"{path} is missing or not readable JSON ({exc})") from exc
+    if not isinstance(value, dict):
+        raise ReplayRefusal(f"{path} is not a JSON object")
+    return value
+
+
+# Members of a summary that ``score_projection`` reads as objects, and the ones nested in them.
+_PROJECTED_OBJECTS = ("headline", "field_accuracy", "items", "silent_errors", "failure_tags")
+
+
+def projection_shape_problem(summary: dict[str, Any]) -> str | None:
+    """Why ``score_projection`` cannot read ``summary``, or ``None`` when it can.
+
+    The projected members are absent or null (an older summary), or objects; a list or a scalar
+    there would raise inside the projection instead of being refused (IN-03).
+    """
+    for key in _PROJECTED_OBJECTS:
+        if summary.get(key) is not None and not isinstance(summary[key], dict):
+            return f"{key} is not an object"
+    tags = summary.get("failure_tags")
+    counts = tags.get("counts") if isinstance(tags, dict) else None
+    if counts is not None and not isinstance(counts, dict):
+        return "failure_tags.counts is not an object"
+    return None
+
+
+def read_published_summary(path: Path) -> dict[str, Any]:
+    """The ``summary.json`` of a published report, refused when its scores cannot be projected."""
+    summary = read_json_object(path)
+    problem = projection_shape_problem(summary)
+    if problem is not None:
+        raise ReplayRefusal(f"{path} is not a graded summary: {problem}")
+    return summary
+
+
+def _single(summary: dict[str, Any], config_key: str) -> list[Any]:
+    config = summary.get("config")
+    values = config.get(config_key) if isinstance(config, dict) else None
+    if not isinstance(values, list):
+        return []
+    return [value for value in values if value is not None]
+
+
+def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[str, Any]:
+    """The overrides a replay sends: the run's own, minus its cache mode, plus ``read_only``.
+
+    ``model``, ``prompt_version``, ``max_repairs`` (as an integer) and ``effort`` missing from
+    ``run.json`` are filled from the summary's single-valued config lists. A needed list with more
+    than one value is refused, and so is a model found nowhere: replaying with the host's default
+    model would not be the recorded run.
+    """
+    recorded = run_json.get("overrides")
+    overrides = dict(recorded) if isinstance(recorded, dict) else {}
+    overrides.pop("cache_mode", None)
+    fills: tuple[tuple[str, str, bool], ...] = (
+        ("model", "models_requested", True),
+        ("prompt_version", "prompt_versions", False),
+        ("max_repairs", "max_repairs", False),
+        ("effort", "efforts", False),
+    )
+    for key, config_key, required in fills:
+        if overrides.get(key) is not None:
+            continue
+        values = _single(summary, config_key)
+        if len(values) > 1:
+            raise ReplayRefusal(
+                f"summary config {config_key} holds {len(values)} values "
+                f"({', '.join(str(value) for value in values)}): cannot rebuild overrides.{key}"
+            )
+        if not values:
+            if required:
+                raise ReplayRefusal(
+                    f"overrides.{key} is in neither run.json nor summary config {config_key}"
+                )
+            overrides.pop(key, None)
+            continue
+        if key == "max_repairs":
+            try:
+                overrides[key] = int(values[0])
+            except (TypeError, ValueError):
+                raise ReplayRefusal(
+                    f"summary config {config_key} value {values[0]!r} is not an integer"
+                ) from None
+        else:
+            overrides[key] = values[0]
+    overrides["cache_mode"] = "read_only"
+    return overrides
+
+
+def select_case_ids(
+    summary: dict[str, Any],
+    cases_dir: Path,
+    *,
+    ci_subset: bool = False,
+    exclude: tuple[str, ...] = (),
+) -> list[str]:
+    """The case ids a replay sends: the cases the published summary graded (D-53).
+
+    Not ``run.json``'s ``case_ids``, which also lists cases a cost cap never reached and so have no
+    answer to replay. ``ci_subset`` intersects with the manifest's ``ci_subset``; each ``exclude``
+    is removed and must name a selected case. Never selected by split.
+    """
+    graded = summary.get("cases")
+    if not isinstance(graded, list):
+        raise ReplayRefusal("the published summary has no cases list")
+    selected = [str(case["case_id"]) for case in graded if isinstance(case, dict)]
+    if ci_subset:
+        subset = set(read_ci_subset(cases_dir))
+        if not subset:
+            raise ReplayRefusal(f"{cases_dir / 'manifest.json'} has no ci_subset")
+        selected = [case_id for case_id in selected if case_id in subset]
+    unknown = sorted(set(exclude) - set(selected))
+    if unknown:
+        raise ReplayRefusal(f"--exclude names case(s) not in the selection: {', '.join(unknown)}")
+    selected = [case_id for case_id in selected if case_id not in set(exclude)]
+    if not selected:
+        raise ReplayRefusal("no case left to replay")
+    return selected
+
+
+def check_replay_host(base_url: str, *, transport: httpx2.BaseTransport | None = None) -> None:
+    """Refuse (``ReplayRefusal``) unless ``GET /eval/mode`` answers ``{"mode": "replay"}``.
+
+    A host that answers another mode, a status other than 200, a body that is not that object or
+    nothing at all cannot prove it is unable to spend, so no case is sent to it.
+    """
+    try:
+        with httpx2.Client(
+            base_url=base_url, timeout=MODE_TIMEOUT_S, transport=transport
+        ) as client:
+            response = client.get(MODE_PATH)
+    except httpx2.HTTPError as exc:
+        raise ReplayRefusal(
+            f"{base_url}{MODE_PATH} did not answer ({type(exc).__name__}): replay needs a host "
+            "that proves it is in replay mode"
+        ) from exc
+    if response.status_code != 200:
+        raise ReplayRefusal(
+            f"{base_url}{MODE_PATH} answered HTTP {response.status_code}, not mode replay: this "
+            "host cannot prove it replays, so no case is sent"
+        )
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    mode = body.get("mode") if isinstance(body, dict) else None
+    if mode != "replay":
+        raise ReplayRefusal(
+            f"{base_url}{MODE_PATH} answered mode {mode!r}, not replay: start the Api with "
+            "Llm__Replay=true over the fixtures"
+        )
+
+
+def _int(row: Any, key: str) -> int | None:
+    value = row.get(key) if isinstance(row, dict) else None
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _rows(block: Any) -> dict[str, dict[str, int | None]]:
+    """``{row name: {cases, invoices, excluded, correct}}`` of one scope of ``headline``."""
+    rows = block if isinstance(block, dict) else {}
+    return {
+        str(name): {key: _int(row, key) for key in ("cases", "invoices", "excluded", "correct")}
+        for name, row in sorted(rows.items())
+    }
+
+
+def _case_projection(case: dict[str, Any]) -> dict[str, Any]:
+    status = case.get("status")
+    wrong = case.get("wrong")
+    pairs = sorted(
+        (
+            str(value.get("path") if value.get("path") is not None else value.get("column")),
+            str(value.get("tag")),
+        )
+        for value in (wrong if isinstance(wrong, list) else [])
+        if isinstance(value, dict)
+    )
+    return {
+        "status": "excluded" if status in EXCLUDED_STATUSES else status,
+        "correct": case.get("correct"),
+        "wrong": [list(pair) for pair in pairs],
+    }
+
+
+def score_projection(summary: dict[str, Any]) -> dict[str, Any]:
+    """The scores of a summary as integers and strings, nothing that can move between a run and
+    its replay.
+
+    Left out: ``run_id``, ``meta``, the cache block, totals, the config's ``cache_modes`` and
+    ``pricing_versions``, latency and cost, and every rate, interval and bootstrap value (they
+    derive from the integer counts kept here). ``infrastructure_failure`` and ``harness_error``
+    are one ``excluded`` status: both leave the denominator, and a replay turns a provider failure
+    into a cache miss.
+    """
+    counts = summary.get("counts") if isinstance(summary.get("counts"), dict) else {}
+    graded = [status for status in OUTCOME_STATUSES if status not in EXCLUDED_STATUSES]
+    projection: dict[str, Any] = {
+        "counts": {
+            **{status: _int(counts, status) for status in graded},
+            "excluded": sum(_int(counts, status) or 0 for status in EXCLUDED_STATUSES),
+            "total": _int(counts, "total"),
+        },
+        "headline": {
+            str(scope): _rows(block)
+            for scope, block in sorted((summary.get("headline") or {}).items())
+        },
+        "field_accuracy": {
+            str(field): {"correct": _int(entry, "correct"), "n": _int(entry, "n")}
+            for field, entry in sorted((summary.get("field_accuracy") or {}).items())
+        },
+        "items": {
+            str(scope): {
+                key: _int(block, key) for key in ("matched", "predicted_rows", "true_rows")
+            }
+            for scope, block in sorted((summary.get("items") or {}).items())
+        },
+        "silent_errors": {
+            str(scope): {key: _int(block, key) for key in ("silent", "payment", "other")}
+            for scope, block in sorted((summary.get("silent_errors") or {}).items())
+        },
+        "failure_tag_counts": dict(
+            sorted(((summary.get("failure_tags") or {}).get("counts") or {}).items())
+        ),
+        "cases": {
+            str(case["case_id"]): _case_projection(case)
+            for case in summary.get("cases") or []
+            if isinstance(case, dict)
+        },
+    }
+    supplementary = summary.get("supplementary_rows")
+    rows = supplementary.get("rows") if isinstance(supplementary, dict) else None
+    if isinstance(rows, dict):
+        projection["supplementary"] = {
+            str(scope): _rows(block) for scope, block in sorted(rows.items())
+        }
+    return projection
+
+
+def _walk(expected: Any, actual: Any, path: str, found: list[str]) -> None:
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for key in sorted({*expected, *actual}, key=str):
+            child = f"{path}.{key}" if path else str(key)
+            if key not in expected:
+                found.append(f"{child}: expected absent, actual {json.dumps(actual[key])}")
+            elif key not in actual:
+                found.append(f"{child}: expected {json.dumps(expected[key])}, actual absent")
+            else:
+                _walk(expected[key], actual[key], child, found)
+    elif expected != actual:
+        found.append(f"{path}: expected {json.dumps(expected)}, actual {json.dumps(actual)}")
+
+
+def projection_differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
+    """Each difference between two projections, one line naming the case or key with both values.
+
+    A case line reads ``case nfe-0001 status: expected 'success', actual 'refused'``. Sections in
+    ``OPTIONAL_SECTIONS`` are skipped when ``expected`` lacks them (a summary graded before they
+    existed).
+    """
+    found: list[str] = []
+    for section in sorted({*expected, *actual}):
+        if section in OPTIONAL_SECTIONS and section not in expected:
+            continue
+        if section == "cases":
+            _case_differences(expected.get(section, {}), actual.get(section, {}), found)
+        else:
+            _walk(expected.get(section), actual.get(section), section, found)
+    return found
+
+
+def _case_differences(expected: dict[str, Any], actual: dict[str, Any], found: list[str]) -> None:
+    for case_id in sorted({*expected, *actual}):
+        if case_id not in expected:
+            found.append(f"case {case_id}: not in the published summary, present in the replay")
+        elif case_id not in actual:
+            found.append(f"case {case_id}: in the published summary, absent from the replay")
+        else:
+            for member in ("status", "correct", "wrong"):
+                if expected[case_id][member] != actual[case_id][member]:
+                    found.append(
+                        f"case {case_id} {member}: expected "
+                        f"{json.dumps(expected[case_id][member])}, actual "
+                        f"{json.dumps(actual[case_id][member])}"
+                    )
+
+
+def restrict_to_cases(projection: dict[str, Any], case_ids: list[str]) -> dict[str, Any]:
+    """Only the per-case part of a projection, for the ``case_ids`` of a narrowed replay."""
+    cases = projection.get("cases", {})
+    return {"cases": {case_id: cases[case_id] for case_id in case_ids if case_id in cases}}
+
+
+def _money(value: str) -> Decimal:
+    try:
+        return Decimal(value)
+    except InvalidOperation:
+        raise ReplayRefusal(f"summary tolerance {value!r} is not a decimal") from None
+
+
+def _send_and_grade(
+    summary: dict[str, Any],
+    run_json: dict[str, Any],
+    overrides: dict[str, Any],
+    selected_ids: list[str],
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    concurrency: int,
+    transport: httpx2.AsyncBaseTransport | None,
+    on_record: Any,
+) -> tuple[RunReport, dict[str, Any]]:
+    """Send ``selected_ids`` to a host that proved replay mode, then grade and store the run.
+
+    The shared tail of ``replay_report`` and ``replay_baseline``: it refuses (before any request and
+    before ``out_dir`` is touched) a selection with a case missing from ``cases_dir`` and a host
+    that does not answer replay, sends with a cost cap and reserve of 0, and grades with the
+    published summary's tolerance and resamples.
+    """
+    available = {case.case_id: case for case in discover_cases(cases_dir)}
+    missing = [case_id for case_id in selected_ids if case_id not in available]
+    if missing:
+        raise ReplayRefusal(f"no case files in {cases_dir} for: {', '.join(missing)}")
+    check_replay_host(base_url, transport=_sync_view(transport))
+
+    reference_date = run_json.get("reference_date")
+    report = asyncio.run(
+        run_cases(
+            [available[case_id] for case_id in selected_ids],
+            base_url=base_url,
+            api_key=api_key,
+            out_dir=out_dir,
+            run_id=out_dir.name,
+            concurrency=concurrency,
+            max_cost_usd=Decimal(0),
+            reserve_usd=Decimal(0),
+            reference_date=reference_date if isinstance(reference_date, str) else None,
+            overrides=overrides,
+            transport=transport,
+            on_record=on_record,
+        )
+    )
+    stats = summary.get("stats")
+    bootstrap = stats.get("bootstrap") if isinstance(stats, dict) else None
+    resamples = bootstrap.get("resamples") if isinstance(bootstrap, dict) else None
+    replayed = grade_run(
+        out_dir,
+        cases_dir,
+        tolerance=_money(str(summary.get("tolerance", DEFAULT_TOLERANCE))),
+        resamples=resamples if isinstance(resamples, int) else DEFAULT_RESAMPLES,
+    )
+    write_summary(out_dir, replayed)
+    return report, replayed
+
+
+def replay_report(
+    report_dir: Path,
+    fixtures_dir: Path,
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    ci_subset: bool = False,
+    exclude: tuple[str, ...] = (),
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    on_record: Any = None,
+) -> ReplayResult:
+    """Replay a published report against a replay host and compare the scores.
+
+    Refuses (``ReplayRefusal``, before any request and before ``out_dir`` is touched) a report
+    that lacks ``summary.json`` or ``run.json``, fixtures that fail ``verify_fixtures``, a
+    selection with a case missing from ``cases_dir``, and a host that does not answer replay. The
+    fixtures directory is only read. ``run_cases`` gets a cost cap and a reserve of 0, so an
+    incurred cost stops the replay at once.
+    """
+    summary = read_published_summary(report_dir / "summary.json")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    overrides = build_overrides(run_json, summary)
+    selected_ids = select_case_ids(summary, cases_dir, ci_subset=ci_subset, exclude=exclude)
+    report, replayed = _send_and_grade(
+        summary,
+        run_json,
+        overrides,
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
+    )
+    expected, actual = score_projection(summary), score_projection(replayed)
+    narrowed = len(selected_ids) != len(expected["cases"])
+    if narrowed:
+        expected, actual = (
+            restrict_to_cases(expected, selected_ids),
+            restrict_to_cases(actual, selected_ids),
+        )
+    return ReplayResult(
+        report=report,
+        summary=replayed,
+        differences=projection_differences(expected, actual),
+        selected=len(selected_ids),
+        published=len(summary["cases"]),
+    )
+
+
+def replay_baseline(
+    baseline: dict[str, Any],
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    on_record: Any = None,
+) -> ReplayResult:
+    """Replay the CI subset a gate baseline names, against a replay host.
+
+    The selection is the baseline's cases minus its declared exclusions, the overrides and the
+    reference date come from the baseline's source report and the fixtures from the baseline. The
+    result's ``differences`` is always empty: comparing the scores is the gate's job
+    (``gate.check_baseline``), which also reads the cache-miss count this replay leaves in its
+    summary. Refuses as ``replay_report`` does.
+    """
+    report_dir, fixtures_dir = Path(baseline["source"]), Path(baseline["fixtures"])
+    summary = read_published_summary(report_dir / "summary.json")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    excluded = {str(entry["case_id"]) for entry in baseline["declared_exclusions"]}
+    selected_ids = [case_id for case_id in baseline["cases"] if case_id not in excluded]
+    if not selected_ids:
+        raise ReplayRefusal("no case left to replay")
+    sent, replayed = _send_and_grade(
+        summary,
+        run_json,
+        build_overrides(run_json, summary),
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
+    )
+    return ReplayResult(
+        report=sent,
+        summary=replayed,
+        differences=[],
+        selected=len(selected_ids),
+        published=len(baseline["cases"]),
+    )
+
+
+def _sync_view(transport: httpx2.AsyncBaseTransport | None) -> httpx2.BaseTransport | None:
+    """The same transport for the synchronous mode check: ``MockTransport`` serves both."""
+    return transport if isinstance(transport, httpx2.BaseTransport) else None

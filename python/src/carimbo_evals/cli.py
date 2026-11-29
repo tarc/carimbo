@@ -7,6 +7,24 @@ and no ``--allow-test-split``, D-49), 3 stopped at the cost cap, 4 harness error
 ``compare`` reads two ``summary.json`` files: 0 whenever the comparison ran, even with regressions
 (the gate belongs to Phase 6), 2 when it refuses (runs that are not comparable, or a file that is
 not a usable summary). It has no option that overrides a refusal.
+``results`` renders (``--write``) or checks (``--check``) the marked blocks of markdown files: 0
+clean, 1 when a check finds problems (one per line on stdout), 2 on a usage error (a missing file,
+both or neither mode, and for ``--write`` a block the tool refuses to render).
+``publish`` copies a graded run into ``evals/reports/NAME`` and its cache entries into
+``evals/fixtures/NAME``: 0 published, 2 refused (an existing name, a run that is not graded, a
+missing cache entry; nothing is written). ``replay`` re-sends a published report's graded cases to a
+replay-mode host (D-11) and compares the score projection: 0 match, 1 differences (one per line),
+2 refusal (the host does not answer replay, a fixture fails verification, a missing key or file),
+3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap. ``replay
+--baseline`` replays the CI subset a gate baseline names instead (fixtures, overrides and cases from
+the baseline) and leaves the score comparison to ``gate``: 0 replayed, 2 and 4 as above.
+``gate init`` writes a ``gate-baseline-1`` file from a published report (metrics null), ``gate
+update`` fills its metrics from a complete replay summary and ``gate check`` compares a replay
+summary with it for equality: 0 equal, 1 any difference (one per line; a cache miss, an incomplete
+replay, an identity or case-set difference, a changed metric or a flipped case, an improvement
+included), 2 a refusal (a missing, foreign or metric-less baseline, an unusable summary). Each
+prints the declared exclusions first, and none has an option that waives, skips or loosens a check
+(D-08).
 """
 
 from __future__ import annotations
@@ -23,8 +41,11 @@ from typing import Annotated, Any
 import typer
 
 from carimbo_evals import compare as compare_runs
-from carimbo_evals import decision_grader, decision_summary
+from carimbo_evals import decision_grader, decision_summary, gate
+from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
+from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
+from carimbo_evals.replay import ReplayRefusal, replay_baseline, replay_report
 from carimbo_evals.runner import (
     DECISION_SPEC,
     DEFAULT_MAX_COST_USD,
@@ -36,6 +57,7 @@ from carimbo_evals.runner import (
     discover_decision_cases,
     read_as_of_date,
     read_case_splits,
+    read_ci_subset,
     run_cases,
 )
 from carimbo_evals.stats import DEFAULT_RESAMPLES
@@ -53,6 +75,10 @@ REPLICATE_SALT_RE = re.compile(r"[A-Za-z0-9._-]{1,64}", re.ASCII)
 # Which models and prompt versions exist stays the endpoint's call: it answers an unknown one
 # with a 400.
 MAX_REPAIRS_LIMIT = 5
+# The largest output cap the endpoint's overrides.max_tokens accepts (D-59); it validates again.
+MAX_TOKENS_LIMIT = 128000
+# The effort levels the endpoint's overrides.effort accepts (D-07); it validates again.
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The manifest splits of data/dataset a run can be limited to (D-19). Which one a recipe may pass to
 # a live run is the justfile's call.
 SPLITS = ("dev", "test")
@@ -86,6 +112,14 @@ def _cache_mode(value: str | None) -> str | None:
     if value is not None and value not in CACHE_MODES:
         raise typer.BadParameter(
             f"{value!r} must be one of {', '.join(CACHE_MODES)}", param_hint="--cache-mode"
+        )
+    return value
+
+
+def _effort(value: str | None) -> str | None:
+    if value is not None and value not in EFFORTS:
+        raise typer.BadParameter(
+            f"{value!r} must be one of {', '.join(EFFORTS)}", param_hint="--effort"
         )
     return value
 
@@ -177,6 +211,12 @@ def run(
         str | None,
         typer.Option("--split", help="Only run the cases of this manifest split: dev or test."),
     ] = None,
+    ci_subset: Annotated[
+        bool,
+        typer.Option(
+            "--ci-subset", help="Only the cases of the manifest's ci_subset (after --split)."
+        ),
+    ] = False,
     allow_test_split: Annotated[
         bool,
         typer.Option(
@@ -226,6 +266,24 @@ def run(
             help="Repair attempts after a failed first attempt, 0 to 5 (default: the host's).",
         ),
     ] = None,
+    effort: Annotated[
+        str | None,
+        typer.Option(
+            "--effort",
+            help="Effort for every request, sent as overrides.effort: low, medium, high, xhigh "
+            "or max (default: the host's, which sends none).",
+        ),
+    ] = None,
+    max_tokens: Annotated[
+        int | None,
+        typer.Option(
+            "--max-tokens",
+            min=1,
+            max=MAX_TOKENS_LIMIT,
+            help="Output cap for every attempt, sent as overrides.max_tokens, 1 to 128000 "
+            "(default: the host's).",
+        ),
+    ] = None,
 ) -> None:
     """Run the selected cases through the eval endpoint and store one JSONL record per case.
 
@@ -251,6 +309,10 @@ def run(
         overrides["prompt_version"] = prompt_version
     if max_repairs is not None:
         overrides["max_repairs"] = max_repairs
+    if _effort(effort) is not None:
+        overrides["effort"] = effort
+    if max_tokens is not None:
+        overrides["max_tokens"] = max_tokens
 
     try:
         selected = discover_cases(cases)
@@ -263,6 +325,12 @@ def run(
             typer.echo(f"error: {cases / 'manifest.json'} has no split for its cases", err=True)
             raise typer.Exit(EXIT_USAGE)
         selected = [c for c in selected if splits.get(c.case_id) == split]
+    if ci_subset:
+        subset = set(read_ci_subset(cases))
+        if not subset:
+            typer.echo(f"error: {cases / 'manifest.json'} has no ci_subset", err=True)
+            raise typer.Exit(EXIT_USAGE)
+        selected = [c for c in selected if c.case_id in subset]
     if case:
         known = {c.case_id for c in selected}
         unknown = sorted(set(case) - known)
@@ -325,16 +393,19 @@ def run(
 
 
 def _is_published_summary(target: Path) -> bool:
-    """Whether ``target`` is a directory under ``evals/results`` that already holds a summary.json.
+    """Whether ``target`` is a directory under ``evals/results`` or ``evals/reports`` that already
+    holds a summary.json.
 
-    The committed runs there are verbatim copies of what the run and grade produced, so no
-    command rewrites one (CONTEXT, research finding 4).
+    The committed runs under ``evals/results`` are verbatim copies of what the run and grade
+    produced, and ``evals/reports`` holds what ``publish`` wrote; no command rewrites either
+    (CONTEXT, research finding 4; D-18, D-19).
     """
     parts = target.resolve().parts
-    under_results = any(
-        parts[i] == "evals" and parts[i + 1] == "results" for i in range(len(parts) - 1)
+    under_published = any(
+        parts[i] == "evals" and parts[i + 1] in ("results", "reports")
+        for i in range(len(parts) - 1)
     )
-    return under_results and (target / "summary.json").exists()
+    return under_published and (target / "summary.json").exists()
 
 
 @app.command()
@@ -384,6 +455,275 @@ def grade(
 
 
 @app.command()
+def publish(
+    run: Annotated[Path, typer.Option(help="Graded run directory (summary.json, cases.jsonl).")],
+    name: Annotated[str, typer.Option(help="Name of the published run, [a-z0-9][a-z0-9.-]*.")],
+    cache: Annotated[Path, typer.Option(help="Response cache directory the run used.")] = Path(
+        ".cache/llm"
+    ),
+    reports_root: Annotated[Path, typer.Option(help="Where reports are published.")] = REPORTS_ROOT,
+    fixtures_root: Annotated[
+        Path, typer.Option(help="Where the cache entries of a run are exported.")
+    ] = FIXTURES_ROOT,
+) -> None:
+    """Publish a graded run: summary, scores.csv and run.json plus the cache entries it used.
+
+    Writes REPORTS_ROOT/NAME (summary.json, summary.md and run.json copied byte for byte,
+    scores.csv; never cases.jsonl) and FIXTURES_ROOT/NAME (every cache entry the run's attempts
+    reference, copied byte for byte, and MANIFEST.json). An existing name is refused: a published
+    directory is never rewritten.
+    """
+    try:
+        result = publish_run(run, name, cache, reports_root, fixtures_root)
+    except PublishRefusal as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(EXIT_USAGE) from exc
+    skipped = len(result["cases_without_answer"])
+    typer.echo(
+        f"published {name}: {result['cases']} cases, {result['entries']} fixtures, "
+        f"{skipped} case(s) without a stored answer  -> {result['report_dir']}, "
+        f"{result['fixtures_dir']}"
+    )
+
+
+@app.command()
+def replay(
+    report: Annotated[
+        Path | None, typer.Option(help="Published report directory (evals/reports/NAME).")
+    ] = None,
+    baseline: Annotated[
+        Path | None,
+        typer.Option(
+            help="Replay the CI subset a gate baseline names (exclusive with --report): fixtures, "
+            "overrides and cases come from the baseline."
+        ),
+    ] = None,
+    fixtures: Annotated[
+        Path | None,
+        typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
+    ] = None,
+    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
+        "data/dataset"
+    ),
+    base_url: Annotated[
+        str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
+    ] = "http://127.0.0.1:5080",
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Replay run directory (default evals/runs/replay-<name>-<UTC>)."),
+    ] = None,
+    ci_subset: Annotated[
+        bool,
+        typer.Option("--ci-subset", help="Only the published cases in the manifest's CI subset."),
+    ] = False,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Leave this published case out (repeatable)."),
+    ] = None,
+    concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
+) -> None:
+    """Replay a published run keyless and compare its scores with the published ones.
+
+    Sends the cases the published summary graded, with overrides rebuilt from run.json and the
+    summary and cache_mode read_only, to a host that answers replay on GET /eval/mode; it refuses
+    any other host before a case is sent. The replay barrier is the host's proof of replay mode,
+    not a flag (D-11, D-53). The eval key is read only from CARIMBO_EVAL_API_KEY. With --baseline
+    it replays the cases of a gate baseline instead and does not compare: `gate check` does.
+    """
+    if (report is None) == (baseline is None):
+        typer.echo(
+            "error: give exactly one of --report and --baseline (they are exclusive)", err=True
+        )
+        raise typer.Exit(EXIT_USAGE)
+    if baseline is not None:
+        stray = [
+            option
+            for option, given in (
+                ("--fixtures", fixtures is not None),
+                ("--ci-subset", ci_subset),
+                ("--exclude", bool(exclude)),
+            )
+            if given
+        ]
+        if stray:
+            typer.echo(
+                f"error: {', '.join(stray)} cannot be combined with --baseline: the baseline "
+                "names the fixtures and the cases",
+                err=True,
+            )
+            raise typer.Exit(EXIT_USAGE)
+    api_key = os.environ.get(API_KEY_ENV, "")
+    if not api_key:
+        typer.echo(
+            f"error: set {API_KEY_ENV} in the environment (there is no key option)", err=True
+        )
+        raise typer.Exit(EXIT_USAGE)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    try:
+        if baseline is not None:
+            name = "gate-baseline"
+            out_dir = out if out is not None else Path("evals") / "runs" / f"replay-gate-{stamp}"
+            result = replay_baseline(
+                gate.load_baseline(baseline),
+                cases_dir=cases,
+                base_url=base_url,
+                api_key=api_key,
+                out_dir=out_dir,
+                concurrency=concurrency,
+                on_record=lambda record: typer.echo(_line(record)),
+            )
+        else:
+            assert report is not None
+            name = report.resolve().name
+            fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
+            out_dir = out if out is not None else Path("evals") / "runs" / f"replay-{name}-{stamp}"
+            result = replay_report(
+                report,
+                fixtures_dir,
+                cases_dir=cases,
+                base_url=base_url,
+                api_key=api_key,
+                out_dir=out_dir,
+                ci_subset=ci_subset,
+                exclude=tuple(exclude or ()),
+                concurrency=concurrency,
+                on_record=lambda record: typer.echo(_line(record)),
+            )
+    except (
+        ReplayRefusal,
+        gate.GateRefusal,
+        FileExistsError,
+        CorruptRunError,
+        RunConfigMismatchError,
+        OSError,
+    ) as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(EXIT_USAGE) from exc
+    report_run = result.report
+    typer.echo(
+        f"replay {name}: completed={report_run.completed} "
+        f"harness_errors={report_run.harness_errors} spent={report_run.spent_usd:f} "
+        f"stopped_reason={report_run.stopped_reason}  -> {out_dir}"
+    )
+    if report_run.harness_errors or report_run.stopped_reason == STOPPED_COST_CAP:
+        typer.echo(
+            "error: the replay did not finish cleanly (harness errors or a cost stop)", err=True
+        )
+        raise typer.Exit(EXIT_HARNESS_ERRORS)
+    if baseline is not None:
+        typer.echo(f"replayed the gate baseline: {result.selected} of {result.published} cases")
+        return
+    if result.differences:
+        for difference in result.differences:
+            typer.echo(difference)
+        raise typer.Exit(1)
+    scope = (
+        f"{result.selected} cases"
+        if result.selected == result.published
+        else f"{result.selected} of {result.published} published cases"
+    )
+    typer.echo(f"replay matches {name}: {scope}")
+
+
+gate_app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    help="The exact-baseline gate over the replayed CI subset (D-08 to D-10).",
+)
+app.add_typer(gate_app, name="gate")
+
+
+def _gate_refused(exc: Exception) -> typer.Exit:
+    typer.echo(f"refused: {exc}", err=True)
+    return typer.Exit(EXIT_USAGE)
+
+
+@gate_app.command("init")
+def gate_init(
+    report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
+    fixtures: Annotated[Path, typer.Option(help="Its fixtures directory (evals/fixtures/NAME).")],
+    cases: Annotated[Path, typer.Option(help="Dataset directory holding manifest.json.")] = Path(
+        "data/dataset"
+    ),
+    baseline: Annotated[Path, typer.Option(help="The baseline file to write.")] = (
+        gate.DEFAULT_BASELINE
+    ),
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Declare a CI-subset case with no answer (repeatable)."),
+    ] = None,
+) -> None:
+    """Write a baseline for the manifest's CI subset from a published report; metrics stay null.
+
+    Replay it with `replay --baseline`, then fill the metrics with `gate update`. A subset case
+    the report did not answer must be declared with --exclude (D-10); each reason is taken from
+    the report's summary.
+    """
+    excludes = tuple(exclude or ())
+    typer.echo(gate.exclusions_line(set(excludes)))
+    try:
+        written = gate.init_baseline(report, fixtures, cases, excludes)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    gate.write_baseline(baseline, written)
+    typer.echo(
+        f"gate init: wrote {baseline}: {len(written['cases'])} cases, "
+        f"{len(written['declared_exclusions'])} declared exclusions, metrics null "
+        "(replay it with `replay --baseline`, then run `gate update`)"
+    )
+
+
+@gate_app.command("check")
+def gate_check(
+    summary: Annotated[Path, typer.Option(help="summary.json (or its run directory) of a replay.")],
+    baseline: Annotated[Path, typer.Option(help="The baseline file.")] = gate.DEFAULT_BASELINE,
+) -> None:
+    """Fail unless the replay summary equals the baseline in every counted way.
+
+    Exit 0 equal, 1 any difference (a cache miss, an incomplete replay, an identity or case-set
+    difference, a changed metric or a flipped case; an improvement too), 2 a refusal. There is no
+    option that waives, skips or loosens a check.
+    """
+    try:
+        loaded = gate.load_baseline(baseline)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    typer.echo(gate.exclusions_line(gate.exclusion_ids(loaded)))
+    try:
+        violations = gate.check_baseline(loaded, gate.read_summary(summary))
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    for line in gate.render_lines(loaded, violations):
+        typer.echo(line)
+    if violations:
+        raise typer.Exit(1)
+
+
+@gate_app.command("update")
+def gate_update(
+    summary: Annotated[Path, typer.Option(help="summary.json (or its run directory) of a replay.")],
+    baseline: Annotated[Path, typer.Option(help="The baseline file.")] = gate.DEFAULT_BASELINE,
+) -> None:
+    """Fill the baseline's metrics from a complete replay of its own cases.
+
+    Refuses a summary that is incomplete, has a cache miss or does not share the baseline's
+    identity and case set. The change is a diff to commit in the same pull request as its cause.
+    """
+    try:
+        loaded = gate.load_baseline(baseline)
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    typer.echo(gate.exclusions_line(gate.exclusion_ids(loaded)))
+    try:
+        updated = gate.update_baseline(loaded, gate.read_summary(summary))
+    except gate.GateRefusal as exc:
+        raise _gate_refused(exc) from exc
+    gate.write_baseline(baseline, updated)
+    cases = len(gate.expected_case_ids(updated))
+    typer.echo(f"gate update: wrote the metrics of {cases} cases to {baseline}")
+
+
+@app.command()
 def compare(
     first: Annotated[Path, typer.Option(help="First run directory or its summary.json.")],
     second: Annotated[Path, typer.Option(help="Second run directory or its summary.json.")],
@@ -402,6 +742,55 @@ def compare(
     if out is not None:
         compare_runs.write_comparison(out, comparison)
     typer.echo(compare_runs.render_markdown(comparison), nl=False)
+
+
+@app.command()
+def results(
+    write: Annotated[
+        list[Path] | None,
+        typer.Option("--write", help="Re-render every results block of this file (repeatable)."),
+    ] = None,
+    check: Annotated[
+        list[Path] | None,
+        typer.Option("--check", help="Check the blocks and figures of this file (repeatable)."),
+    ] = None,
+    root: Annotated[
+        Path, typer.Option(help="Repository root that block sources are relative to.")
+    ] = result_tables.REPO_ROOT,
+) -> None:
+    """Render the results blocks of markdown files from committed summaries, or check them.
+
+    Exactly one of --write and --check. Bytes outside the blocks are never changed. --check also
+    recomputes every figure anchor and lints the figures (the whole of a file named RESULTS.md, the
+    figures region of any other file).
+    """
+    if bool(write) == bool(check):
+        typer.echo("error: pass exactly one of --write and --check", err=True)
+        raise typer.Exit(EXIT_USAGE)
+    problems: list[str] = []
+    for path in write or check or []:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            typer.echo(f"error: {path}: {exc}", err=True)
+            raise typer.Exit(EXIT_USAGE) from exc
+        if write:
+            try:
+                rendered = result_tables.rewrite(text, root)
+            except result_tables.ResultsError as exc:
+                typer.echo(f"error: {path}: {exc}", err=True)
+                raise typer.Exit(EXIT_USAGE) from exc
+            if rendered != text:
+                path.write_text(rendered, encoding="utf-8")
+        else:
+            found = result_tables.block_problems(text, root) + result_tables.figure_problems(
+                text, root, lint_whole=path.name == "RESULTS.md"
+            )
+            problems += [f"{path}: {problem}" for problem in found]
+    for problem in problems:
+        typer.echo(problem)
+    if problems:
+        raise typer.Exit(1)
 
 
 @app.command()

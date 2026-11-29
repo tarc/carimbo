@@ -11,9 +11,15 @@ namespace Carimbo.Llm;
 /// turns, system prompt, tool descriptions and schemas, tool results) enter as their own SHA-256 so the key never
 /// depends on, and the entry never stores, their content.
 /// <para>
-/// Two recipes coexist (D-37). A request with a document and nothing a tool conversation adds (no system prompt,
+/// Two shapes coexist (D-37). A request with a document and nothing a tool conversation adds (no system prompt,
 /// no tools, no follow-up carrying blocks or tool results) keeps the exact <see cref="Version"/> object, so every
 /// key recorded in Phase 3 still matches. Any other request is keyed by <see cref="ToolConversationVersion"/>.
+/// </para>
+/// <para>
+/// Effort is keyed too (D-07), without moving any recorded key. A request with no effort is written exactly as
+/// before. A request that sets one is written with the same members in the same order plus an <c>effort</c> string
+/// (the wire name) right after <c>max_tokens</c>, under <see cref="EffortVersion"/> for the legacy shape and
+/// <see cref="ToolConversationEffortVersion"/> for the tool-conversation shape.
 /// </para>
 /// </summary>
 public static class LlmCacheKey
@@ -25,6 +31,12 @@ public static class LlmCacheKey
 
     /// <summary>The recipe for requests that carry a system prompt, tools, content blocks or tool results, or no document.</summary>
     public const string ToolConversationVersion = "llm-cache-key-2";
+
+    /// <summary>The recipe for a legacy-shaped request that sets an effort.</summary>
+    public const string EffortVersion = "llm-cache-key-3";
+
+    /// <summary>The recipe for a tool-conversation-shaped request that sets an effort.</summary>
+    public const string ToolConversationEffortVersion = "llm-cache-key-4";
 
     /// <summary>Every <see cref="LlmRequest"/> property that is part of the key.</summary>
     public static IReadOnlyList<string> KeyedProperties { get; } =
@@ -41,6 +53,7 @@ public static class LlmCacheKey
         nameof(LlmRequest.ReplicateSalt),
         nameof(LlmRequest.SystemPrompt),
         nameof(LlmRequest.Tools),
+        nameof(LlmRequest.Effort),
     ];
 
     /// <summary>
@@ -80,9 +93,10 @@ public static class LlmCacheKey
     private static void WriteLegacy(Utf8JsonWriter writer, LlmRequest request, LlmDocument document)
     {
         writer.WriteStartObject();
-        writer.WriteString("key_version", Version);
+        writer.WriteString("key_version", request.Effort is null ? Version : EffortVersion);
         writer.WriteString("model", request.Model);
         writer.WriteNumber("max_tokens", request.MaxTokens);
+        WriteEffort(writer, request);
         writer.WriteBoolean("cache_document", request.CacheDocument);
         WriteNullableString(writer, "prompt_version", request.PromptVersion);
         WriteNullableString(writer, "repair_prompt_version", request.RepairPromptVersion);
@@ -107,9 +121,10 @@ public static class LlmCacheKey
     private static void WriteToolConversation(Utf8JsonWriter writer, LlmRequest request)
     {
         writer.WriteStartObject();
-        writer.WriteString("key_version", ToolConversationVersion);
+        writer.WriteString("key_version", request.Effort is null ? ToolConversationVersion : ToolConversationEffortVersion);
         writer.WriteString("model", request.Model);
         writer.WriteNumber("max_tokens", request.MaxTokens);
+        WriteEffort(writer, request);
         writer.WriteBoolean("cache_document", request.CacheDocument);
         WriteNullableString(writer, "prompt_version", request.PromptVersion);
         WriteNullableString(writer, "repair_prompt_version", request.RepairPromptVersion);
@@ -171,6 +186,15 @@ public static class LlmCacheKey
         writer.WriteEndArray();
         writer.WriteString("replicate_salt", request.ReplicateSalt ?? string.Empty);
         writer.WriteEndObject();
+    }
+
+    /// <summary>Writes the <c>effort</c> member only when the request sets one, so an unset effort leaves the object unchanged.</summary>
+    private static void WriteEffort(Utf8JsonWriter writer, LlmRequest request)
+    {
+        if (request.Effort is { } effort)
+        {
+            writer.WriteString("effort", LlmEfforts.ToWire(effort));
+        }
     }
 
     private static void WriteBlock(Utf8JsonWriter writer, LlmContentBlock block)

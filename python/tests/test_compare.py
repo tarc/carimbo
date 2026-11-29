@@ -140,6 +140,8 @@ def _summary(
         "models_returned",
         "prompt_versions",
         "max_repairs",
+        "efforts",
+        "max_tokens",
         "cache_modes",
         "replicate_salts",
         "schema_sha256s",
@@ -597,6 +599,50 @@ def test_model_and_prompt_show_as_changed_and_equal_values_do_not() -> None:
     }
 
 
+def test_efforts_show_as_changed_when_they_differ() -> None:
+    cases = [_case("nfe-0001", True)]
+    first = _summary(cases, efforts=["low"])
+    second = _summary(cases, efforts=["medium"])
+
+    comparison = compare.compare_summaries(first, second)
+
+    assert comparison["changed"] == {"efforts": {"first": ["low"], "second": ["medium"]}}
+    assert "efforts" in compare.render_markdown(comparison)
+
+
+def test_a_summary_without_efforts_compares_with_one_that_has_them() -> None:
+    cases = [_case("nfe-0001", True)]
+    older = _summary(cases)
+    del older["config"]["efforts"]
+    newer = _summary(cases, efforts=["medium"])
+
+    comparison = compare.compare_summaries(older, newer)
+
+    assert comparison["changed"] == {"efforts": {"first": [], "second": ["medium"]}}
+
+
+def test_max_tokens_show_as_changed_when_they_differ() -> None:
+    cases = [_case("nfe-0001", True)]
+    first = _summary(cases, max_tokens=["16000"])
+    second = _summary(cases, max_tokens=["32000"])
+
+    comparison = compare.compare_summaries(first, second)
+
+    assert comparison["changed"] == {"max_tokens": {"first": ["16000"], "second": ["32000"]}}
+    assert "max_tokens" in compare.render_markdown(comparison)
+
+
+def test_a_summary_without_max_tokens_compares_with_one_that_has_it() -> None:
+    cases = [_case("nfe-0001", True)]
+    older = _summary(cases)
+    del older["config"]["max_tokens"]
+    newer = _summary(cases, max_tokens=["32000"])
+
+    comparison = compare.compare_summaries(older, newer)
+
+    assert comparison["changed"] == {"max_tokens": {"first": [], "second": ["32000"]}}
+
+
 def test_different_case_sets_compare_on_the_intersection_and_count_what_was_left_out() -> None:
     first = [_case("nfe-0001", True), _case("nfe-0002", True), _case("nfe-0003", True)]
     second = [_case("nfe-0002", False, (("number", "untagged"),)), _case("nfe-0004", True)]
@@ -787,3 +833,25 @@ def test_the_published_summaries_still_compare_and_report_their_run_state() -> N
     assert result.exit_code == 0, result.output
     assert "(incomplete, stopped: cost_cap)" in result.output
     assert "(incomplete)" in result.output
+
+
+def test_compare_loads_a_summary_with_supplementary_rows_and_ignores_the_block(
+    tmp_path: Path,
+) -> None:
+    cases = [_case("nfe-0001", True)]
+    plain = _summary(cases)
+    extended = _summary(cases) | {
+        "supplementary_rows": {
+            "version": "supplementary-rows-1",
+            "definition": "image cases wrong only on recipient.name count as correct",
+            "rows": {"dev": {"image_without_recipient_name": {"cases": 1, "correct": 1}}},
+        }
+    }
+    first, second = _pair(tmp_path, plain, extended)
+
+    loaded = compare.load_summary(second)
+    comparison = compare.compare_summaries(compare.load_summary(first), loaded)
+
+    assert loaded["supplementary_rows"]["version"] == "supplementary-rows-1"
+    assert comparison["changed"] == {}
+    assert comparison == compare.compare_summaries(plain, plain)

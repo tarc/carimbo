@@ -58,6 +58,11 @@ def test_the_test_split_leak_check_catches_every_spelling() -> None:
         assert _test_split_leaks(leaking), leaking
 
 
+# read_only replays the directory CARIMBO_REPLAY_CACHE_DIR names, default .cache/llm (D-12).
+REPLAY_DIR_OVERRIDE = 'cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"'
+UNSET_KEYS = "env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY"
+
+
 def _recipes() -> dict[str, list[str]]:
     """Recipe name to its body lines (the indented lines after the header)."""
     recipes: dict[str, list[str]] = {}
@@ -142,7 +147,17 @@ def test_live_recipes_resolve_the_key_through_secretspec_and_never_echo_it() -> 
     echoing = [line for line in justfile.splitlines() if KEY_ECHO.search(line)]
     assert echoing == []
     recipes = _recipes()
-    for live in ("spike-live", "schema-probe", "agent-probe", "skeleton", "decisions", "dev-split"):
+    for live in (
+        "spike-live",
+        "schema-probe",
+        "agent-probe",
+        "model-probe",
+        "skeleton",
+        "decisions",
+        "dev-split",
+        "eval-run",
+        "live-ci",
+    ):
         assert any("_with-provider-key" in line for line in recipes[live]), live
 
 
@@ -177,6 +192,124 @@ def test_ci_steps_after_setup_are_just_recipes() -> None:
         assert match["name"] in defined
 
 
+def test_contract_job_runs_the_replay_gate_once_after_e2e() -> None:
+    ci = _read(".github/workflows/ci.yml")
+    match = re.search(r"^  contract:\n(?P<body>(?:    .*\n|\n)*)", ci, flags=re.MULTILINE)
+    assert match, "ci.yml has no contract job"
+    run_lines = re.findall(r"^\s*-\s+run:\s*(.+)$", match["body"], flags=re.MULTILINE)
+    steps = [command.strip() for command in run_lines]
+    assert steps.count("just replay-gate") == 1, steps
+    assert steps.index("just e2e") < steps.index("just replay-gate")
+    # The gate is a step of the existing job (A4), so the required check names stay as they are.
+    jobs = re.findall(r"^  ([a-z]+):\n    runs-on:", ci, flags=re.MULTILINE)
+    assert jobs == ["dotnet", "python", "contract"]
+    assert "just replay-gate" not in ci.replace(match["body"], "")
+
+
+LIVE_MODELS = ("claude-haiku-5-5",)
+# D-63: the 20-case subset on Sonnet 5.5 costs more than the US$0.25 ceiling (reserve US$0.18),
+# so the live tier does not offer it; an input that can only end in a cost-cap stop is not offered.
+UNOFFERED_LIVE_MODELS = ("claude-sonnet-5-5",)
+
+
+def test_live_workflow_runs_on_manual_dispatch_only_in_the_live_eval_environment() -> None:
+    # D-57, T-06-43, T-06-47: only manual dispatch reaches the key, and no input reaches the split.
+    live = _read(".github/workflows/live-eval.yml")
+    assert "workflow_dispatch:" in live
+    for forbidden in ("pull_request", "push:", "schedule:", "pull_request_target"):
+        assert forbidden not in live, f"live-eval.yml contains {forbidden!r}"
+    for required in ("environment: live-eval", "contents: read", "persist-credentials: false"):
+        assert required in live, f"live-eval.yml lacks {required!r}"
+    assert "split" not in live.lower(), "live-eval.yml names a split"
+    assert not re.search(r"^\s+split:", live, flags=re.MULTILINE)
+    assert "cancel-in-progress: false" in live
+    assert "group: live-eval" in live
+    # The choice the workflow offers is the list the recipe accepts.
+    for model in LIVE_MODELS:
+        assert f"- {model}" in live, model
+        assert model in "\n".join(_recipes()["live-ci"]), model
+    for model in UNOFFERED_LIVE_MODELS:
+        assert model not in live, f"live-eval.yml offers {model}"
+        assert model not in "\n".join(_recipes()["live-ci"]), f"live-ci accepts {model}"
+        assert model not in "\n".join(_recipes()["_live-ci-run"]), f"_live-ci-run accepts {model}"
+
+
+def test_live_workflow_passes_the_secret_and_inputs_only_through_env() -> None:
+    # T-06-44: an expression in a run: line is parsed as shell, so every ${{ sits on an env value.
+    live = _read(".github/workflows/live-eval.yml")
+    expression_lines = [line for line in live.splitlines() if "${{" in line]
+    assert expression_lines
+    for line in expression_lines:
+        assert re.fullmatch(r"\s+[A-Z][A-Z_]*: \$\{\{ [a-z_.A-Z]+ \}\}", line), (
+            f"an expression outside an env value: {line!r}"
+        )
+    assert live.count("secrets.") == 1
+    assert "CARIMBO_ANTHROPIC_API_KEY: ${{ secrets.CARIMBO_ANTHROPIC_API_KEY }}" in live
+    assert "LIVE_MODEL: ${{ inputs.model }}" in live
+    assert "LIVE_MAX_COST_USD: ${{ inputs.max_cost_usd }}" in live
+    defined = set(_recipes())
+    run_lines = re.findall(r"^\s*(?:-\s+)?run:\s*(.+)$", live, flags=re.MULTILINE)
+    assert run_lines == ["just live-ci"], run_lines
+    for command in run_lines:
+        match = re.fullmatch(r"just (?P<name>[A-Za-z_][A-Za-z0-9_-]*)", command.strip())
+        assert match and match["name"] in defined, command
+    # The key is bound to the one step that runs the recipe, nowhere else.
+    step = live[live.index("- name: Live tier") :]
+    assert step.index("CARIMBO_ANTHROPIC_API_KEY") < step.index("run: just live-ci")
+    assert live.index("CARIMBO_ANTHROPIC_API_KEY") > live.index("- name: Live tier")
+
+
+def test_live_ci_validates_its_inputs_before_the_key_and_fixes_the_run_arguments() -> None:
+    recipes = _recipes()
+    entry = "\n".join(recipes["live-ci"])
+    assert entry.index("LIVE_MODEL") < entry.index("_with-provider-key")
+    assert entry.index("LIVE_MAX_COST_USD") < entry.index("_with-provider-key")
+    assert "carimbo-evals run" not in entry
+    assert "Decimal" in entry
+    body = "\n".join(recipes["_live-ci-run"])
+    for needle in (
+        "--split dev --ci-subset",
+        "--max-tokens 32000",
+        "--cache-mode off",
+        "--max-cost-usd",
+        "--reserve-usd",
+        "Llm__Cache__Mode=off",
+        "GITHUB_STEP_SUMMARY",
+        "ci-subset.json",
+    ):
+        assert needle in body, f"_live-ci-run lacks {needle!r}"
+    assert _test_split_leaks(_read("justfile")) == []
+
+
+def test_live_ci_fails_when_grading_fails_or_no_summary_is_written() -> None:
+    # WR-04: a swallowed grading failure left a green job with no scores.
+    body = "\n".join(_recipes()["_live-ci-run"])
+    grade_lines = [line for line in body.splitlines() if "carimbo-evals grade" in line]
+    assert len(grade_lines) == 1, grade_lines
+    assert "|| true" not in grade_lines[0]
+    assert "grade_rc=$?" in grade_lines[0]
+    gate = body[body.index('if [ "${grade_rc}" -ne 0 ]') :]
+    assert gate.index("exit 1") < gate.index('[ ! -f "${run_dir}/summary.json" ]')
+    assert '[ ! -f "${run_dir}/summary.json" ]' in gate
+    # The summary and compare output are written before the recipe can exit on either.
+    assert body.index("GITHUB_STEP_SUMMARY") < body.index('if [ "${grade_rc}" -ne 0 ]')
+
+
+def test_ci_workflow_still_holds_no_secret_next_to_the_live_tier() -> None:
+    assert "secrets." not in _read(".github/workflows/ci.yml")
+
+
+def test_docs_name_the_live_tier_and_narrow_the_no_key_rule() -> None:
+    agents = _read("AGENTS.md")
+    secrets = _section(agents, "## Secrets and live calls")
+    # The blanket rule is narrowed to pull-request CI; the live tier's environment is named instead.
+    assert not re.search(r"(?<!PR )CI uses no provider key", secrets)
+    assert "PR CI uses no provider key" in secrets
+    assert "live-eval" in secrets and "just live-ci" in secrets
+    for name in ("README.md", "AGENTS.md"):
+        assert re.search(r"just live-ci(?![-\w])", _read(name)), f"{name} lacks `just live-ci`"
+
+
 def test_global_json_selects_mtp_and_packages_are_pinned_exactly() -> None:
     assert "Microsoft.Testing.Platform" in _read("global.json")
     props = _read("dotnet/Directory.Packages.props")
@@ -199,7 +332,9 @@ def test_skeleton_carries_the_repair_budget_to_the_api_by_configuration() -> Non
 
 def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
     body = "\n".join(_recipes()["_skeleton-run"])
-    assert body.count('Llm__Cache__Directory="${PWD}/.cache/llm"') == 1
+    assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
+    assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
+    assert REPLAY_DIR_OVERRIDE in body
     assert body.count("--cache-mode {{ cache_mode }}") == 1
     for name in ("README.md", "AGENTS.md"):
         assert "just skeleton 1.00 2 read_only" in _read(name), f"{name} lacks the replay command"
@@ -216,7 +351,9 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     body = "\n".join(recipes["_decisions-run"])
     assert body.count("--max-cost-usd {{ max_cost }}") == 1
     assert body.count("--cache-mode {{ cache_mode }}") == 1
-    assert body.count('Llm__Cache__Directory="${PWD}/.cache/llm"') == 1
+    assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
+    assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
+    assert REPLAY_DIR_OVERRIDE in body
     assert "Agent__ToolsUrl=" in body
     assert "Tools__CasesDirectory=" in body
     assert "carimbo-evals grade-decisions" in body
@@ -304,10 +441,146 @@ def test_dev_split_recipe_is_capped_to_the_dev_cases() -> None:
         "--max-cost-usd {{ max_cost }}",
         "--cache-mode {{ cache_mode }}",
         "dataset-check",
-        'Llm__Cache__Directory="${PWD}/.cache/llm"',
+        'cache_dir="${PWD}/.cache/llm"',
+        'Llm__Cache__Directory="${cache_dir}"',
         'grade --run "${run_dir}" --cases data/dataset',
     ):
         assert body.count(required) == 1, required
+    assert REPLAY_DIR_OVERRIDE in body
     assert _test_split_leaks(justfile) == []
     for name in ("README.md", "AGENTS.md"):
         assert "just dev-split 2.50 read_only" in _read(name), f"{name} lacks the replay command"
+
+
+def test_model_probe_recipe_is_capped_and_writes_its_spike_doc() -> None:
+    recipes = _recipes()
+    body = "\n".join(recipes["model-probe"])
+    assert "_with-provider-key" in body
+    for required in (
+        "--model-probe --budget-usd 0.25",
+        "--cases data/dataset",
+        "--out docs/spikes/04-haiku-55-probe.md",
+    ):
+        assert body.count(required) == 1, required
+
+
+def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> None:
+    justfile = _read("justfile")
+    assert "\neval-run model effort max_cost reserve *flags:\n" in justfile
+    recipes = _recipes()
+    assert any("_eval-run" in line for line in recipes["eval-run"])
+    body = "\n".join(recipes["_eval-run"])
+    for required in (
+        'carimbo-evals run --cases data/dataset --out "${run_dir}"',
+        "--model {{ model }}",
+        "--effort {{ effort }}",
+        "--prompt-version extract-003 --max-repairs 2",
+        "--max-tokens 32000",
+        "--max-cost-usd {{ max_cost }}",
+        "--reserve-usd {{ reserve }}",
+        "--cache-mode read_write",
+        "{{ flags }}",
+        "dataset-check",
+        'Llm__Cache__Directory="${PWD}/.cache/llm"',
+        'grade --run "${run_dir}" --cases data/dataset',
+        "${EVAL_RUN_DIR:-",
+    ):
+        assert body.count(required) == 1, required
+    # The one recipe that can reach the holdout does so only through typed trailing flags.
+    assert _test_split_leaks(justfile) == []
+    for name in ("README.md", "AGENTS.md"):
+        text = _read(name)
+        assert "just model-probe" in text, f"{name} lacks the model probe"
+        assert "just eval-run" in text, f"{name} lacks eval-run"
+
+
+REPLAY_RECIPES = ("_with-replay-api", "replay", "replay-all", "replay-gate")
+
+
+def test_replay_recipes_are_keyless_replay_only_and_never_run_a_paid_command() -> None:
+    # D-11 asks for the layout test to change with the replay recipes: these are the assertions.
+    # `_test_split_leaks` and its test stay as they were on purpose. Replay selects its cases from
+    # the published run or the gate baseline, never by split, so the justfile still never names
+    # the held-out split and the existing scan stays exact (D-53).
+    justfile = _read("justfile")
+    recipes = _recipes()
+    for name in REPLAY_RECIPES:
+        body = "\n".join(recipes[name])
+        for forbidden in ("_with-provider-key", "secretspec", "carimbo-evals run"):
+            assert forbidden not in body, f"{name} contains {forbidden!r}"
+    wrapper = "\n".join(recipes["_with-replay-api"])
+    assert wrapper.count(UNSET_KEYS) >= 2, "both the Api and the command must run without a key"
+    assert "Llm__Replay=true" in wrapper
+    assert "model gateway: replay-only" in wrapper
+    for name in ("replay", "replay-gate"):
+        assert "carimbo-evals replay" in "\n".join(recipes[name]), name
+        assert any("_with-replay-api" in line for line in recipes[name]), name
+    assert "carimbo-evals gate {{ mode }}" in "\n".join(recipes["replay-gate"])
+    assert re.search(r'^replay-gate mode="check":$', justfile, flags=re.MULTILINE)
+    assert re.search(r"^_with-replay-api fixtures \+cmd:$", justfile, flags=re.MULTILINE)
+    assert re.search(r"^replay report:$", justfile, flags=re.MULTILINE)
+    assert re.search(r"^replay-all:$", justfile, flags=re.MULTILINE)
+    assert _test_split_leaks(justfile) == []
+    for name in ("README.md", "AGENTS.md"):
+        text = _read(name)
+        for command in ("just replay-gate", "just replay-gate update", "just replay-all"):
+            assert command in text, f"{name} lacks `{command}`"
+        assert re.search(r"just replay(?![-\w])", text), f"{name} lacks `just replay <report>`"
+
+
+KEYLESS_READ_ONLY_PAIRS = (
+    ("skeleton", "_skeleton-run"),
+    ("dev-split", "_dev-split-run"),
+    ("decisions", "_decisions-run"),
+)
+READ_ONLY_BRANCH = re.compile(
+    r'if \[ "\{\{ cache_mode \}\}" = "read_only" \]; then\n(?P<branch>.*?)\n\s*(?:elif|fi)\b',
+    re.DOTALL,
+)
+
+
+def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the_cap() -> None:
+    # D-12, user decision 2026-11-13: the read_only mode of skeleton, dev-split and decisions never
+    # reads a provider key; the other modes keep the key wrapper, the key check and their cap.
+    recipes = _recipes()
+    for public, run in KEYLESS_READ_ONLY_PAIRS:
+        body = "\n".join(recipes[public])
+        branch = READ_ONLY_BRANCH.search(body)
+        assert branch, f"{public} has no read_only branch"
+        assert "_with-provider-key" not in branch["branch"], public
+        assert f'exec "${{just_cmd[@]}}" {run} ' in branch["branch"], public
+        assert body.count("_with-provider-key") == 1, public
+        # The wrapper call comes after the read_only branch closes, so it covers every other mode.
+        assert body.index("_with-provider-key") > branch.end(), public
+
+        run_body = "\n".join(recipes[run])
+        read_only = READ_ONLY_BRANCH.search(run_body)
+        assert read_only, f"{run} has no read_only branch"
+        assert UNSET_KEYS in read_only["branch"], run
+        assert "Llm__Replay=true" in read_only["branch"], run
+        assert REPLAY_DIR_OVERRIDE in read_only["branch"], run
+        # The provider-key check stays, and only for the modes that are not read_only.
+        assert 'elif [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ]' in run_body, run
+        assert run_body.count("secretspec set CARIMBO_ANTHROPIC_API_KEY") == 1, run
+        # The Api starts under the unset-or-plain `env` prefix with the replay settings, and the
+        # run is refused unless the Api says it is replay-only.
+        assert '"${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development' in run_body, run
+        assert '"${replay_env[@]}"' in run_body, run
+        assert "model gateway: replay-only" in run_body, run
+        assert "--max-cost-usd {{ max_cost }}" in run_body, run
+
+    justfile = _read("justfile")
+    assert re.search(
+        r'^skeleton max_cost="1\.00" max_repairs="2" cache_mode="read_write":$', justfile, re.M
+    )
+    assert re.search(r'^dev-split max_cost="2\.50" cache_mode="read_write":$', justfile, re.M)
+    assert re.search(r'^decisions max_cost="1\.00" cache_mode="read_write":$', justfile, re.M)
+    assert _test_split_leaks(justfile) == []
+
+
+def test_docs_say_read_only_needs_no_provider_key() -> None:
+    for name in ("README.md", "AGENTS.md", "justfile"):
+        text = _read(name)
+        assert not re.search(r"key must (still )?be present", text), name
+    for name in ("README.md", "AGENTS.md"):
+        assert "CARIMBO_REPLAY_CACHE_DIR" in _read(name), name

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Milestone 1, "Extraction, measured", gets to measured extraction with vertical slices. Phase 1 is a walking skeleton. It scaffolds both stacks and the C# → JSON Schema → Pydantic contract chain, generates a few seeded synthetic DANFEs, extracts them live through the .NET eval endpoint, and grades the stored results offline from Python. The whole measurement loop runs on real code before any breadth is added. Each later phase widens one part of that loop. Phase 2 adds the full DANFE-visible target, deterministic validators and bounded repair. Phase 3 makes reruns replayable and traceable. Phase 3.1, inserted by D-26, adds a thin agent slice: read-only MCP tools, a hand-written agent loop and a typed approve / reject / escalate decision, graded like extraction. Phase 4 grows the dataset to 150+ hard cases with validated ground truth. Phase 5 adds the full grader set, statistics and run comparison. Phase 6 closes the milestone with a fork-safe PR gate and a published two-model results table that a reviewer can reproduce without an API key. The rest of Milestone 2 (Postgres reference data and its tools, decision evals at scale, LLM-as-judge) and Milestone 3 (durable execution) are not part of this roadmap. Phases 4 to 6 will be scoped down to make room for Phase 3.1; the cuts are decided in their discuss phases (D-26).
+Milestone 1, "Extraction, measured", gets to measured extraction with vertical slices. Phase 1 is a walking skeleton. It scaffolds both stacks and the C# → JSON Schema → Pydantic contract chain, generates a few seeded synthetic DANFEs, extracts them live through the .NET eval endpoint, and grades the stored results offline from Python. The whole measurement loop runs on real code before any breadth is added. Each later phase widens one part of that loop. Phase 2 adds the full DANFE-visible target, deterministic validators and bounded repair. Phase 3 makes reruns replayable and traceable. Phase 3.1, inserted by D-26, adds a thin agent slice: read-only MCP tools, a hand-written agent loop and a typed approve / reject / escalate decision, graded like extraction. Phase 4 grows the dataset to 150+ hard cases with validated ground truth. Phase 5 adds the full grader set, statistics and run comparison. Phase 6 closes the milestone with a fork-safe PR gate and a published two-model results table that a reviewer can reproduce without an API key. Phase 7 then adds the deterministic checks, measured with the one `test` run pre-declared in Phase 6 D-03. The rest of Milestone 2 (Postgres reference data and its tools, decision evals at scale, LLM-as-judge) and Milestone 3 (durable execution) are not part of this roadmap. Phases 4 to 6 will be scoped down to make room for Phase 3.1; the cuts are decided in their discuss phases (D-26).
 
 ## Phases
 
@@ -19,6 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Synthetic Dataset** - 150+ seeded, varied and degraded cases with validated ground truth, manifest and fixed CI subset (completed 2026-10-29)
 - [x] **Phase 5: Comparable Measurement** - Full graders, confidence intervals, silent-error rate, failure taxonomy and run comparison (completed 2026-11-06)
 - [ ] **Phase 6: Gated CI and Results** - Fork-safe PR gate from committed fixtures, budgeted live tier, published two-model results and failure analysis
+- [ ] **Phase 7: Deterministic checks** - Barcode access key at intake, recipient guard on the agent, measured against the Phase 6 baseline
 
 ## Phase Details
 
@@ -316,7 +317,69 @@ Plans:
   3. Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores.
   4. A results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy.
 
-**Plans**: TBD
+**Plans:** 21/21 plans executed
+**Wave 1**
+- [x] 06-01-PLAN.md — Tracer: effort in the model request, sent as output_config.effort, keyed (llm-cache-key-3/-4) and recorded in entry v3, every old key unchanged (wave 1)
+- [x] 06-03-PLAN.md — D-50 to D-58 recorded before any spend or holdout look (cap, pair, supplementary row, Phase 7 look, replay, cache, gate, artifacts, live tier, effort); range to D-58 (wave 1)
+- [x] 06-04-PLAN.md — `carimbo-evals results`: tables from committed summaries, cost per correct and p95, and the D-22 every-number check (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 06-02-PLAN.md — Effort on the eval endpoint (override and echo), Haiku 5.5 pricing, regenerated goldens and strict contract (wave 2)
+- [x] 06-05-PLAN.md — `run --effort` recorded to config.efforts, the D-51 supplementary image row, `run --ci-subset` (wave 2)
+- [x] 06-06-PLAN.md — D-13: refused and truncated answers stored and replayed in read_only, never served to a new run (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 06-07-PLAN.md — Replay-only Api mode (no key read, read_only locked, /eval/mode) and the D-12 proofs (wave 3)
+- [x] 06-10-PLAN.md — Haiku 5.5 model probe (`just model-probe`, dry run offline) and the capped `just eval-run` recipe (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 06-08-PLAN.md — `carimbo-evals publish` (reports, scores.csv, fixtures, MANIFEST) and keyless `replay` with the D-11 test-split exemption tested, proven over real HTTP (wave 4)
+- [x] 06-12-PLAN.md — Paid probe after a recorded approval, then the human's effort decision (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 06-09-PLAN.md — Exact-baseline gate (init, check, update) and the keyless recipes `replay`, `replay-all`, `replay-gate` (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 06-21-PLAN.md — Extraction max_tokens override (`overrides.max_tokens`, echoed and recorded per case and in config.max_tokens), `just eval-run` pins 32000, D-59 (gap from the 06-12 probe: nfe-0038 truncated at 16000) (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 06-13-PLAN.md — Paid Haiku 5.5 dev run (54 cases, cap US$1.00), published with its fixtures (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 06-14-PLAN.md — Keyless replay of the dev report, the gate baseline, and `just replay-gate` in the contract job (wave 8)
+- [x] 06-15-PLAN.md — Paid 10-case Sonnet 5.5 dev check and the cost projection for both test runs (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 06-16-PLAN.md — Cost checkpoint, unseen-holdout check, and the approved Haiku 5.5 test run (one look; a recorded resume completes it) (wave 9)
+- [x] 06-19-PLAN.md — Keyless read_only for `just skeleton`, `just dev-split` and `just decisions` (replay-only Api, key variables unset), proven with a key present (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 06-11-PLAN.md — Live tier: dispatch-only workflow, `just live-ci`, budget abort proof, the maintainer's environment and key (wave 10)
+- [x] 06-17-PLAN.md — Haiku resume decision on its own record, then the separately approved Sonnet 5.5 test run (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 06-20-PLAN.md — Both test runs published and replayed keyless; paired verdict and final spend (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 06-18-PLAN.md — docs/RESULTS.md, failure analysis, README for the phase, D-60, final `just check` and `just replay-all` (wave 12)
+
+### Phase 7: Deterministic checks
+
+**Goal:** As a reviewer, I want a misread access key fixed or flagged by a deterministic barcode check and an invoice addressed to another company never approved, so that both known weaknesses are closed by code rather than model judgment, and the gain is measured against the published baseline.
+**Mode:** mvp
+**Depends on**: Phase 6
+**Requirements**: DGEN-01, AGT-07, MEAS-01 (if budget allows)
+**Success Criteria** (what must be TRUE):
+  1. At intake, the DANFE barcode is decoded into the access key, and the issuer CNPJ is cross-checked against it, so a misread key is fixed or flagged deterministically, and each case records its key source.
+  2. An unreadable barcode falls back to the model's reading, and those cases are reported separately.
+  3. The agent guard compares the extracted recipient with the buyer, so an invoice whose extracted recipient differs from the buyer is never approved, dc-004 included, whatever the model decides; a recipient misread as exactly the buyer's id is out of the guard's reach and is stated as a limit.
+  4. The change is designed from dev evidence only. The one test run pre-declared in Phase 6 D-03, on the same model(s) as the baseline, is compared with the Phase 6 baseline using `compare` and McNemar, and the result is published.
+  5. If budget allows, a repair budget 0 vs 2 ablation on the dev split is published.
+
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 7 to break down)
 
 ## Planning Notes
 
@@ -335,12 +398,12 @@ Inputs for discuss and plan phases. They are not extra scope.
 - **Phase 3:** Pin the OpenTelemetry GenAI semconv version, and check the per-model prompt-cache thresholds.
 - **Phase 4:** This phase depends only on Phase 2, so it can run alongside Phase 3. Check renderer fidelity against reference samples. Whether the dataset bytes reproduce on NixOS-WSL, in CI and on a reviewer machine decides DATA-06 (commit or regenerate).
 - **Phase 5:** Grader code can start early, because it needs only the generated models. The line-item assignment algorithm and the taxonomy rules still need design.
-- **Phase 6:** Pick the model pair after a capability check; research suggests Sonnet 5.5 vs Haiku 4.5. Calibrate the CI subset size and thresholds from the first baseline before turning the gate on.
+- **Phase 6:** The model pair is decided: Haiku 5.5 vs Sonnet 5.5 (06-CONTEXT D-04), with a capability check before any `test` run. Calibrate the CI subset size and thresholds from the first baseline before turning the gate on.
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6
+Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -350,4 +413,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6
 | 3.1. Thin Agent Slice | 13/13 | Complete    | 2026-10-22 |
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
-| 6. Gated CI and Results | 0/TBD | Not started | - |
+| 6. Gated CI and Results | 21/21 | In Progress | - |
+| 7. Deterministic checks | 0/TBD | Not started | - |

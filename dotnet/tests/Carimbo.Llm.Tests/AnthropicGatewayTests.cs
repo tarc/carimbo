@@ -92,6 +92,91 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
+    public async Task A_32000_token_cap_is_sent_unchanged_as_one_non_streaming_request_without_an_sdk_refusal()
+    {
+        // D-59: the SDK derives a timeout from max_tokens and refuses long non-streaming requests only when no
+        // timeout is set; the gateway always sets one, so a 32000 cap must reach the wire as sent.
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request(model: "claude-haiku-5-5") with { MaxTokens = 32000 }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        Assert.Equal(32000, body["max_tokens"]!.GetValue<int>());
+        Assert.Equal("claude-haiku-5-5", body["model"]!.GetValue<string>());
+        Assert.True(body["stream"] is null || !body["stream"]!.GetValue<bool>(), "the request must not be streamed");
+    }
+
+    [Fact]
+    public async Task A_request_with_an_effort_sends_it_as_output_config_effort_next_to_the_format()
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request() with { Effort = LlmEffort.Medium }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        var outputConfig = body["output_config"]!.AsObject();
+        Assert.Equal("medium", outputConfig["effort"]!.GetValue<string>());
+        Assert.Equal("json_schema", outputConfig["format"]!["type"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_request_without_an_effort_sends_no_effort_member()
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request(), Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        var outputConfig = body["output_config"]!.AsObject();
+        Assert.False(outputConfig.ContainsKey("effort"));
+        Assert.True(outputConfig.ContainsKey("format"));
+    }
+
+    [Theory]
+    [InlineData(LlmEffort.Low, "low")]
+    [InlineData(LlmEffort.Medium, "medium")]
+    [InlineData(LlmEffort.High, "high")]
+    [InlineData(LlmEffort.XHigh, "xhigh")]
+    [InlineData(LlmEffort.Max, "max")]
+    public async Task Each_effort_level_reaches_the_body_under_its_wire_name(LlmEffort effort, string wire)
+    {
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request() with { Effort = effort }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        Assert.Equal(wire, body["output_config"]!["effort"]!.GetValue<string>());
+        Assert.Equal(wire, LlmEfforts.ToWire(effort));
+    }
+
+    [Theory]
+    [InlineData("low", LlmEffort.Low)]
+    [InlineData("medium", LlmEffort.Medium)]
+    [InlineData("high", LlmEffort.High)]
+    [InlineData("xhigh", LlmEffort.XHigh)]
+    [InlineData("max", LlmEffort.Max)]
+    public void Effort_parsing_accepts_exactly_the_five_wire_names(string wire, LlmEffort expected)
+    {
+        Assert.True(LlmEfforts.TryParse(wire, out var parsed));
+        Assert.Equal(expected, parsed);
+    }
+
+    [Theory]
+    [InlineData("Medium")]
+    [InlineData(" medium")]
+    [InlineData("turbo")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Effort_parsing_rejects_any_other_spelling(string? wire)
+    {
+        Assert.False(LlmEfforts.TryParse(wire, out _));
+    }
+
+    [Fact]
     public async Task Follow_up_turns_become_assistant_then_user_messages_after_the_unchanged_first_message()
     {
         var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
@@ -435,6 +520,34 @@ public class AnthropicGatewayTests
 
         Assert.Equal(LlmFailureKind.Overloaded, ex.Kind);
         Assert.Equal(1, handler.Attempts);
+    }
+
+    [Fact]
+    public async Task A_failure_reports_every_http_attempt_of_the_call_and_not_only_the_last_status()
+    {
+        // WR-06: a retried call that ends in a 4xx made more than one attempt, and an earlier one may have been billed.
+        var handler = new RecordingHandler(
+            new ScriptStep((HttpStatusCode)529, ErrorBody, Instant),
+            new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(400, ex.HttpStatus);
+        Assert.Equal(2, ex.HttpAttempts);
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+    }
+
+    [Fact]
+    public async Task A_single_rejected_attempt_reports_one_http_attempt()
+    {
+        var handler = new RecordingHandler(new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(400, ex.HttpStatus);
+        Assert.Equal(1, ex.HttpAttempts);
     }
 
     [Fact]

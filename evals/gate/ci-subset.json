@@ -1,0 +1,439 @@
+{
+  "baseline_version": "gate-baseline-1",
+  "cases": [
+    "nfe-0002",
+    "nfe-0011",
+    "nfe-0017",
+    "nfe-0029",
+    "nfe-0037",
+    "nfe-0038",
+    "nfe-0048",
+    "nfe-0053",
+    "nfe-0057",
+    "nfe-0077",
+    "nfe-0079",
+    "nfe-0088",
+    "nfe-0094",
+    "nfe-0096",
+    "nfe-0097",
+    "nfe-0123",
+    "nfe-0125",
+    "nfe-0127",
+    "nfe-0140",
+    "nfe-0146"
+  ],
+  "declared_exclusions": [],
+  "fixtures": "evals/fixtures/claude-haiku-5-5-dev-20261129t032614z",
+  "identity": {
+    "config": {
+      "efforts": [
+        "medium"
+      ],
+      "max_repairs": [
+        "2"
+      ],
+      "max_tokens": [
+        "32000"
+      ],
+      "models_requested": [
+        "claude-haiku-5-5"
+      ],
+      "prompt_versions": [
+        "extract-003"
+      ],
+      "replicate_salts": [],
+      "schema_sha256s": [
+        "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328"
+      ]
+    },
+    "dataset_version": "dataset-001",
+    "grader_version": "grader-003",
+    "manifest_sha256": "8017c657a46a33743628955a1f5db9af68bf9ed2652d8e48967a7b86662cbd91",
+    "tags_version": "failure-tags-1",
+    "tolerance": "0.00"
+  },
+  "metrics": {
+    "cases": {
+      "nfe-0002": {
+        "correct": false,
+        "status": "success",
+        "wrong": [
+          [
+            "recipient.name",
+            "text_wrong"
+          ]
+        ]
+      },
+      "nfe-0011": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0017": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0029": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0037": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0038": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0048": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0053": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0057": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0077": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0079": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0088": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0094": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0096": {
+        "correct": false,
+        "status": "success",
+        "wrong": [
+          [
+            "recipient.name",
+            "text_near_miss"
+          ]
+        ]
+      },
+      "nfe-0097": {
+        "correct": false,
+        "status": "validation_failed",
+        "wrong": [
+          [
+            "items[0].total",
+            "digit_substitution"
+          ],
+          [
+            "items[1].ncm",
+            "digit_substitution"
+          ],
+          [
+            "items[1].total",
+            "digit_substitution"
+          ],
+          [
+            "items[1].unit_price",
+            "digit_substitution"
+          ],
+          [
+            "items[2].ncm",
+            "digit_substitution"
+          ],
+          [
+            "recipient.ie",
+            "digit_substitution"
+          ],
+          [
+            "recipient.name",
+            "text_wrong"
+          ]
+        ]
+      },
+      "nfe-0123": {
+        "correct": true,
+        "status": "success",
+        "wrong": []
+      },
+      "nfe-0125": {
+        "correct": false,
+        "status": "success",
+        "wrong": [
+          [
+            "items[1].code",
+            "value_from_other_row"
+          ],
+          [
+            "items[2].code",
+            "value_from_other_row"
+          ]
+        ]
+      },
+      "nfe-0127": {
+        "correct": false,
+        "status": "validation_failed",
+        "wrong": [
+          [
+            "items[0].cst_csosn",
+            "digit_substitution"
+          ],
+          [
+            "items[5].ncm",
+            "tax_code_wrong"
+          ],
+          [
+            "items[5].unit_price",
+            "digit_substitution"
+          ]
+        ]
+      },
+      "nfe-0140": {
+        "correct": false,
+        "status": "validation_failed",
+        "wrong": [
+          [
+            "items[9].unit_price",
+            "untagged"
+          ],
+          [
+            "recipient.name",
+            "text_near_miss"
+          ]
+        ]
+      },
+      "nfe-0146": {
+        "correct": false,
+        "status": "validation_failed",
+        "wrong": [
+          [
+            "items[12].total",
+            "digit_substitution"
+          ],
+          [
+            "items[15].ncm",
+            "digit_substitution"
+          ],
+          [
+            "items[9].ncm",
+            "tax_code_wrong"
+          ]
+        ]
+      }
+    },
+    "counts": {
+      "excluded": 0,
+      "refused": 0,
+      "schema_invalid": 0,
+      "success": 16,
+      "total": 20,
+      "truncated": 0,
+      "validation_failed": 4
+    },
+    "failure_tag_counts": {
+      "date_wrong": 0,
+      "digit_count": 0,
+      "digit_substitution": 10,
+      "digit_transposition": 0,
+      "dropped_row": 0,
+      "invented_row": 0,
+      "merged_rows": 0,
+      "party_swap": 0,
+      "schema_invalid": 0,
+      "split_rows": 0,
+      "tax_code_wrong": 2,
+      "text_near_miss": 2,
+      "text_wrong": 2,
+      "thousands_misparse": 0,
+      "trailing_rows_lost": 0,
+      "untagged": 1,
+      "value_from_other_box": 0,
+      "value_from_other_row": 2,
+      "zero_for_blank": 0
+    },
+    "field_accuracy": {
+      "access_key": {
+        "correct": 20,
+        "n": 20
+      },
+      "installment_count": {
+        "correct": 20,
+        "n": 20
+      },
+      "issue_date": {
+        "correct": 20,
+        "n": 20
+      },
+      "issuer.cnpj": {
+        "correct": 20,
+        "n": 20
+      },
+      "issuer.ie": {
+        "correct": 20,
+        "n": 20
+      },
+      "issuer.name": {
+        "correct": 20,
+        "n": 20
+      },
+      "issuer.uf": {
+        "correct": 20,
+        "n": 20
+      },
+      "item_count": {
+        "correct": 20,
+        "n": 20
+      },
+      "number": {
+        "correct": 20,
+        "n": 20
+      },
+      "operation_nature": {
+        "correct": 20,
+        "n": 20
+      },
+      "recipient.ie": {
+        "correct": 19,
+        "n": 20
+      },
+      "recipient.name": {
+        "correct": 16,
+        "n": 20
+      },
+      "recipient.tax_id": {
+        "correct": 20,
+        "n": 20
+      },
+      "recipient.tax_id_kind": {
+        "correct": 20,
+        "n": 20
+      },
+      "recipient.uf": {
+        "correct": 20,
+        "n": 20
+      },
+      "series": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.discount": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.freight": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.icms_amount": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.icms_base": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.icms_st_amount": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.icms_st_base": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.insurance": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.invoice_total": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.ipi_amount": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.other_expenses": {
+        "correct": 20,
+        "n": 20
+      },
+      "totals.products_total": {
+        "correct": 20,
+        "n": 20
+      }
+    },
+    "headline": {
+      "dev": {
+        "image": {
+          "cases": 8,
+          "correct": 2,
+          "excluded": 0,
+          "invoices": 3
+        },
+        "pooled": {
+          "cases": 20,
+          "correct": 13,
+          "excluded": 0,
+          "invoices": 14
+        },
+        "text": {
+          "cases": 12,
+          "correct": 11,
+          "excluded": 0,
+          "invoices": 12
+        }
+      }
+    },
+    "items": {
+      "dev": {
+        "matched": 381,
+        "predicted_rows": 381,
+        "true_rows": 381
+      },
+      "overall": {
+        "matched": 381,
+        "predicted_rows": 381,
+        "true_rows": 381
+      }
+    },
+    "silent_errors": {
+      "dev": {
+        "other": 3,
+        "payment": 0,
+        "silent": 3
+      },
+      "overall": {
+        "other": 3,
+        "payment": 0,
+        "silent": 3
+      }
+    },
+    "supplementary": {
+      "dev": {
+        "image_without_recipient_name": {
+          "cases": 8,
+          "correct": 3,
+          "excluded": 0,
+          "invoices": 3
+        }
+      }
+    }
+  },
+  "source": "evals/reports/claude-haiku-5-5-dev-20261129t032614z"
+}

@@ -23,10 +23,10 @@ public class PricingTests
     public void Sonnet_prices_all_five_token_classes_together()
     {
         // 12 in, 5000 cache-write-5m, 3000 cache read, 300 out:
-        // (12*2.00 + 5000*2.50 + 3000*0.20 + 300*10.00) / 1e6 = 16124 / 1e6.
+        // (12*2.00 + 5000*2.50 + 3000*0.10 + 300*10.00) / 1e6 = 15824 / 1e6.
         var cost = Table.Price("claude-sonnet-5-5", new LlmUsage(12, 300, 3000, 5000, 0));
 
-        Assert.Equal(0.01612400m, cost.AmountUsd);
+        Assert.Equal(0.01582400m, cost.AmountUsd);
         Assert.Null(cost.Warning);
     }
 
@@ -44,6 +44,27 @@ public class PricingTests
         var cost = Table.Price("claude-haiku-4-5", new LlmUsage(0, 0, 10000, 0, 0));
 
         Assert.Equal(0.00100000m, cost.AmountUsd);
+    }
+
+    [Fact]
+    public void Sonnet_cache_reads_are_priced_at_the_confirmed_rate()
+    {
+        // The pricing page (fetched 2026-11-12) lists 0.10 per MTok for Sonnet 5.5 cache hits.
+        var cost = Table.Price("claude-sonnet-5-5", new LlmUsage(0, 0, 1_000_000, 0, 0));
+
+        Assert.Equal(0.10000000m, cost.AmountUsd);
+        Assert.Null(cost.Warning);
+    }
+
+    [Fact]
+    public void Haiku_5_5_is_priced_and_one_million_tokens_per_class_cost_the_five_listed_prices_summed()
+    {
+        // Per MTok: input 0.10, cache write 5m 0.125, cache write 1h 0.20, cache read 0.01, output 0.50 = 0.935.
+        var cost = Table.Price("claude-haiku-5-5", new LlmUsage(1_000_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000));
+
+        Assert.Equal(0.93500000m, cost.AmountUsd);
+        Assert.Null(cost.Warning);
+        Assert.Equal(Table.Version, cost.PricingVersion);
     }
 
     [Fact]
@@ -89,7 +110,7 @@ public class PricingTests
         var again = LlmPricingTable.LoadEmbedded();
 
         Assert.Equal(Table.Version, again.Version);
-        Assert.Equal("anthropic-2026-10-04", Table.Version);
+        Assert.Equal("anthropic-2026-11-12", Table.Version);
         Assert.NotNull(typeof(LlmPricingTable).Assembly.GetManifestResourceStream("Carimbo.Llm.pricing.json"));
     }
 

@@ -27,6 +27,7 @@ AttemptKind = Literal["initial", "repair"]
 Severity = Literal["error", "warning"]
 CacheMode = Literal["off", "read_write", "read_only", "refresh"]
 CacheStatus = Literal["hit", "miss", "refresh"]
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 
 class _Strict(BaseModel):
@@ -68,6 +69,8 @@ class Effective(_Strict):
     prompt_version: str
     repair_prompt_version: str
     max_repairs: int
+    effort: Effort | None
+    max_tokens: int
     schema_sha256: str
     pricing_version: str
     reference_date: str
@@ -134,6 +137,8 @@ class Overrides(_Strict):
     max_repairs: int | None = None
     cache_mode: CacheMode | None = None
     replicate_salt: str | None = None
+    effort: Effort | None = None
+    max_tokens: int | None = None
 
 
 class EvalRequest(_Strict):

@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "5c8edb3ba2d5e40a5d44db16b420e5521c66345a318410ad0c1f58efc9983ab0",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": "repair-001",
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "b209b754643742fe5fc19003fc4af450ee554e006be1f4af36ebb80edd83e1e5",
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:36.463Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002241260195460520000193550020009968961472105829\u0022,\u0022number\u0022:996896,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-01-17\u0022,\u0022operation_nature\u0022:\u0022VENDA DE PRODUCAO DO ESTABELECIMENTO COM ENTREGA FUTURA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002295460520000193\u0022,\u0022name\u0022:\u0022Garcia CONTINENTAL IND\u00DASTRIA SERVI\u00C7OS da Paz SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022050146771138\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u0022YD528655000140\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Rosa FRONTEIRA PLANALTO COM\u00C9RCIO CENTRAL SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00196\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2 ELETROMECANICO DURABILIDADE MODELO GARANTIA PARA LOTE QUALIDADE AUTOEXTINGUIVEL\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002210.1049\u0022,\u0022unit_price\u0022:\u002249.1843\u0022,\u0022total\u0022:\u0022497.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022497.00\u0022,\u0022freight\u0022:\u0022122.71\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00229.13\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022610.58\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSuw8KEAgUGAI4AUIIdGhpbmtpbmcSDJm2TeVyarjrP7\u002BJAhoMnNSGSYMJEbX91f8tIjDWao60KGesxqGTIsoxVghEaDgn7k\u002B391s1vrh/b0o\u002BXkwYmFNL20TmX81pzewOt6Aq2A6zZPsTEBQFuNKTCjkMe2YkScNr4HIRfJiMxZnK2qzkchexl922neaBmLWGqcThYdRCK9KPKHxMHI2vY6l0m5QY75G/eVunXIFAs6R42GqPHwFE4nDzKU2UrxdyYFxwhk3A8eFuEk3U3fWbJJZ0uppnj9jzhaj1DfLEpAnT4BnuBuXqCc0JQVi1FYYu3paIO4bJW6DeYCl76ViP\u002BCsvk7CV0UCgqEZ\u002BwL7NOBjqXLZSaHJdGTRe4vNX0CpJ1NSAYUssymnqdsxkaCIzrGNE3cGjSAcUEsq7YYv6Hkd\u002B/RW5nW6h77ETKo9XF7bwU\u002BseLNIyOUmoXTe6P8clcjSlgSNBZqK7j2CnZfCGNHXdP9\u002BQVz4isoC4t/nZUBe2tmcyYnxRF6iGQ9RrUpfDHPIVA80YReais2hBPA/tmnXKLI89zI9FNzGxfG2xPRj6tuytzgIfjwZVW\u002BjcxL6iFgVWSl8xYK8NeoNggNHuvMZi0n8/fAT/ECv2wwYyAytebf84NaSEiV9Lw/Hfsik3GzC0DOMEdOhgfMzO1O3nPruepyejFJVAr7CO\u002BU\u002BI4J5zedRHem5\u002BsOfSjYV2dDvm6RzWofI\u002Bq8Webml/izpnjko03vZchGr1r2nk8Oijc9uqOYgXnIRS5Oq/YH7A007K\u002Bqik8WhURhuhmbst2df4kpXfKcZOFPtF6CSb20xQKaIfY/ekphP/Z6ofdufWGz3Vl7nicSjo\u002BZ4j32xO33kTwpVii2Md\u002BQVP39K1sOGapLjCbUoLp4UJvZI28LsgX1NobQhKQrTNdA4MN1FXGZAN14Xv6BSGyAYgJXNLFS24oyRbojjw9o0/GkD6mGxNNLJ2YSfjM07TijTadfh7H7OKpbe7PB\u002BRl/LJZjKNwc/0KpcARz11mwvm9qUnr903jTeR7DWGifL3Qh8riZxgVzuGNyCk\u002BRJzNhXqX1ae8j7LkuBzReLw4BOVNsksAgkUtedKo2UKuXTdeHi\u002BHIIRahobTfdkkGmXzAl7e\u002B30SERKUfWhBfzp7x7OvoJu9USZcpUgVe/cRD9jFdBHfym1yAhRQKKGfACMbi/8E5MXA6QDc8I4bkk2xYEX2uJmAMUjZFysW5/e9EJbOxWhyILsD6cciP3LpVnkDp5oIqBE3XoF\u002BzBHjnIj/LMdu1/UtROgS\u002Bl5E5QmvKZANoylQ/pDuTVB7QAmbK7qWUhyOqxS/HVLE8tdCmhpEVIOC9/5k6O11iFHCtJfxbLyLm8tQvpmaR4reWWedN43U6zrE\u002BwqkYtuAhHsHGZZizNtcc9Fdj79lR/SaPnudhC8CcOWWjXTfZhjJWu5fjHhJ1XfMVltrJnVDNepPPm/EZp/LeN1isbzeoIP2K2hYJSeTVTt3sKaPVcQFekKR2RGucou3RvED\u002BbhCCkXDYx1OJ6GCLJdOau\u002BtTDE3MY9AsXJwxfQyOB5IBCepX0RoCLmYZrBb5jqhxmSj2MDriIo/zPRoYBmKYxkSQxRbmoe4vp4QuXAzo3yL\u002BWR1S8L6or6wDK4x5\u002BT8lj4YSBWGpRE/n58a0csovu21hlEMcQvpBnpeamoB0QSrChpk7jiZqevkBwJUcQInwELoHvcoXnXV7hVFBV3afww\u002B8FpC2z9bLTNHv8ptGBxbnVcHUwheEXbXBtJFQgTUbOvqzL4tBMLZ8eu3Y7vOxXJ81GwA25cg5pGNRzZSpV37XsfC49Z8BN6JNqm/H6aivu4e0iVEkCSQHpxra7fwfIR1aElrruUghvj1XycELo7Y/IXd\u002BSSwh3ouKna1PqgGQO9HgIlU9DxVGJMxrimCw\u002BO9zIJBLuIqxWduksdbDy0u0TgkZ7fvurbKD7XlI6JWSza0vXjzMYbLG6w7ESL3190XqHp14drM/WIlaHa/blsluH92SyEiu8aMpC2NZWcvvlZhg9tMXjF/HCMTpaw94w0dp1nyFJX8IuFL8s7JV3dIszYUV/tkwn/DxE8mEOHEqMPluWu2jEVdi4IrumMOze6VMP5MYTB9clCriLynE2tk64qsAhYJvfxsRU/ErgsDQRWCh2339bW0Z2EMoGt9rl\u002BnbLvCCQ/Ubi5ZOe7QlsXFuhuf\u002BDVCBtwNx3lHtRlfOdbksAcKhoZ2AYWRPylPEM0Lf4gE5e4W5RHRirq3HvdiUM\u002BTAX5K8f0FhK6uFYZzWvrSr26qBaKFlGCGKdEkrqClka8u1z2HhIykc2aqRoAtw\u002B0DSU5uv9YJXMnAAehC5A\u002BnIjtFV6fjCXfnZ5VWEdLbh3xzI4QM1O\u002BcMS4whjb7IBMr14rLuWlf5BX0Cneqv83ONatPEkCSmEEEueAjk8PRXjs1VPujRY/Ao8B7a9r\u002BvpryxnmXwxpQyrjV8v6POS6MPl65DGV4Eg1kbXA2MG77bQCPRwPCQtUYFYNW9BTBlPN4oX2Foczkn5otSHUAa08vWQQgsyalS8hEx817KCyHWu\u002BK7/Dp4VaISqaul5\u002BrvAaXsf3tW9xua17hI5zfVBTZ\u002Bl\u002Bo\u002BG7qBjzrkeDF5ZsvBgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002241260195460520000193550020009968961472105829\u0022,\u0022number\u0022:996896,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-01-17\u0022,\u0022operation_nature\u0022:\u0022VENDA DE PRODUCAO DO ESTABELECIMENTO COM ENTREGA FUTURA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002295460520000193\u0022,\u0022name\u0022:\u0022Garcia CONTINENTAL IND\u00DASTRIA SERVI\u00C7OS da Paz SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022050146771138\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u0022YD528655000140\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Rosa FRONTEIRA PLANALTO COM\u00C9RCIO CENTRAL SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00196\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2 ELETROMECANICO DURABILIDADE MODELO GARANTIA PARA LOTE QUALIDADE AUTOEXTINGUIVEL\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002210.1049\u0022,\u0022unit_price\u0022:\u002249.1843\u0022,\u0022total\u0022:\u0022497.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022497.00\u0022,\u0022freight\u0022:\u0022122.71\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00229.13\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022610.58\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 2534,
+      "output_tokens": 1304,
+      "cache_read_tokens": 7674,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg8uDw36SVd55bij269",
+    "latency_ms": 9502.459,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.01887540",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

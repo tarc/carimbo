@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "286d2a236a4d35290c319e54c9222623d849c0d7ee9ee6c083f50e6faab8c51a",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "e923dfb0e361001ed923b54a09e2caedece926c0a3ff397fa858f92397149b49",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T16:42:57.278Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002231260794945895000180550020003578061059260251\u0022,\u0022number\u0022:357806,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002294945895000180\u0022,\u0022name\u0022:\u0022Guerra SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022416004433882\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250242842000128\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Pinto IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022518698588459\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00162\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002237.8090\u0022,\u0022unit_price\u0022:\u002238.9700\u0022,\u0022total\u0022:\u00221473.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00285\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002222.1200\u0022,\u0022unit_price\u0022:\u002259.3200\u0022,\u0022total\u0022:\u00221312.16\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222785.58\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222785.58\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS2RUKEAgUGAI4AUIIdGhpbmtpbmcSDAkTbABSOgNEXXWzWRoM7uPaB7NlhiJncrJkIjCNNIGK\u002BxK1xSHa0l28p6Egz/E5CJ0sx768TErYjH9VaI9Eqqc7txuHfwpsDGkXQMYq9hQ\u002B\u002BXPWf9FnckxPtv/mx\u002BQDu4kIBZPJ7Up9ghRQ7zmZz5p\u002BOhqK\u002BP13w8A\u002BQEnFeWgqjsXm349KxATsTGsSTfY34VPbLpCz3B542eb5G/I6vTYVZbjqBR3B7AlkefBLMB43HIRE38ZMAWVZuswvZF8rnbxZbw6PjnQ/J847QtuTKG\u002B5/M7z3Mwo2rUh2QTGUYGP/sjsgC11Y5X9mbo8YP5ko/D9Lil6KNLY1c8goJdOo7TPAH2/A4CJKMk7K/EEtxV/FSntIHcBnMZ3NzK83hQR5sgAw8a89CJYkM\u002BV2CltsE6D0rVJz4xTh5aqL1crzf0TctY1FAM2Xd6M6c2u9h/V4mlFNECL1GAJduoUwWkZufkdAvcAxf3wZmwbYsgT960MSW6p9Ju602BUaLEz3v1WnJmCT8LEcbKlAnekP8BcAIcZEIA5wasWJzzWQr9AsEmWWDF9Vpg6HMZ87SMIBvM6mnv56\u002BVAAOprpAL0cVeVIwwg10F6Dq/k\u002B1ZdQTsurpxyx04KIiD94n6RxIlpMYcC9u5vULvhYZzscU9B\u002B4VsL7Chx74M8oLCDUoJjQ9AFFemU4L9xebdbFortKh\u002BEZqKRPfVvkEQZHBbPwknfueEvAksanBTB2yTiABy439KUadjz\u002BI6oVIds6f/ICXMgX1L7UkCPuzQ0efThyDC5viVnV/pHPfACIfYyh4IhXugqGLul277ZckKfWWuGxznH0WfUJ\u002BDOGGIgRjbhi8KcZb5qALTv8MtAMAmUMLJBa/wrzFVMLP7ph\u002B4ZcFtrX77iPejL\u002BhfC1Jj2tJUIfbgYa2NdHcVAyh4IPxVhO/AVc8pHu3Hf9wOtsK8WczHn1ghXZQT3ke7FHOPytoA2Ay4144PmvL\u002B21B7HWUvyL40LSghocw13plv9oGWU/XUMtXb6AFAcawJ4gVgzxabuSJdFQclXPHpgf7gPegBbCh58jby1GjUsSCkvfTwNFtiVjjZGowUcarkaJ9rdZhzv6Vo3gU/Ddr/AWUNIJ868CCsElCHhUnrRvVwoltkruLOxj\u002B61YJ7AQoBojOhhVK7VQ94Pe4A6uFz5O3qxLWXhFNBNwHVLVMmcRw\u002B/oGJ10t4XPYBb1ZsMctUrP5BZxRDW9pgRBS3HaiWYBPEW56kEIwm83TnvR6UGkk/tCWMjfQEG70P0qx3G4gGq7kW5AS2b/SVAPETsBS7VCs2WnolyJZPviYAbD9Dq8pW0Q4QVmIWaQ9KvlSNMsCe3t4EKxL110ahJDas4Axacuo0UJeiZauVTXKD\u002BZkk2fI0CqGzIxvY6uZMyE\u002BUVHjj0Z9LuSbNK1BxvBE7mydnPHchbTGVlu1J7gTLPS2LQqfiEk3PiPuQMSuihWt/a1Z1a6ey0kr2wsTwx7VKdxTogd9S/X\u002B0cSjE/8/6nGnk40XRUdwHZGBRIncfn/iphWLbsUO1XQ7e9m\u002BpnDEZbkuh/ixTD44qkWvBlimQr4\u002BwxeWuLSrN\u002BOGBzUAuUpNpY5cmtYZ4DMvM3Im2rzCRJ5DywQyyiHSrK0XDa7U5MosTQlfOjAuRJtjcqHuuOBCJNHfSicnZdVuN/XzXpIaHp1kpmjTvc9SXeveB5M6104bodH3ghYxOAY1\u002BYhiThxKuF7snKn3zrS8OlaY2CR7Cz0lmui3exlv43EIzUvvCYKzsoVTWobHlep6Z2rzLaXBe7u6vRPUVfDqm0F0SGef72ptJ7F\u002BxNhQ8sXp7M5aQdJ3aE7GdxrXpyqL4UwztkvPr2shs9J/qAZMqbZA9XMqmRqF6jjmcYSf2nIFEtEXFlLLC\u002BLz1ZTT9Sb89AqWuCCj183pTxwLh6n1BSFAQlHcxnfI3JDar8f2uBskBa0KncnF0b7tSBUjUdzSgH8f743Gcs/rwR5535AXCm2s2bgoAWdLYVmrK6tg\u002BhCwQMuTaIwqwz6YyGTkHrgj3Lh\u002B/rMPLlAsPzTknjIwFFzXjeyHQTmJo3pfmbBQmeGmkf1ffTduIoVBk\u002BjWhoBPDMck5YZ/O7lSpA5320v9HAfzF4L4UovGZeTqQlMpYxY4LxI4IMQcQllQTmgR/ZuZ\u002BY\u002BSiQNLoLtVJzoE1D\u002Bu7FaeKM/mdlMp3JX2GhAMnxewlPnZwC2Sw4B3NkFJrK/XcamWM1E\u002B9M/2QFRVGmuoy0qb6iBZ1cx4jGE62wNKfkrtg4Uk18kLsX\u002BNrEnj\u002BY/JDosfRs40uoL7ih84kcWO\u002BKvDp/gA\u002BAuUdGWNAlHBarrKCTqAI1mj2AiwZkYVzwo/J\u002BAnmPqmophctac21bZk2bIx1j2p9HO7fqor57MpAPP9h4VOcxgNbeSpBhKGgVtrp3Y/Gln9ObdzkRuxzKvjTrluVTXCCYclIFiJ50xPsh9aEXG1UXI4OITX1MoQsOqkKpkuQTj/wSnpDz5GJNoLQGGN\u002Bt/9GUMGHO2R/ot7xM0gqQHNE30XQWpGZiAafH0nlnzjGzEXId9y/1QAzLShIUbhnqwOZa09Akf2JT2Gki7Mr3BUyKKBfn4TfjrLRZ8Iw7C1jjINowtudl6yBqq9TFxp\u002BWPNsXqXiG1VtMTKZl3jhRinmflHEtR9T8cAfEmTA4hfXpF4jLkT39VOOt/2g5lktWWABw6UmCOfKdZs5t9oUTTwgYoo\u002BvYnNZXzvhK5TzNqncP7zC6jvZKLyonD9F/fE7pukiKD4Acg4Dmti3JztxjJ9FZm7gVtawv7M0vta8nP7AgCadF828wjCC6syLHIckvGt9jfPMnNmFhkGv71tUnOaVnLdXNHbVrhKNSYcOGWZaA4t3Qk\u002BZevqb3ymxscC6ovGpjM8J5b67uRLahBQwxOsaqJtrGNcNFnunch3ORvWQn9AeqsQuYvvHmLIwZVo\u002B9U\u002BCGUpzPrP4irMMqDkWARNh6lPuNFqM0mRuijlCIx4roIlqXBFIB7M96YGnUiblybVus/d7B/Rt7gdiWLz7hZApZPRBZ8vmaJ/tVNcr3B5/hZwduwQDZp\u002BVa8aku/GLYqKLtkFVpGpNtC\u002BhpRKeXaOhl\u002B1vbcLQl21RLv30Q3LN1V2gU7Y2ig2mKXzDg9W33tCoqi0xFpF0SFGupP3lzoLoQfQALK2CNZKZJt5ftLVwDsBkVPbygsAZdpMoRjusrP\u002Blx/92\u002BJ8Fa9xeXy4c0jNFIjSG0xtTRQyWuc/QxEhmtf7RE2FGE8/wDYEvOdcD95MdG5hwdFWgDojkTFJ1tMYcUgySfxuMkJZARjdOT9BW\u002BKLZH3q4GZcjNUcT3bourU0KmGl8vM4NjdiyXhYHkdI\u002B6PU2Pmp58SR\u002B4acSUNLzY\u002BvX5yRDslpxZfKJ6lEXgFz710s15EjCmymcM0qTvLaMhRZl6xojluko3rlv4L30UNhPnc1x0BIdmaNUraP8UE8qu2kt6rH4L4kqnY3x/Gm656gnBYAjC/v4V8cDvpet9wMp6FtqZD11RmrC3PD3ixzcd0Zwe1TqqJTwhsJjJwKv0zzwaeC5z1FApOtQGcTRsfZzbSFlHv8BIe0pWhiZ/TsxZyUdS7/iRNepm\u002B62TRfUom0WgtsQPb2KALPeQupr1cq0W\u002BONn\u002BNW6Aq7oiY8e3vts0ooshndhgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002231260794945895000180550020003578061059260251\u0022,\u0022number\u0022:357806,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002294945895000180\u0022,\u0022name\u0022:\u0022Guerra SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022416004433882\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250242842000128\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Pinto IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022518698588459\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00162\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002237.8090\u0022,\u0022unit_price\u0022:\u002238.9700\u0022,\u0022total\u0022:\u00221473.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00285\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002222.1200\u0022,\u0022unit_price\u0022:\u002259.3200\u0022,\u0022total\u0022:\u00221312.16\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222785.58\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222785.58\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 1814,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7626,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChXZ5CGg4zPhHXTncRbDA",
+    "latency_ms": 8411.7867,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00199895",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

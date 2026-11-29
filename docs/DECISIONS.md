@@ -296,7 +296,7 @@ key, no original cost).
 ---
 
 ## D-20 Committed per-case scores and replay fixtures (refines DECISIONS D-15)
-**Refined by:** D-46 (2026-11-05)
+**Refined by:** D-46 (2026-11-05), D-56 (2026-11-28)
 **Phase:** 6
 
 **Decision:** Each published run commits `summary.json` plus a compact
@@ -312,7 +312,7 @@ results and replayable model outputs.
 ---
 
 ## D-21 LLM gateway shape and retry ownership (LLM-06 outcome)
-**Refined by:** D-28 (2026-10-15)
+**Refined by:** D-28 (2026-10-15), D-50 (2026-11-28)
 **Phase:** 1
 
 **Decision:**
@@ -597,6 +597,7 @@ replayed.
 ---
 
 ## D-27 Response cache: key, entry format, modes and on by default in Development and Eval (refines D-19)
+**Refined by:** D-54 (2026-11-28), D-58 (2026-11-28)
 **Phase:** 3
 
 **Decision:**
@@ -639,6 +640,7 @@ replayed.
 ---
 
 ## D-29 Eval contract 3: per-request overrides, cache block and incurred cost (refines D-24, and D-23 on the repair budget)
+**Refined by:** D-59 (2026-11-29), D-62 (2026-11-29)
 **Phase:** 3
 
 **Decision:**
@@ -826,6 +828,7 @@ replayed.
 ---
 
 ## D-37 Response cache v2 for tool-use conversations (refines D-27)
+**Refined by:** D-58 (2026-11-28)
 **Phase:** 3.1
 
 **Decision:**
@@ -1028,7 +1031,7 @@ replayed.
 ---
 
 ## D-46 D-26 review for Phase 5 and the live dev run (discharges D-26 for Phase 5 and D-40's budget question)
-**Refined by:** D-49 (2026-11-06)
+**Refined by:** D-49 (2026-11-06), D-50 (2026-11-28), D-54 (2026-11-28)
 **Phase:** 5
 
 **Decision:**
@@ -1096,6 +1099,7 @@ replayed.
 ---
 
 ## D-49 Review follow-ups of Phase 5: run state, the test-split barrier and the primary-metric pointers (refines D-42, D-44, D-46 and D-48)
+**Refined by:** D-53 (2026-11-28)
 **Phase:** 5
 
 **Decision:**
@@ -1113,6 +1117,323 @@ replayed.
 - Treating a damaged `run.json` as an error in `grade`: grading must still succeed and show the cases it has, flagged.
 - An environment variable instead of a flag for the test split: it can be inherited by a recipe or a shell without anyone typing it.
 - Refusing in `grade`: grading is offline and spends nothing, and the e2e proof grades all 154 cases.
+
+---
+
+## D-50 Phase 6 measurement plan, model pair and the one-time US$12 cap (refines D-21 and D-46)
+**Refined by:** D-59 (2026-11-29), D-60 (2026-11-29), D-61 (2026-11-29)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28, before any paid step of Phase 6 and before any `test`-split run.
+- Scope (CONTEXT D-02): Phase 6 measures the pipeline as it is. No barcode decode of the access key, no recipient check and no prompt change enter the published runs; those belong to Phase 7 (D-52).
+- Model pair (CONTEXT D-04): `claude-haiku-5-5` against `claude-sonnet-5-5`. `just model-probe` (cap US$0.25) runs first. If Haiku 5.5 fails the probe the phase stops for a human decision, because the fallback pair (`claude-haiku-4-5` against `claude-sonnet-5-5`, about US$13.60 by list-price scaling) does not fit the cap below.
+- The cap (CONTEXT D-05): a one-time cap of US$12 covers every paid step of Phase 6. The US$5 per-phase rule of D-09 and D-46 stays in force for every other phase.
+- Per-step caps: each Phase 6 paid step takes a per-step cap, set at its approval checkpoint, in place of the US$1.00 per-run default. Before each paid step, the spend so far plus that step's cap must not exceed US$12; the approval checkpoint states both numbers and the spend is read from the committed or just-written summaries, not from memory.
+- Run order (CONTEXT D-06), with no `test` run until the steps before it have passed:
+  1. `just model-probe`: the capped Haiku 5.5 probe. It confirms a PDF plus structured output and checks the thinking and effort behaviour.
+  2. The full 54-case Haiku 5.5 `dev` run (estimate about US$0.25). It measures cost per case, compares like for like with Haiku 4.5 and records the CI fixtures (D-55).
+  3. A 10-case Sonnet 5.5 `dev` check (estimate about US$0.90), before its `test` run, so its per-case cost is measured.
+  4. Each `test` cap is set from the measured costs. If the measured costs do not fit US$12, stop and ask before the `test` runs.
+  5. The two `test` runs, each with its own explicit spend approval and the typed `--allow-test-split` flag (D-49).
+- The estimates scale the dev run's US$0.051 per text case and US$0.037 per image case by list price on the same token counts, so they are rough, and the Haiku 4.5 dev run already overran its estimate (D-46).
+- One look per model, and the resume rule. User decision, 2026-11-13: a resume of the same `test`-split run (the same run directory through `EVAL_RUN_DIR` and the runner's resume flag), under its own recorded human approval, completes the one look, because a resume calls the model only for the cases that have no answer yet. A second run of a model on the `test` split, whether in a new run directory or by re-asking answered cases, is forbidden in Phase 6.
+- Test-run configuration (CONTEXT D-07): `extract-003`, repair budget 2, `max_tokens` 16000, and an explicit effort chosen at a human checkpoint after the probe, recorded and part of the cache key (D-58). Thinking is the model's adaptive default, because the gateway sends no thinking parameter. Neither model has a dated snapshot id, so the pin is the model id plus `model_returned` stored per case; this refines D-21's dated-snapshot rule, which assumed ids that carry a date.
+- Paid runs go through `just eval-run` with the model, the effort, the cap and the reserve typed, plus any flag typed by the person running it. Claude never runs a paid recipe.
+
+**Rationale:** The measured comparison table is the product, and a spend rule that every approval re-checks keeps the phase from drifting past what the user agreed to. The one-time cap exists because the two `test` runs on 100 cases of two models, with a probe and a Sonnet cost check beforehand, do not fit US$5. Stating the resume rule before the first `test` run means an interrupted run does not force a choice between an incomplete holdout number and a forbidden second look.
+
+**Rejected:**
+- Raising the US$5 rule for all later phases: the exception is for this phase's two-model holdout only.
+- Keeping the US$1.00 per-run default for the Phase 6 steps: the Sonnet `test` run alone costs more than that.
+- Running the fallback pair after a failed probe without asking: it does not fit the cap.
+- Forbidding every resume of a `test` run: a resume reads the cache for answered cases and asks only the missing ones, so it completes the single look instead of taking a second one.
+- Pinning a dated snapshot: neither model has one, so a pin that names one cannot be written.
+
+---
+
+## D-51 Supplementary image row without recipient.name, declared before the first test run
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28, before any `test`-split run.
+- `dataset-001` stays frozen. The summary gains an additive key `supplementary_rows`: `{version: "supplementary-rows-1", definition, rows: {<scope>: {image_without_recipient_name: {cases, invoices, excluded, correct, rate, ci95}}}}`, with one entry for each headline scope. The key and row names were chosen under the D-01 discretion that CONTEXT grants.
+- Definition: the image-only cases of the scope that have a verdict. A case counts as correct when its status is success and every wrong value has the path `recipient.name`; a fully correct case counts too.
+- The row is supplementary and never a primary metric. The headline rows, the grades, `grader-003`, `failure-tags-1` and summary version 4 are unchanged, and the new key is additive in the way D-49 added fields.
+- Implemented in plan 06-05, before any `test` run.
+
+**Rationale:** CONTEXT D-01. Every dev image case that got an answer (21 of 21) is wrong on `recipient.name`, because the homologation notice of the rendering replaces the name. That does not explain the 0% dev image row, since each of those cases has at least 16 wrong values, but a stronger model could otherwise be scored 0% on the image row because of one field. A row declared after `test` results exist would be fitted to the holdout, so the row, its key and its definition are written down first.
+
+**Rejected:**
+- Replacing the image row: the primary rows stay comparable with the dev run and with D-44.
+- Forgiving `recipient.name` in the grader: that is a grader change, which would move every grade (D-42 allows nothing fuzzy).
+- A `dataset-002` without the homologation notice: the dataset is frozen and a new version would restart the dev evidence.
+
+---
+
+## D-52 One more test-split run pre-declared for Phase 7
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28, before the first `test` run (CONTEXT D-03).
+- Exactly one further look at the holdout is allowed, in Phase 7 (Deterministic checks, the barcode-decoded access key and the dc-004 recipient check). It runs on the same model or models as the Phase 6 baseline, for a change designed from `dev` evidence only, and is measured against the published Phase 6 baseline with `compare` and McNemar's test on the paired cases.
+- Its spend is outside the Phase 6 cap of D-50.
+
+**Rationale:** A holdout look cannot be un-taken, and a change designed from `test` failures would leak the holdout. Declaring the second look before the first one makes the count of looks, and the rule that the change comes from `dev` evidence, part of the record the results are read against.
+
+**Rejected:**
+- Leaving the Phase 7 look undeclared until Phase 7: the first look would then have no stated count to be held to.
+- Designing the Phase 7 change after reading the Phase 6 `test` failures: it leaks the holdout.
+- Counting the Phase 7 spend against the Phase 6 cap: that phase has its own US$5 rule (D-50).
+
+---
+
+## D-53 Keyless replay mode and the replay refinement of the test-split barrier (refines D-49)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-11 and D-12).
+- Api setting `Llm:Replay`: the host registers a replay-only gateway that cannot call a provider and reads no provider key. `Llm:Cache:Directory` is required and must exist, the cache is forced to `read_only`, any other `overrides.cache_mode` is a 400, and a host-registered gateway together with replay is a startup failure. `GET /eval/mode` answers `{"mode":"replay"}`.
+- `carimbo-evals replay` selects the cases that the published summary graded (`summary.cases`, because `run.json` also lists the cases a cost cap never reached, which have no answer to replay) or the cases of the gate baseline minus its declared exclusions (D-55). It never selects by `--split`. It refuses unless the host answers replay, it always sends `read_only`, and it may therefore include `test` cases without `--allow-test-split`. `carimbo-evals run` keeps D-49 unchanged: a paid `test` run still needs the typed flag.
+- The replay recipes (`just replay <report>`, `just replay-all`, `just replay-gate`) never use `_with-provider-key` or secretspec, and they unset both key variables. The layout test enforces this: the update that CONTEXT D-11 asks for is the new replay-recipe assertions. `_test_split_leaks` and its test stay unchanged, because the justfile still never names the `test` split, so the existing scan needs no change.
+- Keyless `read_only` of the existing recipes. User decision, 2026-11-13 (CONTEXT D-12 as written): in `read_only` mode, `just skeleton`, `just dev-split` and `just decisions` skip the provider-key check and `_with-provider-key`, and start the Api in replay-only mode over `.cache/llm` (or `CARIMBO_REPLAY_CACHE_DIR`, `read_only` only) with both key variables unset. They refuse unless the Api logs `model gateway: replay-only`. Their other cache modes keep the key check and their caps. A recipe-level test with a key present proves zero provider connections (plan 06-19).
+
+**Rationale:** A reviewer with no API key must get the published scores (success criterion 3), and a key in the environment must never be able to turn a replay into a paid call. Putting the guarantee in the Api, in the recipe and in a test with a key present gives three independent barriers, while the CLI refusal keeps a paid `test` run a typed human decision.
+
+**Rejected:**
+- Letting `carimbo-evals run` accept `test` cases in `read_only` mode: the CLI cannot know that the host is unable to call the provider, so the barrier stays on the paid path.
+- Selecting replay cases by `--split`: it would include cases with no stored answer and name the `test` split in the justfile.
+- Keeping the key check in `read_only` for the existing recipes: it contradicts keyless reproduction, and the earlier key-gated wording is withdrawn.
+- Selecting from `run.json`: it lists cases a cost cap never reached.
+
+---
+
+## D-54 Refused and truncated answers are stored for replay (supersedes the "Limit of the free replay" bullet of D-46; refines D-27 and LLM-05)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-13).
+- Cache entries are written as `llm-cache-entry-3`. Refusal and `max_tokens` answers are stored; `stop_sequence` and other stop reasons stay unstored.
+- `read_only` serves any entry. `read_write` treats a stored refusal or truncation as a miss, calls the provider and overwrites it. `refresh` never overwrites an `end_turn` or `tool_use` entry with a refusal or a truncation.
+- A replay therefore reproduces refused and truncated outcomes and the live rate exactly. Recording runs come after this ships.
+- The "Limit of the free replay" bullet of D-46 no longer holds: a refused or truncated case no longer replays as `infrastructure_failure` with kind `cache_miss`.
+
+**Rationale:** Success criterion 3 asks for the same scores from a replay as from the live run, and a refused or truncated case is part of the live rate. Serving a stored refusal only in `read_only` keeps a new `read_write` run asking the model, so the cache never freezes a bad answer into a future run.
+
+**Rejected:**
+- Storing refused and truncated answers and serving them to every mode: a new run would never ask the model again.
+- Leaving them unstored: the replay's denominator would differ from the live run's, and the published rate could not be reproduced.
+- A separate fixture format for those outcomes: one entry version with one write rule is simpler to verify.
+
+---
+
+## D-55 The PR gate: an exact baseline over the CI subset (CI-02, CI-03)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-08 to D-10).
+- The baseline is `evals/gate/ci-subset.json` (`gate-baseline-1`), written only by `carimbo-evals gate init` and `carimbo-evals gate update`. It holds the source report, the fixtures directory, an identity (manifest sha256, dataset version, grader version, tags version, tolerance, `config.models_requested`, `prompt_versions`, `max_repairs`, `efforts`, `schema_sha256s`, `replicate_salts`), the 20 CI-subset ids, declared exclusions with reasons, and integer metrics only: status counts; headline cases, invoices, excluded and correct; `field_accuracy` correct and n; items matched, predicted rows and true rows; silent errors (silent, payment, other); failure-tag counts; plus each case's status and correct flag. No float, rate, interval, cost or latency is gated.
+- `just replay-gate` (with `check` and `update` modes, `carimbo-evals gate check` underneath) is one more step of the existing `contract` job, so the required checks are unchanged. Any cache miss, incomplete replay, identity mismatch, metric difference or flipped case fails it, an improvement too, until `just replay-gate update` is committed in the same PR. There is no waiver, label or skip, and the failure message names the re-record path.
+- The fixtures come from the Haiku 5.5 `dev` run (D-50 step 2). A subset case with no cached answer is a declared exclusion in the baseline, never a manifest edit, and exclusions are counted and shown on every run.
+- Published-run replays are not a PR gate, because a deliberate request change would force re-recording the `test` runs, which is a paid new holdout look.
+
+**Rationale:** Replay is deterministic, so any difference from the committed baseline is a real code effect, and an exact baseline needs no per-grader threshold to tune or to argue over. Each case's correct flag keeps offsetting flips from hiding behind an equal total. A fork PR needs no secret, and the cost of a prompt or schema change is stated up front: a maintainer re-records the fixtures.
+
+**Rejected:**
+- Per-grader thresholds: the CI-02 wording "below configured per-grader thresholds" is met by an exact baseline, with no threshold configured.
+- A waiver label or a skip for cache misses: either would let the gate pass without evidence.
+- Gating the published `test` runs on every PR: a deliberate request change would force a new holdout look.
+- Gating cost, latency or rates: they move without a code effect or are derived from the integer counts.
+
+---
+
+## D-56 Published artifacts and the results document (refines D-20)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-18 to D-22).
+- `evals/reports/<run>/` holds exactly `summary.json`, `summary.md`, `run.json` and `scores.csv`, never raw JSONL. `carimbo-evals publish` writes it and it is never rewritten (`grade --out` refuses it). `evals/fixtures/<run>/` holds the referenced cache entries verbatim plus `MANIFEST.json` (`fixtures-manifest-1`: key to sha256 and case ids, entry versions, cases without an answer, recording commit). Replay verifies the manifest first. `.cache/llm` stays git-ignored. Published with fixtures: both `test` runs and the Haiku 5.5 `dev` run. Run names are `<model>-<split>-<UTC stamp>`.
+- `docs/RESULTS.md` tables come from `carimbo-evals results` between `<!--results:begin KIND key=value ...-->` and `<!--results:end-->` markers that name their source summaries. The README shows the headline block and links to RESULTS.md.
+- Headline content (CONTEXT D-21): n as cases and invoices, the Wilson 95% interval, cost per correct invoice (the recorded notional cost of every case of the row divided by its correct count), nearest-rank p95 latency, silent errors split into payment and other, and each model's effort in the table (from `config.efforts`). Its thinking setting goes in a hand-written caption right after the table, sourced to D-50 (no thinking parameter is sent, so thinking is the model's adaptive default) and to the probe document, because no committed field records thinking. Notes name the image-row confound (D-51) and the wrap hazard (D-47).
+- Prose figures (CONTEXT D-22): a figure is followed by `<!--fig SOURCE KEY FORMAT-->`, where SOURCE is a committed `summary.json` or `run.json`, KEY is a JSON pointer or a named derived metric, and FORMAT is a named formatter. A pytest check recomputes every anchor and re-renders every block.
+- Every-number rule. User decision, 2026-11-13, with the anchor scheme confirmed: inside `docs/RESULTS.md` and the README region between `<!--figures:begin-->` and `<!--figures:end-->`, every run of digits must be the value just before a verified anchor, or carry the not-measured mark (`<!--unmeasured-->` right after the token, or a `<!--unmeasured:begin-->` ... `<!--unmeasured:end-->` span), or fall in one of the excluded classes named in `results.DIGIT_EXCLUSIONS`: generated results blocks, HTML comments, inline code, link targets, ISO dates and UTC stamps, decision, threat and requirement ids, plan numbers and Phase references, model display names (Haiku 5.5 and the like), percentile labels such as p95, lowercase hyphenated identifiers that carry a letter segment (model ids, prompt, grader, tag and dataset versions, case ids, key versions) and ordered-list markers. Any other digit fails `just check`, and each class is tested in both directions.
+- Known limit, recorded as such: the older README results sections (Phases 1 to 5) are not linted for figures, because the user scoped the rule to `docs/RESULTS.md` and the Phase 6 region, and those sections predate the anchor scheme. Their links to `evals/results` stay covered by `results_drift` in `python/tests/test_readme_drift.py`, and every anchor anywhere in README.md is still verified.
+
+**Rationale:** The results are the product, so every figure a reader sees must trace to a committed summary, and a drifting number must fail the check instead of a review. Keeping raw JSONL out of `evals/reports/` keeps the directory small and reviewable, while the fixtures carry what a replay needs.
+
+**Rejected:**
+- Committing raw JSONL under `evals/reports/`: it is large and the per-case score table carries what the statistics need.
+- Hand-typed table numbers: they drift without anyone noticing.
+- Linting only tables: the prose carries claims too (CONTEXT D-22).
+- Linting the Phase 1 to 5 README sections: they predate the anchor scheme and the user scoped the rule out.
+
+---
+
+## D-57 Live eval tier (supersedes "CI uses no provider key" for one GitHub environment)
+**Refined by:** D-63 (2026-11-29)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-14 to D-17).
+- `.github/workflows/live-eval.yml` runs on `workflow_dispatch` only. Its inputs are `model` (a choice of `claude-haiku-5-5` or `claude-sonnet-5-5`) and `max_cost_usd` (default 0.25, which may be lowered and never raised). There is no split input. The permissions are `contents: read`. The job runs in the GitHub environment `live-eval`, with the maintainer as required reviewer and deployment branches limited to `main`.
+- The key is a dedicated carimbo-workspace key with a Console spend limit. It is exposed only to the step that runs `just live-ci`, and the inputs reach that step through `env`.
+- `just live-ci` runs the 20 CI-subset `dev` cases with the cache off, a cap of at most US$0.25 with an explicit reserve, and the effort taken from the gate baseline. It is report only: the summary and a `compare` against the published Haiku 5.5 `dev` run go to the job summary and an artifact. It fails on a cost-cap stop, harness errors, infrastructure failures or a host that does not start, never on scores, and it is never a required check.
+- The maintainer creates the key, the Console spend limit and the environment by hand, and the value is never printed or logged. PR jobs stay secret-free.
+
+**Rationale:** A live tier shows that the pipeline still works against the real provider, which a replay cannot. A manual trigger, a required reviewer, a spend-limited dedicated key and a cap in the recipe keep the exposure to one reviewed environment, and a report-only job cannot block a merge on model noise (no noise floor exists yet, MEAS-02).
+
+**Rejected:**
+- Running the live tier on same-repo PRs or on a nightly schedule: a secret on PR paths and spend without a person present.
+- A floor on live scores: it needs a noise floor, which is MEAS-02 in v2.
+- A workflow input that reaches the `test` split: it would make a holdout look a dropdown choice.
+- A repository-level secret: it would be visible to every workflow.
+
+---
+
+## D-58 Effort in the request and the cache key; Haiku 5.5 pricing (refines D-27, D-29 and D-37)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-28 (CONTEXT D-07).
+- `LlmRequest.Effort` (`low`, `medium`, `high`, `xhigh`, `max`) is sent as `output_config.effort` only when set. Eval contract 3 gains `overrides.effort` and `effective.effort` additively, and `contract_version` stays "3". The effort is recorded per case and summarised as `config.efforts`.
+- Cache key: a request with no effort keeps `llm-cache-key-1` and `llm-cache-key-2` byte for byte. A request with an effort gets `llm-cache-key-3` (the document-only shape) or `llm-cache-key-4` (the tool-conversation shape) with an effort member. Entries are `llm-cache-entry-3` and carry `key_fields.effort`; entries 1 and 2 still read, with the effort null.
+- Pricing version `anthropic-2026-11-12`: `claude-haiku-5-5` input 0.10, cache write (5m) 0.125, cache write (1h) 0.20, cache read 0.01 and output 0.50 per MTok, for prompts up to 100,000 tokens (longer prompts bill at a rate card the table does not model; DANFE prompts are far below it). `claude-sonnet-5-5` cache read is 0.10 (it was 0.20).
+- Extractor and agent defaults stay `claude-haiku-4-5`. Every Phase 6 recipe passes the model and the effort explicitly.
+
+**Rationale:** The effort changes the model's output, so a cached answer for one effort must never be served for another, and the published table states each model's effort (D-56). Making the effort a version switch, as D-37 did for tool conversations, leaves every recorded key and entry valid. Moving the default model is a separate change from measuring the new one.
+
+**Rejected:**
+- An always-present effort member in the key: it would move every recorded key and strand the Phase 3 to 5 fixtures.
+- Changing the default model together with the pricing table: the published pair is passed explicitly, so the defaults need not move.
+- Bumping `contract_version`: the new members are additive and older clients keep working.
+
+---
+
+## D-59 Extraction max_tokens 32000 for the Phase 6 runs, set per request and recorded (refines D-29 and D-50)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29 (CONTEXT D-07: the configuration of a published run is explicit and recorded).
+- Evidence: the probe (`docs/spikes/04-haiku-55-probe.md`, plan 06-12) hit `max_tokens` 16000 on nfe-0038 (80 items, 2 pages) at low, medium and high, each response one thinking block and none schema-valid, and Haiku 5.5 thinks by default. The committed Haiku 4.5 dev run (`evals/results/dev-split-20261106T001800Z`, no thinking) answered nfe-0038 with 14119 output tokens, 34637 characters and 119 item rows for 80 items, which at Haiku 5.5's tokenizer (about 30% more tokens) is about 18400 tokens before any thinking. A correct 80-row answer is about 9600 Haiku 4.5 tokens (about 283 characters per row), about 12500 at the new tokenizer. Thinking at medium on the probe's small cases was roughly 800 (nfe-0002) and 2000 (nfe-0094) tokens, inferred as total output minus the answer because the probe does not split tokens per block. The manifest tags 34 cases many_items (10 dev, 24 test, all text-layer), the largest two with 80 items (nfe-0038 dev, nfe-0083 test).
+- Mechanism: eval contract 3 gains `overrides.max_tokens` (a JSON integer from 1 to 128000, JSON null counts as absent, anything else is a 400 keyed `overrides.max_tokens` that does not echo the value) and an always-present `effective.max_tokens` (the override, else `Extraction:MaxTokens`), with `contract_version` staying "3" (additive, as D-58). The value is recorded in run.json `overrides`, per graded case as `max_tokens` and in summary.json `config.max_tokens`; `compare` lists it under what changed and the gate baseline identity (D-55) includes it. `max_tokens` has been in every cache key since `llm-cache-key-1` (D-27), so no key version changes, every recorded key stays valid, and a replay at another value misses instead of serving an answer recorded under another cap. `carimbo-evals replay` re-sends the recorded overrides, so a keyless replay uses the recorded value.
+- Value: `just eval-run` pins `--max-tokens 32000` beside `extract-003` and repair budget 2, so the Haiku 5.5 dev run, the Sonnet 5.5 check and both test runs share it, and the live tier of plan 06-11 passes the same value. `Extraction:MaxTokens` stays 16000 for every other caller. The `max_tokens` 16000 of D-50's test-run configuration becomes 32000.
+- Why 32000: the largest estimated answer (about 18400 tokens, if rows are over-generated as Haiku 4.5 did) plus a few thousand thinking tokens fits with room, and an answer that still reaches 32000 is more than 2.5 times a correct answer for the largest invoice, a model failure rather than the cap.
+- Limits: Claude Haiku 5.5 and Claude Sonnet 5.5 accept up to 128K output tokens on the synchronous Messages API (models overview fetched 2026-11-29; the claude-api reference cached 2026-11-03 agrees), hence the override's upper bound 128000. The gateway sends non-streaming requests with an explicit per-attempt timeout (`Llm:Anthropic:TimeoutSeconds`, default 300 s), so the SDK derives no timeout from `max_tokens` and refuses nothing, and an adapter test proves a 32000 request is sent unchanged against the pinned SDK 12.53.0.
+- Time: Haiku 5.5 wrote 16000 tokens in 45.6 to 47.2 s on nfe-0038, so a full 32000-token attempt takes about 95 s, inside 300 s. Sonnet 5.5's long-output speed is not measured in this project, and a full 32000-token attempt fits 300 s only above about 107 tokens per second, so plan 06-15 records the Sonnet check's largest output and latency per attempt and any timeout before the cost checkpoint (known risk).
+- Cost (pricing `anthropic-2026-11-12`: Haiku 5.5 output 0.50 and input 0.10, Sonnet 5.5 output 10.00 and input 2.00 per MTok): the worst case is three full-cap attempts per case, the two repairs carrying the earlier answers as input, so the raise adds at most 48000 output and 48000 input tokens per case, US$0.0288 on Haiku (US$0.29 over the 10 dev many_items cases, US$0.69 over the 24 test ones) and US$0.576 on Sonnet (US$1.73 over the three many_items cases of the Sonnet check, US$13.82 over the 24 test ones). The per-case ceiling at 32000 is about US$0.06 on Haiku and US$1.20 on Sonnet (about US$0.03 and US$0.62 at 16000). Expected cost moves far less, because only answers longer than 16000 tokens change, on the Haiku 4.5 evidence the 80-item invoices.
+- Caps (none is changed here): plan 06-13 (Haiku dev, US$1.00): the D-06 estimate of about US$0.25 plus the US$0.29 worst case stays under the cap. Plan 06-15 (Sonnet check, US$1.50): its three many_items cases (34, 38 and 50 items) have answers of about 5500 to 7900 tokens at the new tokenizer, so the old cap bound them only if Sonnet thought for more than about 8000 tokens; the estimate holds, the worst case exceeds the cap as the 16000 worst case already did, and a cap stop is kept, not rerun. Plans 06-16 and 06-17: the test caps are set from costs measured at 32000, and plan 06-15 records the per-case ceilings and the in-flight overshoot bound (two cases in flight) for the cost checkpoint. The US$12 Phase 6 cap and its per-step check (D-50) are unchanged.
+
+**Rationale:** The human decided after plan 06-12 to raise the cap so the scores measure the model and not the output cap (06-12-SUMMARY.md, open issues). A request override echoed in `effective` is recorded per case and in every summary and replays from run.json without any host setting, which an Api setting cannot do.
+
+**Rejected:**
+- An `Extraction__MaxTokens` setting passed by `just eval-run`: it is host-level, never echoed or recorded per case, and a replay host started without it misses every entry with no recorded reason.
+- A typed `max_tokens` positional on `just eval-run`: the published runs could differ.
+- Raising the default `Extraction:MaxTokens`: every recorded key of Phases 3 to 5 and of the skeleton and dev-split recipes would move.
+- 64000: the Haiku dev worst case would add US$0.86 against a US$1.00 cap, a full Haiku attempt takes about 185 s against the 300 s timeout, and the Sonnet per-case ceiling doubles.
+- 128000: a full Haiku attempt passes the 300 s timeout.
+- Keeping 16000: the over-generated answer alone exceeds it at Haiku 5.5's tokenizer, so the score would measure the cap.
+- Disabling Haiku 5.5's thinking: accepted at medium, but it changes the configuration D-50 records, plan 06-12's effort decision was taken with thinking on, and Sonnet 5.5 rejects `disabled`.
+- Streaming requests: a gateway change that 32000 does not need at Haiku's measured speed.
+
+---
+
+## D-60 Phase 6 published results and the gate baseline (refines D-50 and D-55)
+**Phase:** 6
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29, in plan 06-18, from the plan summaries 06-12 to 06-17 and 06-20 and the committed run files.
+- Published reports (`evals/reports/<run>/`, with fixtures in `evals/fixtures/<run>/`; every run: dataset `dataset-001`, grader `grader-003`, prompt `extract-003`, repair budget 2, `max_tokens` 32000 per D-59, pricing `anthropic-2026-11-12`, effort `medium` for both models by the human's `matched-medium` choice in plan 06-12, thinking adaptive because the gateway sends no thinking parameter, D-50):
+
+  | Report | Model | Split | Cases | `stopped_reason` | `spent_usd` |
+  |---|---|---|---|---|---|
+  | `claude-haiku-5-5-dev-20261129t032614z` | `claude-haiku-5-5` | dev | 54 | none (complete) | 0.29505769 of a US$1.00 cap |
+  | `claude-haiku-5-5-test-20261129t163716z` | `claude-haiku-5-5` | test | 100 | none (complete) | 0.50004651 of a US$0.70 cap |
+  | `claude-sonnet-5-5-test-20261129t181259z` | `claude-sonnet-5-5` | test | 100 | none (complete) | 5.12896090 of a US$6.53 cap, notional 6.63483650 (D-61) |
+
+  The Haiku 5.5 test run and the Sonnet 5.5 test run are the one look each at the holdout that D-50 allows; neither was resumed or capped, and no run was chosen among several after its results were seen. The paired verdict on the test text row is inconclusive (exact McNemar, `compare` between the two test reports); the failure analysis in `docs/RESULTS.md` describes failures and proposes no pipeline change (D-52).
+- Phase 6 spend: the billed total is US$8.10559960 of the one-time US$12 cap (D-50), US$3.89440040 under it, and it is the figure the project cites. It is the Haiku 5.5 probe 0.0378 (the probe line of `docs/spikes/04-haiku-55-probe.md`), the Haiku 5.5 dev run 0.29505769, the Sonnet 5.5 check 0.63785890, the Haiku 5.5 test run 0.50004651 and the Sonnet 5.5 test run 6.63483650 (the notional cost of the published report, equal to what both Sonnet attempts billed). D-61 states the recorded-convention total, US$7.96697310, and the 0.13862650 difference.
+- The Sonnet 5.5 check (plan 06-15, ten dev cases, effort `medium`, cap US$1.50) is dev cost evidence only: it measured the per-case cost that set the test caps (Sonnet about 11.9 times Haiku 5.5 per case), its quality figures are not a result, and it is not published and has no fixtures.
+- Gate baseline (D-55): `evals/gate/ci-subset.json`, `gate-baseline-1`, written by `carimbo-evals gate init` and `just replay-gate update` from the Haiku 5.5 dev report `claude-haiku-5-5-dev-20261129t032614z` and its fixtures, over the 20 CI-subset dev cases. Declared exclusions: none. A case without a recorded answer would be an exclusion with a reason, and the MANIFEST `cases_without_answer` of that run is empty, so every one of the 20 cases replays from a recorded answer; the count is printed on every gate run.
+- D-58 reconciled with `dotnet/src/Carimbo.Llm/pricing.json` when this record was written: the pricing version `anthropic-2026-11-12`, the five Haiku 5.5 prices (input 0.10, cache write 5m 0.125, cache write 1h 0.20, cache read 0.01, output 0.50 per MTok) and the Sonnet 5.5 cache-read price 0.10 are the same in both, so D-58 carries no correction. The Haiku 5.5 rate card for prompts over 100,000 tokens is not in the table, as D-58 says.
+- One more look at the holdout is pre-declared for Phase 7 and nothing else (D-52): it runs on the same two models, for a change designed from dev evidence only, against these two test reports, and its spend is outside the Phase 6 cap. Phase 6 results are not a tuning input.
+- Deviations from the plan of record, each recorded where it was decided: `max_tokens` 32000 in place of 16000 (D-59); one Sonnet 5.5 test re-run in a new run directory after an infrastructure stop (D-61); no Haiku resume was needed, and no run was capped.
+
+**Rationale:** The results are the product, so the records that qualify them (what was run, at what effort, what it cost, which baseline gates the PRs, what was not looked at) sit next to them and are written once, from files, after the last run. Citing the billed total and not the sum of the recorded `spent_usd` fields keeps the cap check honest: an understated spend is the failure the cap exists to prevent.
+
+**Rejected:**
+- Publishing only the better of two runs of a model, or any run chosen after its scores were seen: each model has exactly one published test run.
+- Publishing the Sonnet check run: ten hand-picked dev cases are not a split result.
+- Declaring exclusions in the gate baseline to make it pass: there is none to declare, and an exclusion without a reason makes the baseline malformed.
+- Keeping the Sonnet 5.5 check out of the spend: it is real spend inside the cap.
+
+---
+
+## D-61 Sonnet test run re-run after an infrastructure stop, and attempt-cost accounting (refines D-50 and D-52)
+**Refined by:** D-62 (2026-11-29)
+**Phase:** 6
+
+**Context:** D-50 forbids a second run of a model on the `test` split in Phase 6, and plan 06-17 told the person running the paid step that a capped run is not rerun. The first Sonnet 5.5 test run stopped with `cost_cap` for a reason that was not spend.
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/06-gated-ci-and-results/06-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-11-29, in plan 06-18, from `06-17-SUMMARY.md` and the files it names.
+- What happened. The first attempt (`evals/runs/claude-sonnet-5-5-20261129T175727Z`, git-ignored, not published) stopped with `cost_cap` after 61 of the 100 selected cases: 24 `success` and 37 `infrastructure_failure`. The first failure was the repair attempt of nfe-0036, an HTTP 400; every later case failed at its first attempt within about 260 ms with HTTP 400 and zero tokens. The cause, confirmed in the Anthropic Console, was the monthly spend limit of the `carimbo` workspace, US$5, showing US$5.28 and 100% used, so the API refused every call. The runner booked each of the 37 unpriced failures at the reserve of US$0.18, 6.66 assumed spend in all, and that tripped the US$7.90 cap: the stop was a misbooked infrastructure failure, not real spend (recorded `spent_usd` 1.36724910).
+- The re-run. The human approved `approve-rerun` (2026-11-29T18:09:58Z): a fresh run in a new directory, not a resume, at effort `medium`, with cap US$6.53 (US$7.90 less the US$1.37 of attempt 1) and reserve US$0.18, after raising the workspace limit. Its run is `evals/runs/claude-sonnet-5-5-20261129T181259Z`, complete and not capped: `spent_usd` 5.12896090, notional 6.63483650, published as `claude-sonnet-5-5-test-20261129t181259z`.
+- Refined rule. D-50's "a second run of a model on the `test` split is forbidden" and the "a capped run is not rerun" rule apply to a stop caused by real spend, and to asking the model again about a case it has answered. A stop caused by infrastructure failures that never reached the model may be re-run in a new run directory, under a new recorded human approval, provided every attempt the model had already answered is served from the cache. The look at the holdout is counted per answered attempt, not per run directory, so D-52's count is unchanged.
+- The no-second-look check. The 27 attempts the re-run served from the cache are exactly the 27 attempts the model had answered in attempt 1 (the attempts of its 24 `success` cases plus the first attempt of nfe-0036), verified by cache key: the two key sets are equal, and none of the 123 attempts that were cache misses has a key attempt 1 stored. Every other attempt was one the model had never answered, so no case the model had seen was seen again, and its repair request was the only request of nfe-0036 the model had not answered.
+- `--resume` was rejected. The runner skips completed records, and an infrastructure failure counts as completed, so a resume would have kept the 37 failures and kept charging them their assumed US$6.66, and would have stopped again at once.
+- The accounting gap, a known runner defect to be fixed in a later phase, not in this one: an attempt that reached the model and was billed, but whose case ends as `infrastructure_failure`, is not counted in `spent_usd`, because the case-level record carries no incurred cost. Attempt 1 is the instance: nfe-0036's first attempt cost US$0.13862650 and nothing recorded it, so its `spent_usd` 1.36724910 is below the sum of its attempts, its `notional_usd` 1.50587560, by exactly that amount. The re-run then served that attempt from the cache at no cost, and its `notional_usd` 6.63483650 equals attempt 1's notional plus its own spent (1.50587560 + 5.12896090), which is what the two attempts billed together. No runner code changed in Phase 6 for this.
+- The Phase 6 spend the project cites is the billed total, US$8.10559960: the probe 0.0378 + the Haiku 5.5 dev run 0.29505769 + the Sonnet check 0.63785890 + the Haiku 5.5 test run 0.50004651 + the Sonnet 5.5 test run 6.63483650, where the last figure is the published report's notional cost (`run.json` `notional_usd`, `summary.json` `totals.cost_usd`), equal to the billed total across both attempts. By the recorded convention, summing each run's `spent_usd` including 1.36724910 for attempt 1, the total is US$7.96697310. It is US$0.13862650 lower, the gap above. Both are under US$12, so no cap decision depends on the choice. As a consistency check only: the Console showed US$5.28 for the workspace after attempt 1, and the billed total up to attempt 1 (0.0378 + 0.29505769 + 0.63785890 + 0.50004651 + 1.50587560 = 2.97663870) plus the Phase 5 dev run's 2.30699480, if it was billed to the same workspace in the same month, is 5.28363350, while the recorded convention would give about 5.15. The Console also holds any other spend of the month, so this is not a proof, and the Console was not read for the final total.
+- Which figures a drift check can anchor: the Haiku 5.5 dev and test `spent_usd` and the Sonnet test `notional_usd` and `spent_usd` are in committed `run.json` files and are anchored in the README. The probe, the Sonnet check, the attempt-1 figures and both totals are in plan summaries and the probe document only, so the README carries them with the not-measured mark of D-56 and names their sources.
+
+**Rationale:** The rule against a second look protects the holdout from being seen twice, and the cache keys show that nothing was. Refusing the re-run would have left the second model with no published holdout result because of a billing limit, which is not what the rule is for. Recording the departure, its cap derivation, its approval and the accounting gap keeps the Phase 6 spend and the one-look count checkable from files.
+
+**Rejected:**
+- `--resume` of attempt 1: see above.
+- Publishing attempt 1 as the Sonnet result: it holds 61 of 100 cases, 37 of them infrastructure failures, and the re-run supersedes it; it stays unpublished and is listed in `06-20-SUMMARY.md` (T-06-41).
+- Counting only the recorded `spent_usd` total as the Phase 6 spend: it understates the billed spend by US$0.13862650.
+- Fixing the runner's accounting inside Phase 6: it would change the tool after the runs it measured were recorded; it is left as a known defect for a later phase.
+
+---
+
+## D-62 Attempt-level cost accounting: billed attempts count as spend, rejected requests are free (refines D-29 and D-61)
+**Phase:** 6
+
+**Context:** The Phase 6 code review (WR-01, WR-02) confirmed the two defects D-61 recorded as a known gap and as a misbooking: an attempt that reached the model and was billed was left out of `spent_usd` when its case ended as `infrastructure_failure`, and every failure without a response was booked at the reserve, which turned a provider refusing calls with HTTP 400 into a false `cost_cap` stop.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-29 on the Phase 6 branch, after the code review and before the phase ships; no paid call was made for it.
+- Rule for a call that produced no response (`IncurredCost.Of`, shared by extraction attempts and decision steps): incurred 0 for a cache miss (D-29) and for a failure with a known HTTP status from 400 to 499 other than 408 and 499; null (unknown, may have been billed) for 408 (request timeout), 499 (client closed request), 5xx, timeouts, connection errors and a failure with no status. 408 and 499 stay unknown because the provider may already have processed, and billed, the request (the human's decision on 2026-11-29). A 4xx answer is the provider rejecting the request (a bad request, authentication, a spend limit, rate limiting) before it generates anything, so it cannot have been billed. The wire contract is unchanged: only the value of `incurred_cost_usd` for such an attempt moves from null to `"0.00000000"`, so the golden responses did not change. The status is the last HTTP attempt's only, and the SDK retries inside one call, so a 4xx is free only when it ended a call of exactly one HTTP attempt (`LlmGatewayException.HttpAttempts`, which is not on the wire); a 4xx after a retry is unknown, because an earlier attempt may have been billed, and the reserve is charged (WR-06).
+- Rule for a case whose case-level `incurred_cost_usd` is null (`account` in `runner.py`): the incurred cost of each call (`attempts`, or `steps` for a decision) that has one is recorded in `spent_usd`, and the reserve is charged for each call whose own cost is null, once at least per case. A record with no `incurred_cost_usd` key (contract 2) is still accounted on `cost_usd`, and a known case-level value is used as is.
+- The model probe (`dotnet/tools/LlmSpike`, WR-05) follows the same rule. Its budget counts a reserve of US$0.03 for every call that may have been billed without a known cost, an answered call whose model is unpriced and a failure that is not a 4xx rejection, and the next call is sent only while spend plus assumed plus one reserve fit in the budget. The Spend section it writes names the assumed amount. The committed probe record (`docs/spikes/04-haiku-55-probe.md`) is not regenerated: all its eight calls were answered and priced, so the rule changes none of its figures.
+- Scope. The fixes change how future runs compute `spent_usd` and `assumed_usd`, and nothing that is graded: score projections, the gate and the replays are unchanged. The published runs under `evals/reports`, `evals/fixtures`, `evals/gate` and `evals/results` are measured artifacts and are not recomputed, so the Sonnet 5.5 first attempt keeps its recorded `spent_usd` 1.36724910, and the figures D-61 and the README cite (US$8.10559960 billed, US$7.96697310 by the recorded convention) stand as measured, with the US$0.13862650 difference explained by the defect this record fixes.
+
+**Rationale:** The cap bounds recorded plus assumed spend. Counting billed attempts as spend makes the reported total match the sum of what the provider billed, and charging the reserve per unknown call keeps the cap conservative where it is not known. Charging nothing for a request the provider provably rejected keeps a billing outage from ending as a cost-cap stop instead of a list of infrastructure failures, which matters most for the live tier, whose cap is US$0.25 (D-57).
+
+**Rejected:**
+- Treating every failure as free: a timeout or a 5xx after the provider began generating may be billed.
+- Treating only HTTP 400 as free: 401, 403 and 429 are rejections of the same kind.
+- Recomputing the published runs' `spent_usd`: they are committed measured artifacts, and the README figures anchor to them.
+
+---
+
+## D-63 The live tier offers Haiku 5.5 only (refines D-57)
+**Phase:** 6
+
+**Context:** D-57 gave the `model` input of the live workflow two choices, `claude-haiku-5-5` and `claude-sonnet-5-5`, under a per-dispatch ceiling of US$0.25. The Phase 6 code review (WR-03) found that the second choice cannot finish.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-29 on the Phase 6 branch, after the code review; no paid call was made for it.
+- The `model` input of `.github/workflows/live-eval.yml`, the `case` of `just live-ci` and the effort and reserve `case` of `_live-ci-run` accept `claude-haiku-5-5` only. Any other value is refused with exit 2 before the key lookup, as before.
+- The ceiling stays at US$0.25 (D-57). It is not raised.
+- Why Sonnet 5.5 cannot finish under it. The runner dispatches a case only while `spent + assumed + max(reserve, largest case cost) <= cap`. The Sonnet 5.5 reserve is US$0.18 (1.5 times the largest dev case, US$0.11517400), and the Sonnet 5.5 test run cost US$6.63483650 over 100 cases, about US$0.066 a case, so 20 cases cost about US$1.3. A dispatch would stop on `cost_cap` after a few cases and exit 3, which is a failed job with a partial summary, not the scores D-57 promises. Haiku 5.5 cost US$0.29505769 over the 54 dev cases, so the 20-case subset fits.
+- Comparing Sonnet 5.5 is done by a person with `just eval-run`, which takes the cap and the reserve typed on the command line (D-50).
+
+**Rationale:** An input that is structurally unable to complete is a trap, so it is not offered.
+
+**Rejected:**
+- Raising the live ceiling for Sonnet: it is a recorded decision (D-57) and a larger cap on an unattended tier is a different risk.
+- Keeping the choice and documenting that it always stops at the cap.
+- A smaller case selection for Sonnet: the tier's value is one fixed, comparable subset (D-57).
 
 ---
 
