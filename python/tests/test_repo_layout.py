@@ -361,3 +361,38 @@ def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> 
         text = _read(name)
         assert "just model-probe" in text, f"{name} lacks the model probe"
         assert "just eval-run" in text, f"{name} lacks eval-run"
+
+
+REPLAY_RECIPES = ("_with-replay-api", "replay", "replay-all", "replay-gate")
+UNSET_KEYS = "env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY"
+
+
+def test_replay_recipes_are_keyless_replay_only_and_never_run_a_paid_command() -> None:
+    # D-11 asks for the layout test to change with the replay recipes: these are the assertions.
+    # `_test_split_leaks` and its test stay as they were on purpose. Replay selects its cases from
+    # the published run or the gate baseline, never by split, so the justfile still never names
+    # the held-out split and the existing scan stays exact (D-53).
+    justfile = _read("justfile")
+    recipes = _recipes()
+    for name in REPLAY_RECIPES:
+        body = "\n".join(recipes[name])
+        for forbidden in ("_with-provider-key", "secretspec", "carimbo-evals run"):
+            assert forbidden not in body, f"{name} contains {forbidden!r}"
+    wrapper = "\n".join(recipes["_with-replay-api"])
+    assert wrapper.count(UNSET_KEYS) >= 2, "both the Api and the command must run without a key"
+    assert "Llm__Replay=true" in wrapper
+    assert "model gateway: replay-only" in wrapper
+    for name in ("replay", "replay-gate"):
+        assert "carimbo-evals replay" in "\n".join(recipes[name]), name
+        assert any("_with-replay-api" in line for line in recipes[name]), name
+    assert "carimbo-evals gate {{ mode }}" in "\n".join(recipes["replay-gate"])
+    assert re.search(r'^replay-gate mode="check":$', justfile, flags=re.MULTILINE)
+    assert re.search(r"^_with-replay-api fixtures \+cmd:$", justfile, flags=re.MULTILINE)
+    assert re.search(r"^replay report:$", justfile, flags=re.MULTILINE)
+    assert re.search(r"^replay-all:$", justfile, flags=re.MULTILINE)
+    assert _test_split_leaks(justfile) == []
+    for name in ("README.md", "AGENTS.md"):
+        text = _read(name)
+        for command in ("just replay-gate", "just replay-gate update", "just replay-all"):
+            assert command in text, f"{name} lacks `{command}`"
+        assert re.search(r"just replay(?![-\w])", text), f"{name} lacks `just replay <report>`"

@@ -407,6 +407,151 @@ _eval-run model effort max_cost reserve *flags:
     fi
     exit "${run_rc}"
 
+# Keyless replay (D-11, D-12, D-53, D-55). None of the four recipes below uses the provider-key wrapper or secretspec, and none
+# starts a paid run: the Api runs in replay mode over committed fixtures with both provider-key variables unset, and every
+# command it serves runs with them unset too. The ephemeral CARIMBO_EVAL_API_KEY is the eval endpoint's own key, not a provider key.
+
+# Run a command against the Api in replay mode over a fixtures directory, then stop the Api (private, used by the replay recipes).
+# Refuses unless the fixtures directory exists, nothing else answers on 127.0.0.1:5080 and the Api logs `model gateway: replay-only`.
+[positional-arguments]
+_with-replay-api fixtures +cmd:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    fixtures="$1"
+    shift
+    base_url="http://127.0.0.1:5080"
+
+    # 1. The fixtures directory must exist; the Api reads it and never writes to it.
+    if [ ! -d "${fixtures}" ]; then
+      echo "fixtures directory ${fixtures} does not exist: publish the run first (carimbo-evals publish)" >&2
+      exit 2
+    fi
+    fixtures_abs="$(cd "${fixtures}" && pwd)"
+
+    # 2. Nothing else may already answer on the port, or the command would talk to another host.
+    if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
+      echo "something already answers on ${base_url}; stop it first" >&2
+      exit 2
+    fi
+
+    # 3. Ephemeral eval key, valid for this run only (not a provider key).
+    CARIMBO_EVAL_API_KEY="$(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    export CARIMBO_EVAL_API_KEY
+
+    # 4. Build the Api, start it in replay mode with no provider key, and stop it however this script exits.
+    work_dir="$(mktemp -d)"
+    api_pid=""
+    stop_api() {
+      if [ -n "${api_pid}" ] && kill -0 "${api_pid}" 2>/dev/null; then
+        kill "${api_pid}" 2>/dev/null || true
+        wait "${api_pid}" 2>/dev/null || true
+      fi
+      api_pid=""
+    }
+    cleanup() { stop_api; rm -rf "${work_dir}"; }
+    trap cleanup EXIT
+    dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
+    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY \
+      ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+      Llm__Replay=true \
+      Llm__Cache__Directory="${fixtures_abs}" \
+      dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
+    api_pid=$!
+
+    # 5. Wait for /healthz, at most 120 s.
+    healthy=0
+    for _ in $(seq 1 240); do
+      if ! kill -0 "${api_pid}" 2>/dev/null; then
+        echo "the Api exited early; log:" >&2
+        tail -n 30 "${work_dir}/api.log" >&2
+        exit 1
+      fi
+      if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
+        healthy=1
+        break
+      fi
+      sleep 0.5
+    done
+    if [ "${healthy}" -ne 1 ]; then
+      echo "the Api was not healthy after 120 s; log:" >&2
+      tail -n 30 "${work_dir}/api.log" >&2
+      exit 1
+    fi
+
+    # 6. Refuse to continue unless the Api says it is replay-only.
+    grep -m1 'model gateway' "${work_dir}/api.log" || true
+    if ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+      echo "the Api did not start in replay-only mode; refusing to continue" >&2
+      exit 2
+    fi
+
+    # 7. Run the command with no provider key, then let the trap stop the Api. Its exit code is ours.
+    cmd_rc=0
+    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY "$@" || cmd_rc=$?
+    exit "${cmd_rc}"
+
+# Keyless: replay one published run (evals/reports/REPORT) from its fixtures, then compare its scores with the published ones.
+# Exit 0 only when they are equal. REPORT is the directory name under evals/reports.
+replay report:
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
+
+# Keyless: replay every published run under evals/reports, one result line per run and a final count. Non-zero if any run did not match.
+# Not a CI step: a deliberate request change would force re-recording the published runs (D-55).
+replay-all:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    shopt -s nullglob
+    reports=(evals/reports/*/)
+    if [ "${#reports[@]}" -eq 0 ]; then
+      echo "replay-all: no published run under evals/reports"
+      exit 0
+    fi
+    total=0
+    failed=0
+    for dir in "${reports[@]}"; do
+      name="$(basename "${dir}")"
+      total=$((total + 1))
+      rc=0
+      "${just_cmd[@]}" replay "${name}" || rc=$?
+      if [ "${rc}" -eq 0 ]; then
+        echo "replay-all: ${name}: match"
+      else
+        echo "replay-all: ${name}: did not match (exit ${rc})"
+        failed=$((failed + 1))
+      fi
+    done
+    echo "replay-all: ${total} run(s), ${failed} did not match"
+    [ "${failed}" -eq 0 ]
+
+# The CI gate, keyless: replay the CI subset from the fixtures the baseline names, then `gate check` it against evals/gate/ci-subset.json.
+# `replay-gate update` instead rewrites the baseline's metrics from the replay: do it after an intended change and commit the file in the same PR.
+# There is no waiver, label or skip: a cache miss, an incomplete replay or any difference fails.
+replay-gate mode="check":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    baseline="evals/gate/ci-subset.json"
+    case "{{ mode }}" in
+      check|update) ;;
+      *)
+        echo "replay-gate: the mode must be check or update, not '{{ mode }}'" >&2
+        exit 2
+        ;;
+    esac
+    if [ ! -f "${baseline}" ]; then
+      echo "replay-gate: ${baseline} is missing; create it with carimbo-evals gate init (see AGENTS.md)" >&2
+      exit 2
+    fi
+    fixtures="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["fixtures"])' "${baseline}")" \
+      || { echo "replay-gate: cannot read the fixtures directory from ${baseline}" >&2; exit 2; }
+    work_dir="$(mktemp -d)"
+    trap 'rm -rf "${work_dir}"' EXIT
+    "${just_cmd[@]}" _with-replay-api "${fixtures}" uv run --project python carimbo-evals replay --baseline "${baseline}" --cases data/dataset --out "${work_dir}/replay"
+    gate_rc=0
+    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python carimbo-evals gate {{ mode }} --summary "${work_dir}/replay/summary.json" --baseline "${baseline}" || gate_rc=$?
+    exit "${gate_rc}"
+
 # Live decisions: check the committed cases, start the Tools host and the Api, decide the eight cases with Claude, grade (paid, capped per run).
 # The first argument is the cost cap in USD; the second is the cache mode, recorded under .cache/llm: read_write (default)
 # answers from the cache and stores misses, read_only replays the last recorded answers with zero model calls (the provider
