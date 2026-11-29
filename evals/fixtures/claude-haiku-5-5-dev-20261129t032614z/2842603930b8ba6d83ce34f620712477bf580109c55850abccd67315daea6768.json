@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "2842603930b8ba6d83ce34f620712477bf580109c55850abccd67315daea6768",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": "repair-001",
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "091667d30c6b5b0af588d58c6a407a17153a093d0fb9d79e73392fc2639c1f98",
+    "replicate_salt": "",
+    "follow_up_count": 4,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T03:32:45.594Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002243260325425810000110550060008452981340452454\u0022,\u0022number\u0022:845298,\u0022series\u0022:6,\u0022issue_date\u0022:\u00222026-03-16\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002225425810000110\u0022,\u0022name\u0022:\u0022Silva SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022107382179217\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002293041999000106\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Rodrigues Verde\u0022,\u0022ie\u0022:\u0022150098155636\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00137\u0022,\u0022description\u0022:\u0022FITA ADESIVA TRANSPARENTE\u0022,\u0022ncm\u0022:\u002239191010\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002231.6096\u0022,\u0022unit_price\u0022:\u0022380.8104\u0022,\u0022total\u0022:\u002212037.20\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u00221203.73\u0022},{\u0022code\u0022:\u0022D00290\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818099\u0022,\u0022cst_csosn\u0022:\u0022030\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002226.5420\u0022,\u0022unit_price\u0022:\u0022230.3656\u0022,\u0022total\u0022:\u00226114.71\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00317\u0022,\u0022description\u0022:\u0022TONER PRETO COMPATIVEL\u0022,\u0022ncm\u0022:\u002284439913\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002246.3900\u0022,\u0022unit_price\u0022:\u0022210.8700\u0022,\u0022total\u0022:\u00229782.26\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u0022978.23\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00228560.03\u0022,\u0022icms_st_amount\u0022:\u00221540.81\u0022,\u0022products_total\u0022:\u002227933.83\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00222181.96\u0022,\u0022invoice_total\u0022:\u002231656.60\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSthEKEAgUGAI4AUIIdGhpbmtpbmcSDCsb/5Q0UlXBA2z8mhoMFaYdCyRyAiDEQSy5IjAPcurU0fRmlusm6VWMGSQkgjZoKTuccH0eOolf5UksOoA2uHcO2dVTFb6VWNFHDd0q0xB8FY\u002B303BwsO/kUs0T2P6hnNHewUr\u002BNojR40bQXW1WDiF9\u002BUH7zCa9eF4biOb0Nx6GUH6\u002B0MQP93mVPNH6ZsoluWTVWxc4l5utM2iZAJSJKdYhyAZ3WywlUMUfRFdecnyeVUVq72/\u002BauChTGEE2t3ywhOwpeZdB3Uh3UZCU0M8s3xTHne2IWGSe0HfzRH7kkI0B5Pkg4xJGBUQiqJta6n2sFsBY9Ofu655OsRl4dNqEkbK7z6iwZhVmFCwPfJk5jEHkg6DYAkGZDBxIBpZzqYLhj6GFXiEGTd8BagzJJoa8vB6SRk12srg3g0VFSF3THwr2kOpnhlBlCgJuptkb5LNP4rwGfsL/biZjky\u002BjCcCBzp8ux3o\u002Bg9hxcAJYhX2Yb4sp7W8RLBwDciOkXjH7r/tthhhLUtbbcxXN34q9A4iEHzY854Ly1iSA7JM9JaDi24RheMfbYk33LdVy8\u002BAV/dXT2z4lmGVRwc3tIB2EwLnE2JQULSFwDurqsyfRQJFGNGbMENMi4RoY2KAPlkbCa0EkBITvFbpR9s9wsT9YhnO2c1pyiPjVlkcQhgbK/vKYVhQsoZ3lgGjmcvdUHdM66K0yAosyB/aI9feF4xs\u002B9qTg6uzcGy1WEPHPHM2B\u002B1bZiGf7uhMRD6wtmZ6drYO1GmNaGtLpcMWO5MCfK1oylAV7bsFfoQaZxQeSTN9Z\u002BqC7ZpBvRFcF75ypK2z0xW4U7Bqh2f5\u002BgqED58N1FFUnJ28PTSB6iTUVxQ/otQyIYd2nd26I7XhjKKk9c6GDMZcLLQVA\u002B7Qk3PiDisdBtFA\u002BaTIzVQR57TCnGSlr8JOrS6v/YdgYBg3ziokH3Imsx6m7yil/bYrKizztc557YeCe5eYJt9Bg7imPwx5NbrU26VNdooNDJj\u002B8AEl9qH4Bjp/ofuJQZkpj5X\u002BrxKbdq7gAeq1WAyKr7tlv1vnBlR4XzSOA6Rk7VTGUo3qeuoSJrSRtNEuRdVxSLQtXpPquwhaQ\u002B3lXimC/RUfiDIcii7iT7THjA0FnBkWtv2847sWqR6PKz8oUWFi1G2MaKMad2SjsWkEkTb5nRKRscJFE6bvF25xasyCpgUNb5mRdU8d7V\u002BiNHWA/rwxkRSJJmgxQxgGpNmy2bhK88Z9rasU2Kgt97kpYD7ymfgl0LCYklV/p41kTcMrCbWEm9WCd0G74hfxxK6DLveS6MJqI/3gzUqxsIUG/MI46\u002BO0fZPaES43lxX7YqmbyAhmYl8HrjXu4c/oRkN8MYpQpMpqZy8Rs/I0UA3CZhqEgXtvs5pAGqdu7mHpUNKaKdd5lAZXrpILWlhYfcVHaueqRc2I31RbFSz/mwcrYKDVcD2ithKs3EOYp6yMSRXMWp2Gtv1raSJnE4X7gencYBt\u002BERnRRlOaEZkoCF0j80cOT90quCuwjp7wsbUtJAQYyBOl5kiG/3/pLT3NlAFHJZBRNBg2KkDviuDhSRtNgpGkk83a03fQm3oeHpngd3RC761Yp\u002BW/VoKJV2LcS7pyr2hQyOZYnHh8VP\u002B3IT\u002Bls6t7b6dRtLpj2tboZCFXMls6QOL/I2Jn6S/yhySAmDHgaxlikPNKYqnpq/NSmVLkLqFcZ1EKkpLHyoLIpSBIFTRBEC5PyEuzVLc8f4GdRh6eGBst/zPQlpLm/DfZmFqSv7XqMnsk6GLn7h43AqABCDB4gPL71Y8FNMbVt4BIN\u002BzgnQg\u002BRgwAkZlcoInJ7XYPQh/CMHyznskN4ud8/eZDO9FtZPn8I4OAUBAmg9DkNamLAUT/rOhCHT0oiDEnt93fmkVKmrq5n6yzMumhNlAT5laSw99venn2t3rD88kKZ\u002BXHu/4wUhOJHYqGyhGiLogcC6RnPsBHd1GtiVOh0Qm9pSE7c7wswJSuF8d4FoQz4xCLDhaAO7hUViGRyc5VrI\u002BsqL\u002B0eqQ4OWsoR\u002B/QEKUabVd6X4UAVPhtvhH9hZzH3xBp/6vL1xeAeziQCYkkUwmHv3iiobWjO6C55I43peAgH0l9RenSD2xyfa1e\u002B4GNggA7rUJh85C07toX7I2AacqDQX/zVGmhSYYrFD/OWuxNG2jobypOc4mOid4hdtCTHAtrmoYvrZklZ9ZAQrDHKUIIhqZFrfWvIRk\u002BeNnvolimf1oC62B2/aBW96wN\u002BLggtoJO2nI/abVj0gAPEUvgaAstPGE8ty4qKme64wFmrQhTEx3L9CTUwMQV39m0/IBrLoIeOoAbB0VuzmRrgpi77vHtszDMtBc46FefyoPxogKqgcTj/PsD7xnSpS2rSm5zqM939GWXp\u002BdQ8ZQt0N1vatHamkjkt/QxaIef0QiWte6QX0/Yh3TdjsxairB9w1pi8OnuLmWHNLxF3\u002BDOWA3TjUlXsL\u002BhGUvT2qwq2g6v4Fv0YbBYNuawrwZPwu7DYH0WADe7uHZuH1TodgCTAAguLVdmOjn/Snsq1OnNCfPpYo\u002BDXKWMAfxFLIZBEnRdXcYgxr9w13qaTsxnH7W9JywqHXFFesFUBFyFgxkWBkDFiSzCJINAsjWK1Oy52xGqyE2leP/ffoOfrLNbiluSKtC\u002BkTCVZ1595rwQIl/f\u002BIsqlYdJSG30y/rVDovDIdr/cozWsOcQJts7ouirWCY9NKROuedzWbmIHJicYLhkTaKQ4UI7IAuY26zj5qzHUAHnF9krc9ax0DS7JMAsi/5OE19a15YQifIIlDto2F3srCG5cTSAYMKvU\u002BoKarKopTOnsjcANLYyNjd7WYQkv6fGb7ruNJhK6THGCAYM70uXUZffxOjFTxyEzUTtM9hWurosV1mxJRe\u002BLkwlLayAq3XbJvGR94DH2PCoYmXFOvnNBSj1CNyZH2TTqcemGAE=",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002243260325425810000110550060008452981340452454\u0022,\u0022number\u0022:845298,\u0022series\u0022:6,\u0022issue_date\u0022:\u00222026-03-16\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002225425810000110\u0022,\u0022name\u0022:\u0022Silva SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022107382179217\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002293041999000106\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Rodrigues Verde\u0022,\u0022ie\u0022:\u0022150098155636\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00137\u0022,\u0022description\u0022:\u0022FITA ADESIVA TRANSPARENTE\u0022,\u0022ncm\u0022:\u002239191010\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002231.6096\u0022,\u0022unit_price\u0022:\u0022380.8104\u0022,\u0022total\u0022:\u002212037.20\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u00221203.73\u0022},{\u0022code\u0022:\u0022D00290\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818099\u0022,\u0022cst_csosn\u0022:\u0022030\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002226.5420\u0022,\u0022unit_price\u0022:\u0022230.3656\u0022,\u0022total\u0022:\u00226114.71\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00317\u0022,\u0022description\u0022:\u0022TONER PRETO COMPATIVEL\u0022,\u0022ncm\u0022:\u002284439913\u0022,\u0022cst_csosn\u0022:\u0022041\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002246.3900\u0022,\u0022unit_price\u0022:\u0022210.8700\u0022,\u0022total\u0022:\u00229782.26\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u002210.00\u0022,\u0022ipi_amount\u0022:\u0022978.23\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00228560.03\u0022,\u0022icms_st_amount\u0022:\u00221540.81\u0022,\u0022products_total\u0022:\u002227933.83\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00222181.96\u0022,\u0022invoice_total\u0022:\u002231656.60\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3683,
+      "output_tokens": 1438,
+      "cache_read_tokens": 5861,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChWWpgRSKxF6z5PyLeoJ4",
+    "latency_ms": 6526.8158,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00114591",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}
