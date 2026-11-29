@@ -6,6 +6,7 @@ name: Live eval
 # and no expression appears in a run: line, so an input is never parsed as shell. The step is a just
 # recipe, which validates the inputs before it touches the key.
 # It reports scores and never gates: it is not a required check.
+# One model only (D-63): the 20 cases of a Sonnet 5.5 dispatch cost more than the US$0.25 ceiling, so it could only end in a cost-cap stop.
 on:
   workflow_dispatch:
     inputs:
@@ -16,7 +17,6 @@ on:
         default: claude-haiku-5-5
         options:
           - claude-haiku-5-5
-          - claude-sonnet-5-5
       max_cost_usd:
         description: US$ cap, at most 0.25
         type: string

@@ -206,7 +206,10 @@ def test_contract_job_runs_the_replay_gate_once_after_e2e() -> None:
     assert "just replay-gate" not in ci.replace(match["body"], "")
 
 
-LIVE_MODELS = ("claude-haiku-5-5", "claude-sonnet-5-5")
+LIVE_MODELS = ("claude-haiku-5-5",)
+# D-63: the 20-case subset on Sonnet 5.5 costs more than the US$0.25 ceiling (reserve US$0.18),
+# so the live tier does not offer it; an input that can only end in a cost-cap stop is not offered.
+UNOFFERED_LIVE_MODELS = ("claude-sonnet-5-5",)
 
 
 def test_live_workflow_runs_on_manual_dispatch_only_in_the_live_eval_environment() -> None:
@@ -225,6 +228,10 @@ def test_live_workflow_runs_on_manual_dispatch_only_in_the_live_eval_environment
     for model in LIVE_MODELS:
         assert f"- {model}" in live, model
         assert model in "\n".join(_recipes()["live-ci"]), model
+    for model in UNOFFERED_LIVE_MODELS:
+        assert model not in live, f"live-eval.yml offers {model}"
+        assert model not in "\n".join(_recipes()["live-ci"]), f"live-ci accepts {model}"
+        assert model not in "\n".join(_recipes()["_live-ci-run"]), f"_live-ci-run accepts {model}"
 
 
 def test_live_workflow_passes_the_secret_and_inputs_only_through_env() -> None:

@@ -1270,6 +1270,7 @@ replayed.
 ---
 
 ## D-57 Live eval tier (supersedes "CI uses no provider key" for one GitHub environment)
+**Refined by:** D-63 (2026-11-29)
 **Phase:** 6
 
 **Decision:**
@@ -1411,6 +1412,27 @@ replayed.
 - Treating every failure as free: a timeout or a 5xx after the provider began generating may be billed.
 - Treating only HTTP 400 as free: 401, 403 and 429 are rejections of the same kind.
 - Recomputing the published runs' `spent_usd`: they are committed measured artifacts, and the README figures anchor to them.
+
+---
+
+## D-63 The live tier offers Haiku 5.5 only (refines D-57)
+**Phase:** 6
+
+**Context:** D-57 gave the `model` input of the live workflow two choices, `claude-haiku-5-5` and `claude-sonnet-5-5`, under a per-dispatch ceiling of US$0.25. The Phase 6 code review (WR-03) found that the second choice cannot finish.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-29 on the Phase 6 branch, after the code review; no paid call was made for it.
+- The `model` input of `.github/workflows/live-eval.yml`, the `case` of `just live-ci` and the effort and reserve `case` of `_live-ci-run` accept `claude-haiku-5-5` only. Any other value is refused with exit 2 before the key lookup, as before.
+- The ceiling stays at US$0.25 (D-57). It is not raised.
+- Why Sonnet 5.5 cannot finish under it. The runner dispatches a case only while `spent + assumed + max(reserve, largest case cost) <= cap`. The Sonnet 5.5 reserve is US$0.18 (1.5 times the largest dev case, US$0.11517400), and the Sonnet 5.5 test run cost US$6.63483650 over 100 cases, about US$0.066 a case, so 20 cases cost about US$1.3. A dispatch would stop on `cost_cap` after a few cases and exit 3, which is a failed job with a partial summary, not the scores D-57 promises. Haiku 5.5 cost US$0.29505769 over the 54 dev cases, so the 20-case subset fits.
+- Comparing Sonnet 5.5 is done by a person with `just eval-run`, which takes the cap and the reserve typed on the command line (D-50).
+
+**Rationale:** An input that is structurally unable to complete is a trap, so it is not offered.
+
+**Rejected:**
+- Raising the live ceiling for Sonnet: it is a recorded decision (D-57) and a larger cap on an unattended tier is a different risk.
+- Keeping the choice and documenting that it always stops at the cap.
+- A smaller case selection for Sonnet: the tier's value is one fixed, comparable subset (D-57).
 
 ---
 

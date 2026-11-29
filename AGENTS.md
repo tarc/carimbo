@@ -61,7 +61,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-62, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-63, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
@@ -76,7 +76,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just dev-split 2.50 read_only` | replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset) |
 | `just model-probe` | live paid probe of `claude-haiku-5-5` on PDF plus structured output at several efforts (cap US$0.25); rewrites `docs/spikes/04-haiku-55-probe.md` |
 | `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | live paid run of `data/dataset` with the typed model, effort, cost cap and reserve (prompt `extract-003`, repair budget 2, `read_write` cache), then grade; the Phase 6 runs; trailing flags select cases and are passed as typed; `EVAL_RUN_DIR` reuses a run directory for a resume |
-| `just live-ci` | the manually dispatched live tier (D-57): live paid run of the 20 CI-subset `dev` cases with the cache off, at most US$0.25 per run (`LIVE_MODEL` `claude-haiku-5-5` or `claude-sonnet-5-5`, `LIVE_MAX_COST_USD` up to 0.25, both validated before the key is read), then grade and compare with the published Haiku 5.5 dev run; report only, fails on a cost-cap stop, harness errors or infrastructure failures, never on scores; GitHub dispatches it as the `Live eval` workflow |
+| `just live-ci` | the manually dispatched live tier (D-57): live paid run of the 20 CI-subset `dev` cases with the cache off, at most US$0.25 per run (`LIVE_MODEL` `claude-haiku-5-5` only, D-63; `LIVE_MAX_COST_USD` up to 0.25, both validated before the key is read), then grade and compare with the published Haiku 5.5 dev run; report only, fails on a cost-cap stop, harness errors or infrastructure failures, never on scores; GitHub dispatches it as the `Live eval` workflow |
 | `just replay REPORT` | keyless replay of the published run `evals/reports/REPORT` from `evals/fixtures/REPORT` on the Api in replay mode, then the score check against the published summary; no provider key is needed or read |
 | `just replay-all` | keyless replay of every published run under `evals/reports`: one result line per run, a final count, non-zero if any did not match (not a CI step, D-55) |
 | `just replay-gate` | the CI gate, keyless: replay the CI subset from the fixtures named by `evals/gate/ci-subset.json` and fail unless every counted score equals that baseline; a cache miss, an incomplete replay or an improvement fails too, and there is no waiver |

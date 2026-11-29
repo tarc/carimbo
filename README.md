@@ -71,7 +71,7 @@ Decisions D-42 to D-49 in [`docs/DECISIONS.md`](docs/DECISIONS.md) record the gr
 
 ### Gated CI and results (Phase 6)
 
-Decisions D-50 to D-62 in [`docs/DECISIONS.md`](docs/DECISIONS.md) record the phase: the measurement plan and spend cap, the replay design, the gate, the published artifacts, the live tier, effort, `max_tokens` and the published results.
+Decisions D-50 to D-63 in [`docs/DECISIONS.md`](docs/DECISIONS.md) record the phase: the measurement plan and spend cap, the replay design, the gate, the published artifacts, the live tier, effort, `max_tokens` and the published results.
 
 - **Keyless replay (D-53, D-54).** The Api setting `Llm:Replay` registers a gateway that cannot reach a provider and reads no provider key. `just replay REPORT` and `just replay-all` replay the published runs from their committed fixtures and fail unless the scores equal the published ones. Refused and truncated answers are stored, so a replay reproduces them exactly. `just skeleton`, `just dev-split` and `just decisions` run in `read_only` mode with no key too.
 - **Published reports and fixtures (D-56).** `evals/reports/<run>/` holds `summary.json`, `summary.md`, `run.json` and `scores.csv`, never raw JSONL; `evals/fixtures/<run>/` holds the cache entries the run used, verbatim, and a `MANIFEST.json`. `carimbo-evals publish` writes both and a published run is never rewritten. Three runs are published: Haiku 5.5 on `dev`, and Haiku 5.5 and Sonnet 5.5 on `test`.
@@ -340,7 +340,7 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just decision-cases-check` | Fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | Regenerate the golden eval and decision responses from the .NET tests; the compare-mode test fails `just dotnet-check` when they are stale |
 | `just e2e` | Committed cases over real HTTP to a graded summary, against a scripted model |
-| `just docs-check` | Fail unless decision records D-18 to D-62, the gateway spike recommendation and the schema-probe and agent-probe results exist |
+| `just docs-check` | Fail unless decision records D-18 to D-63, the gateway spike recommendation and the schema-probe and agent-probe results exist |
 | `just secrets-check` | Fail when a tracked file holds a provider-key-shaped string |
 | `just check` | All of the above, offline |
 | `just skeleton` | Live: extract the three skeleton cases with Claude and grade them (paid, capped at US$1.00 per run) |

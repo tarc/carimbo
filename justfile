@@ -72,11 +72,11 @@ decision-cases-check:
 e2e:
     uv run --project python pytest python/tests -q -m e2e
 
-# Fail unless the decision records D-18 to D-62 and the spike recommendation, schema probe, agent probe and model probe results are present.
+# Fail unless the decision records D-18 to D-63 and the spike recommendation, schema probe, agent probe and model probe results are present.
 docs-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62; do
+    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62 D-63; do
       grep -qE "^## ${id} " docs/DECISIONS.md || { echo "docs/DECISIONS.md has no '## ${id} ' heading" >&2; exit 1; }
     done
     grep -qE '^## Recommendation' docs/spikes/01-llm-gateway.md \
@@ -453,7 +453,7 @@ _eval-run model effort max_cost reserve *flags:
     exit "${run_rc}"
 
 # The live tier (D-57), dispatched by hand from GitHub (.github/workflows/live-eval.yml) and never a required check.
-# The inputs arrive as LIVE_MODEL (claude-haiku-5-5 or claude-sonnet-5-5, default claude-haiku-5-5) and LIVE_MAX_COST_USD
+# The inputs arrive as LIVE_MODEL (claude-haiku-5-5, the only model the US$0.25 ceiling can complete; D-63) and LIVE_MAX_COST_USD
 # (a decimal above 0 and at most 0.25, default 0.25). They are checked here, before the key lookup, so a bad input is refused
 # with exit 2 and never reaches the provider key or the shell of the run script.
 
@@ -464,9 +464,9 @@ live-ci:
     model="${LIVE_MODEL:-claude-haiku-5-5}"
     cap="${LIVE_MAX_COST_USD:-0.25}"
     case "${model}" in
-      claude-haiku-5-5|claude-sonnet-5-5) ;;
+      claude-haiku-5-5) ;;
       *)
-        echo "LIVE_MODEL must be claude-haiku-5-5 or claude-sonnet-5-5" >&2
+        echo "LIVE_MODEL must be claude-haiku-5-5" >&2
         exit 2
         ;;
     esac
@@ -490,13 +490,12 @@ _live-ci-run model cap:
     cap="{{ cap }}"
 
     # 1. Effort and reserve per model. The reserve is 1.5 times the largest single-case cost measured on that model, up to the cent.
+    # Sonnet 5.5 is not offered (D-63): its 0.18 reserve and about US$0.066 per case cannot fit 20 cases under the US$0.25 ceiling.
     case "${model}" in
       # Effort medium: 06-12-SUMMARY.md EFFORT_HAIKU. Reserve: 06-13-SUMMARY.md, largest Haiku 5.5 dev case US$0.01649035.
       claude-haiku-5-5) effort=medium; reserve=0.03 ;;
-      # Effort medium: 06-12-SUMMARY.md EFFORT_SONNET. Reserve: 06-15-SUMMARY.md, largest Sonnet 5.5 dev case US$0.11517400.
-      claude-sonnet-5-5) effort=medium; reserve=0.18 ;;
       *)
-        echo "LIVE_MODEL must be claude-haiku-5-5 or claude-sonnet-5-5" >&2
+        echo "LIVE_MODEL must be claude-haiku-5-5" >&2
         exit 2
         ;;
     esac
