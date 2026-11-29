@@ -27,4 +27,8 @@ Blocked at Task 1: the offline gate passed at CHECK_SHA and the plan waits for t
 
 ## Spend approval
 
-Not yet given. Task 1 (`checkpoint:decision`, `gate="blocking-human"`) is awaiting the human's reply; it is never auto-approved.
+- Reply (verbatim): `approve-spend`
+- Recorded at: 2026-11-29T03:22:04Z
+- Scope: one dev run of the 54 dev cases on claude-haiku-5-5 at effort medium, capped at US$1.00. The test split is not touched.
+- Verify at resume: `git diff --quiet 350704005c3b04e79416f74321eae6bf0b99fe61 HEAD -- . ':(exclude).planning'` exit 0, and `git status --porcelain` outside `.planning` empty.
+- Next: Task 2 (`checkpoint:human-action`, `gate="blocking-human"`), run by the human.
