@@ -302,6 +302,7 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just agent-probe` | Live: probe tools plus structured output on the agent conversation (paid, capped at US$0.10, rewrites `docs/spikes/03-agent-probe.md`) |
 | `just model-probe` | Live: probe `claude-haiku-5-5` on PDF plus structured output at several efforts (paid, capped at US$0.25, rewrites `docs/spikes/04-haiku-55-probe.md`) |
 | `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | Live: run `data/dataset` with the typed model, effort, cost cap and reserve, then grade (paid; the Phase 6 runs, each capped within the US$12 Phase 6 total) |
+| `just live-ci` | Live: the manually dispatched live tier, 20 CI-subset `dev` cases with the cache off (paid, capped at US$0.25 per run; GitHub runs it as the `Live eval` workflow in the `live-eval` environment; it reports scores against the published Haiku 5.5 dev run and never fails on them) |
 | `just replay REPORT` | Keyless: replay the published run `evals/reports/REPORT` from its fixtures in `evals/fixtures/REPORT`, then check that its scores equal the published ones; no provider key is read |
 | `just replay-all` | Keyless: replay every published run under `evals/reports`, one result line per run and a final count; non-zero if any run did not match |
 | `just replay-gate` | The CI gate, keyless: replay the CI subset from the fixtures `evals/gate/ci-subset.json` names and fail unless every counted score equals that baseline (a cache miss, an incomplete replay or an improvement fails too; there is no waiver) |
@@ -325,7 +326,7 @@ devenv does not provide Docker. Any Docker engine with compose v2 works, and it 
 
 ## Secrets and live calls
 
-The provider key is optional. Without it, `just check` runs everything against the fake model client, and `just replay REPORT`, `just replay-all` and `just replay-gate` replay committed fixtures without ever reading a key, and neither do the `read_only` modes of `just skeleton`, `just decisions` and `just dev-split` (replay-only Api, both key variables unset, even when one is exported). The live recipes (`just skeleton`, `just decisions`, `just dev-split`, `just eval-run`, `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`) exit 2 without calling the model when no key is available, with that `read_only` exception.
+The provider key is optional. Without it, `just check` runs everything against the fake model client, and `just replay REPORT`, `just replay-all` and `just replay-gate` replay committed fixtures without ever reading a key, and neither do the `read_only` modes of `just skeleton`, `just decisions` and `just dev-split` (replay-only Api, both key variables unset, even when one is exported). The live recipes (`just skeleton`, `just decisions`, `just dev-split`, `just eval-run`, `just live-ci`, `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`) exit 2 without calling the model when no key is available, with that `read_only` exception.
 
 **Without secretspec (any reviewer).** Export `CARIMBO_ANTHROPIC_API_KEY` in the shell that runs just. To keep the value out of your shell history:
 

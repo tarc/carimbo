@@ -1,0 +1,65 @@
+name: Live eval
+
+# The live tier (D-57): dispatched by hand, never by a pull request, a push or a schedule.
+# It runs in the GitHub environment live-eval (required reviewer, deployment branches limited to main),
+# which alone holds the dedicated workspace key. The key and the inputs reach one step through env:
+# and no expression appears in a run: line, so an input is never parsed as shell. The step is a just
+# recipe, which validates the inputs before it touches the key.
+# It reports scores and never gates: it is not a required check.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to run on the CI subset
+        type: choice
+        required: true
+        default: claude-haiku-5-5
+        options:
+          - claude-haiku-5-5
+          - claude-sonnet-5-5
+      max_cost_usd:
+        description: US$ cap, at most 0.25
+        type: string
+        default: "0.25"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-eval
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    environment: live-eval
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version-file: python/pyproject.toml
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+      - uses: extractions/setup-just@v4
+      - name: Live tier
+        env:
+          CARIMBO_ANTHROPIC_API_KEY: ${{ secrets.CARIMBO_ANTHROPIC_API_KEY }}
+          LIVE_MODEL: ${{ inputs.model }}
+          LIVE_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+        run: just live-ci
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-run
+          path: evals/runs/live-*
+          retention-days: 14

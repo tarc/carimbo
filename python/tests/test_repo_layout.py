@@ -156,6 +156,7 @@ def test_live_recipes_resolve_the_key_through_secretspec_and_never_echo_it() -> 
         "decisions",
         "dev-split",
         "eval-run",
+        "live-ci",
     ):
         assert any("_with-provider-key" in line for line in recipes[live]), live
 
@@ -203,6 +204,89 @@ def test_contract_job_runs_the_replay_gate_once_after_e2e() -> None:
     jobs = re.findall(r"^  ([a-z]+):\n    runs-on:", ci, flags=re.MULTILINE)
     assert jobs == ["dotnet", "python", "contract"]
     assert "just replay-gate" not in ci.replace(match["body"], "")
+
+
+LIVE_MODELS = ("claude-haiku-5-5", "claude-sonnet-5-5")
+
+
+def test_live_workflow_runs_on_manual_dispatch_only_in_the_live_eval_environment() -> None:
+    # D-57, T-06-43, T-06-47: only manual dispatch reaches the key, and no input reaches the split.
+    live = _read(".github/workflows/live-eval.yml")
+    assert "workflow_dispatch:" in live
+    for forbidden in ("pull_request", "push:", "schedule:", "pull_request_target"):
+        assert forbidden not in live, f"live-eval.yml contains {forbidden!r}"
+    for required in ("environment: live-eval", "contents: read", "persist-credentials: false"):
+        assert required in live, f"live-eval.yml lacks {required!r}"
+    assert "split" not in live.lower(), "live-eval.yml names a split"
+    assert not re.search(r"^\s+split:", live, flags=re.MULTILINE)
+    assert "cancel-in-progress: false" in live
+    assert "group: live-eval" in live
+    # The choice the workflow offers is the list the recipe accepts.
+    for model in LIVE_MODELS:
+        assert f"- {model}" in live, model
+        assert model in "\n".join(_recipes()["live-ci"]), model
+
+
+def test_live_workflow_passes_the_secret_and_inputs_only_through_env() -> None:
+    # T-06-44: an expression in a run: line is parsed as shell, so every ${{ sits on an env value.
+    live = _read(".github/workflows/live-eval.yml")
+    expression_lines = [line for line in live.splitlines() if "${{" in line]
+    assert expression_lines
+    for line in expression_lines:
+        assert re.fullmatch(r"\s+[A-Z][A-Z_]*: \$\{\{ [a-z_.A-Z]+ \}\}", line), (
+            f"an expression outside an env value: {line!r}"
+        )
+    assert live.count("secrets.") == 1
+    assert "CARIMBO_ANTHROPIC_API_KEY: ${{ secrets.CARIMBO_ANTHROPIC_API_KEY }}" in live
+    assert "LIVE_MODEL: ${{ inputs.model }}" in live
+    assert "LIVE_MAX_COST_USD: ${{ inputs.max_cost_usd }}" in live
+    defined = set(_recipes())
+    run_lines = re.findall(r"^\s*(?:-\s+)?run:\s*(.+)$", live, flags=re.MULTILINE)
+    assert run_lines == ["just live-ci"], run_lines
+    for command in run_lines:
+        match = re.fullmatch(r"just (?P<name>[A-Za-z_][A-Za-z0-9_-]*)", command.strip())
+        assert match and match["name"] in defined, command
+    # The key is bound to the one step that runs the recipe, nowhere else.
+    step = live[live.index("- name: Live tier") :]
+    assert step.index("CARIMBO_ANTHROPIC_API_KEY") < step.index("run: just live-ci")
+    assert live.index("CARIMBO_ANTHROPIC_API_KEY") > live.index("- name: Live tier")
+
+
+def test_live_ci_validates_its_inputs_before_the_key_and_fixes_the_run_arguments() -> None:
+    recipes = _recipes()
+    entry = "\n".join(recipes["live-ci"])
+    assert entry.index("LIVE_MODEL") < entry.index("_with-provider-key")
+    assert entry.index("LIVE_MAX_COST_USD") < entry.index("_with-provider-key")
+    assert "carimbo-evals run" not in entry
+    assert "Decimal" in entry
+    body = "\n".join(recipes["_live-ci-run"])
+    for needle in (
+        "--split dev --ci-subset",
+        "--max-tokens 32000",
+        "--cache-mode off",
+        "--max-cost-usd",
+        "--reserve-usd",
+        "Llm__Cache__Mode=off",
+        "GITHUB_STEP_SUMMARY",
+        "ci-subset.json",
+    ):
+        assert needle in body, f"_live-ci-run lacks {needle!r}"
+    assert _test_split_leaks(_read("justfile")) == []
+
+
+def test_ci_workflow_still_holds_no_secret_next_to_the_live_tier() -> None:
+    assert "secrets." not in _read(".github/workflows/ci.yml")
+
+
+def test_docs_name_the_live_tier_and_narrow_the_no_key_rule() -> None:
+    agents = _read("AGENTS.md")
+    secrets = _section(agents, "## Secrets and live calls")
+    # The blanket rule is narrowed to pull-request CI; the live tier's environment is named instead.
+    assert not re.search(r"(?<!PR )CI uses no provider key", secrets)
+    assert "PR CI uses no provider key" in secrets
+    assert "live-eval" in secrets and "just live-ci" in secrets
+    for name in ("README.md", "AGENTS.md"):
+        assert re.search(r"just live-ci(?![-\w])", _read(name)), f"{name} lacks `just live-ci`"
 
 
 def test_global_json_selects_mtp_and_packages_are_pinned_exactly() -> None:

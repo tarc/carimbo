@@ -72,7 +72,7 @@ decision-cases-check:
 e2e:
     uv run --project python pytest python/tests -q -m e2e
 
-# Fail unless the decision records D-18 to D-59 and the spike recommendation, schema probe and agent probe results are present.
+# Fail unless the decision records D-18 to D-59 and the spike recommendation, schema probe, agent probe and model probe results are present.
 docs-check:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -85,6 +85,8 @@ docs-check:
       || { echo "docs/spikes/02-schema-probe.md has no Result section" >&2; exit 1; }
     grep -qE '^## Result' docs/spikes/03-agent-probe.md \
       || { echo "docs/spikes/03-agent-probe.md has no Result section" >&2; exit 1; }
+    grep -qE '^## Result' docs/spikes/04-haiku-55-probe.md \
+      || { echo "docs/spikes/04-haiku-55-probe.md has no Result section" >&2; exit 1; }
     echo "docs ok"
 
 # Fail when a tracked file holds a provider-key-shaped string (sk-ant-<kind><NN>-<8+ key characters>).
@@ -449,6 +451,159 @@ _eval-run model effort max_cost reserve *flags:
       echo "traces: http://localhost:16686/search?service=carimbo-api"
     fi
     exit "${run_rc}"
+
+# The live tier (D-57), dispatched by hand from GitHub (.github/workflows/live-eval.yml) and never a required check.
+# The inputs arrive as LIVE_MODEL (claude-haiku-5-5 or claude-sonnet-5-5, default claude-haiku-5-5) and LIVE_MAX_COST_USD
+# (a decimal above 0 and at most 0.25, default 0.25). They are checked here, before the key lookup, so a bad input is refused
+# with exit 2 and never reaches the provider key or the shell of the run script.
+
+# Live tier (paid, capped at US$0.25): the 20 CI-subset dev cases with the cache off; reports scores, fails only on a cost-cap stop, harness errors or infrastructure failures.
+live-ci:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    model="${LIVE_MODEL:-claude-haiku-5-5}"
+    cap="${LIVE_MAX_COST_USD:-0.25}"
+    case "${model}" in
+      claude-haiku-5-5|claude-sonnet-5-5) ;;
+      *)
+        echo "LIVE_MODEL must be claude-haiku-5-5 or claude-sonnet-5-5" >&2
+        exit 2
+        ;;
+    esac
+    # A decimal above 0 and at most 0.25, checked as a Decimal and never by string comparison. The value goes in as an
+    # argument, not into the code.
+    if ! uv run --project python python -I -c 'import re, sys; from decimal import Decimal; v = sys.argv[1]; sys.exit(0 if re.fullmatch(r"[0-9]+(\.[0-9]+)?", v) and 0 < Decimal(v) <= Decimal("0.25") else 1)' "${cap}"; then
+      echo "LIVE_MAX_COST_USD must be a decimal above 0 and at most 0.25" >&2
+      exit 2
+    fi
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _live-ci-run "${model}" "${cap}"
+
+# The live tier steps. Runs inside _with-provider-key, so the provider key is already in the environment (value never shown).
+# The split, the CI subset and the cache mode are fixed here and no input reaches them: the held-out split cannot be selected.
+_live-ci-run model cap:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    base_url="http://127.0.0.1:5080"
+    model="{{ model }}"
+    cap="{{ cap }}"
+
+    # 1. Effort and reserve per model. The reserve is 1.5 times the largest single-case cost measured on that model, up to the cent.
+    case "${model}" in
+      # Effort medium: 06-12-SUMMARY.md EFFORT_HAIKU. Reserve: 06-13-SUMMARY.md, largest Haiku 5.5 dev case US$0.01649035.
+      claude-haiku-5-5) effort=medium; reserve=0.03 ;;
+      # Effort medium: 06-12-SUMMARY.md EFFORT_SONNET. Reserve: 06-15-SUMMARY.md, largest Sonnet 5.5 dev case US$0.11517400.
+      claude-sonnet-5-5) effort=medium; reserve=0.18 ;;
+      *)
+        echo "LIVE_MODEL must be claude-haiku-5-5 or claude-sonnet-5-5" >&2
+        exit 2
+        ;;
+    esac
+
+    # 2. A provider key is required here (value never shown).
+    if [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+      echo "provider key unset: export CARIMBO_ANTHROPIC_API_KEY (fallback ANTHROPIC_API_KEY), or store it with: secretspec set CARIMBO_ANTHROPIC_API_KEY" >&2
+      exit 2
+    fi
+
+    # 3. Ephemeral eval key, valid for this run only.
+    CARIMBO_EVAL_API_KEY="$(uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    export CARIMBO_EVAL_API_KEY
+
+    # 4. The committed dataset is the input.
+    "${just_cmd[@]}" dataset-check
+
+    # 5. Build the Api, start it in the background on loopback with the response cache off, and stop it however this script exits.
+    if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
+      echo "something already answers on ${base_url}; stop it first" >&2
+      exit 2
+    fi
+    work_dir="$(mktemp -d)"
+    api_pid=""
+    stop_api() {
+      if [ -n "${api_pid}" ] && kill -0 "${api_pid}" 2>/dev/null; then
+        kill "${api_pid}" 2>/dev/null || true
+        wait "${api_pid}" 2>/dev/null || true
+      fi
+      api_pid=""
+    }
+    cleanup() { stop_api; rm -rf "${work_dir}"; }
+    trap cleanup EXIT
+    dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
+    ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+      Llm__Cache__Mode=off \
+      dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
+    api_pid=$!
+
+    # 6. Wait for /healthz, at most 120 s. A host that does not start is a failure (exit 1).
+    healthy=0
+    for _ in $(seq 1 240); do
+      if ! kill -0 "${api_pid}" 2>/dev/null; then
+        echo "the Api exited early; log:" >&2
+        tail -n 30 "${work_dir}/api.log" >&2
+        exit 1
+      fi
+      if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
+        healthy=1
+        break
+      fi
+      sleep 0.5
+    done
+    if [ "${healthy}" -ne 1 ]; then
+      echo "the Api was not healthy after 120 s; log:" >&2
+      tail -n 30 "${work_dir}/api.log" >&2
+      exit 1
+    fi
+    grep -m1 'model gateway' "${work_dir}/api.log" || true
+
+    # 7. Run the 20 CI-subset dev cases, stop the Api, then grade whatever was recorded.
+    run_dir="evals/runs/live-$(date -u +%Y%m%dT%H%M%SZ)"
+    run_rc=0
+    uv run --project python carimbo-evals run --cases data/dataset --split dev --ci-subset --out "${run_dir}" \
+      --model "${model}" --effort "${effort}" --prompt-version extract-003 --max-repairs 2 --max-tokens 32000 \
+      --cache-mode off --max-cost-usd "${cap}" --reserve-usd "${reserve}" || run_rc=$?
+    stop_api
+    if [ -f "${run_dir}/cases.jsonl" ]; then
+      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset || true
+    fi
+
+    # 8. Compare against the published Haiku 5.5 dev run the baseline names. A refusal (another model, say) is printed, not fatal.
+    baseline_source="$(uv run --project python python -c 'import json; print(json.load(open("evals/gate/ci-subset.json"))["source"])')"
+    compare_text="${run_dir}/compare.txt"
+    if [ -f "${run_dir}/summary.json" ]; then
+      uv run --project python carimbo-evals compare --first "${baseline_source}" --second "${run_dir}" >"${compare_text}" 2>&1 || true
+    else
+      echo "no summary.json to compare" >"${compare_text}"
+    fi
+
+    # 9. Where to read the result: the job summary on GitHub, the console otherwise.
+    echo "summary: ${run_dir}/summary.md"
+    cat "${compare_text}"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      {
+        echo "## Live eval: ${model}, effort ${effort}, cap US\$${cap}"
+        echo
+        if [ -f "${run_dir}/summary.md" ]; then cat "${run_dir}/summary.md"; else echo "No summary was written."; fi
+        echo
+        echo "## Compare against ${baseline_source}"
+        echo
+        cat "${compare_text}"
+      } >>"${GITHUB_STEP_SUMMARY}"
+    fi
+
+    # 10. Exit non-zero only for a cost-cap stop (3), harness errors (4), another runner failure or an infrastructure failure (1), never for scores.
+    if [ "${run_rc}" -ne 0 ]; then
+      exit "${run_rc}"
+    fi
+    infrastructure=0
+    if [ -f "${run_dir}/summary.json" ]; then
+      infrastructure="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1]))["counts"]["infrastructure_failure"])' "${run_dir}/summary.json")"
+    fi
+    if [ "${infrastructure}" -gt 0 ]; then
+      echo "live tier: ${infrastructure} case(s) ended in an infrastructure failure" >&2
+      exit 1
+    fi
 
 # Keyless replay (D-11, D-12, D-53, D-55). None of the four recipes below uses the provider-key wrapper or secretspec, and none
 # starts a paid run: the Api runs in replay mode over committed fixtures with both provider-key variables unset, and every
