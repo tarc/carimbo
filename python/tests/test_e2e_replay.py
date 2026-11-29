@@ -471,3 +471,161 @@ def test_replay_after_one_fixture_byte_changed_exits_2_naming_the_key(
     assert refused.returncode == 2, f"{refused.stdout}\n{refused.stderr}"
     assert key in refused.stderr
     assert not out.exists()
+
+
+# --- the gate (CI-02, D-08 to D-10) over the same recording -------------------------------------
+
+FLIPPED = "nfe-0002"
+
+
+@dataclass(frozen=True)
+class GateFiles:
+    """A baseline built through init, a baseline replay and update, and what init wrote first."""
+
+    baseline: Path
+    initial: dict[str, Any]
+    init: subprocess.CompletedProcess[str]
+    update: subprocess.CompletedProcess[str]
+
+
+def _replay_baseline(
+    baseline: Path, base_url: str, api_key: str, out: Path
+) -> subprocess.CompletedProcess[str]:
+    return _evals(
+        "replay",
+        "--baseline",
+        str(baseline),
+        "--cases",
+        str(CASES_DIR),
+        "--base-url",
+        base_url,
+        "--out",
+        str(out),
+        api_key=api_key,
+    )
+
+
+@pytest.fixture(scope="module")
+def gate_files(
+    work_dir: Path, published: Published, replay_api: tuple[str, str, Path]
+) -> GateFiles:
+    base_url, api_key, _ = replay_api
+    baseline = work_dir / "gate" / "ci-subset.json"
+    init = _evals(
+        "gate",
+        "init",
+        "--report",
+        str(published.report),
+        "--fixtures",
+        str(published.fixtures),
+        "--cases",
+        str(CASES_DIR),
+        "--baseline",
+        str(baseline),
+    )
+    assert init.returncode == 0, f"{init.stdout}\n{init.stderr}"
+    initial = _read_json(baseline)
+    out = work_dir / "runs" / "gate-record"
+    replayed = _replay_baseline(baseline, base_url, api_key, out)
+    assert replayed.returncode == 0, f"{replayed.stdout}\n{replayed.stderr}"
+    summary = str(out / "summary.json")
+    update = _evals("gate", "update", "--summary", summary, "--baseline", str(baseline))
+    return GateFiles(baseline, initial, init, update)
+
+
+@pytest.fixture(scope="module")
+def fresh_summary(work_dir: Path, gate_files: GateFiles, replay_api: tuple[str, str, Path]) -> Path:
+    """A second, independent replay of the baseline: what CI would produce."""
+    base_url, api_key, _ = replay_api
+    out = work_dir / "runs" / "gate-fresh"
+    replayed = _replay_baseline(gate_files.baseline, base_url, api_key, out)
+    assert replayed.returncode == 0, f"{replayed.stdout}\n{replayed.stderr}"
+    return out / "summary.json"
+
+
+def _check(baseline: Path, summary: Path) -> subprocess.CompletedProcess[str]:
+    return _evals("gate", "check", "--summary", str(summary), "--baseline", str(baseline))
+
+
+def test_gate_init_names_the_source_and_the_subset_and_leaves_the_metrics_null(
+    published: Published, gate_files: GateFiles
+) -> None:
+    assert gate_files.init.stdout.splitlines()[0] == "gate: declared exclusions: 0"
+    initial = gate_files.initial
+    assert initial["baseline_version"] == "gate-baseline-1"
+    assert initial["cases"] == _subset()
+    assert initial["declared_exclusions"] == []
+    assert initial["metrics"] is None
+    assert initial["identity"]["config"]["efforts"] == [EFFORT]
+    assert Path(initial["source"]) == published.report
+    assert Path(initial["fixtures"]) == published.fixtures
+
+
+def test_gate_update_fills_the_metrics_and_check_passes_on_a_fresh_replay(
+    gate_files: GateFiles, fresh_summary: Path
+) -> None:
+    assert gate_files.update.returncode == 0, (
+        f"{gate_files.update.stdout}{gate_files.update.stderr}"
+    )
+    metrics = _read_json(gate_files.baseline)["metrics"]
+    assert metrics["counts"]["refused"] == 1
+    assert metrics["counts"]["truncated"] == 1
+    assert metrics["cases"][REFUSED]["status"] == "refused"
+    checked = _check(gate_files.baseline, fresh_summary)
+    assert checked.returncode == 0, f"{checked.stdout}\n{checked.stderr}"
+    lines = checked.stdout.splitlines()
+    assert lines[0] == "gate: declared exclusions: 0"
+    assert "20 cases" in checked.stdout
+
+
+def test_gate_check_refuses_a_baseline_that_init_wrote_and_update_has_not_filled(
+    work_dir: Path, gate_files: GateFiles, fresh_summary: Path
+) -> None:
+    unfilled = work_dir / "gate" / "unfilled.json"
+    unfilled.write_text(json.dumps(gate_files.initial), encoding="utf-8")
+    refused = _check(unfilled, fresh_summary)
+    assert refused.returncode == 2, f"{refused.stdout}\n{refused.stderr}"
+    assert "gate update" in refused.stderr
+
+
+def test_gate_check_fails_naming_the_case_when_one_correct_flag_is_flipped(
+    work_dir: Path, gate_files: GateFiles, fresh_summary: Path
+) -> None:
+    baseline = _read_json(gate_files.baseline)
+    flag = baseline["metrics"]["cases"][FLIPPED]["correct"]
+    baseline["metrics"]["cases"][FLIPPED]["correct"] = not flag
+    changed = work_dir / "gate" / "flipped.json"
+    changed.write_text(json.dumps(baseline), encoding="utf-8")
+    failed = _check(changed, fresh_summary)
+    assert failed.returncode == 1, f"{failed.stdout}\n{failed.stderr}"
+    assert FLIPPED in failed.stdout
+    assert failed.stdout.splitlines()[0] == "gate: declared exclusions: 0"
+
+
+def test_gate_check_fails_printing_both_values_when_one_metric_differs_by_one(
+    work_dir: Path, gate_files: GateFiles, fresh_summary: Path
+) -> None:
+    baseline = _read_json(gate_files.baseline)
+    actual = baseline["metrics"]["counts"]["success"]
+    baseline["metrics"]["counts"]["success"] = actual + 1
+    changed = work_dir / "gate" / "moved.json"
+    changed.write_text(json.dumps(baseline), encoding="utf-8")
+    failed = _check(changed, fresh_summary)
+    assert failed.returncode == 1, f"{failed.stdout}\n{failed.stderr}"
+    assert f"counts.success: baseline {actual + 1}, actual {actual}" in failed.stdout
+
+
+def test_gate_check_fails_on_a_replay_that_missed_the_cache(
+    work_dir: Path, gate_files: GateFiles, fresh_summary: Path
+) -> None:
+    """A fixtures directory short of one entry cannot even start a replay; an Api that serves it
+    would report a cache miss. Here the summary of a replay is edited to say what a miss says."""
+    summary = _read_json(fresh_summary)
+    summary["incomplete"] = True
+    summary["incomplete_detail"] = {**summary["incomplete_detail"], "cache_miss": 1}
+    missed = work_dir / "gate" / "missed-summary.json"
+    missed.write_text(json.dumps(summary), encoding="utf-8")
+    failed = _check(gate_files.baseline, missed)
+    assert failed.returncode == 1, f"{failed.stdout}\n{failed.stderr}"
+    assert "just eval-run" in failed.stdout
+    assert "just replay-gate update" in failed.stdout
