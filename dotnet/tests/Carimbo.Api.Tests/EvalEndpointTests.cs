@@ -1766,6 +1766,96 @@ public class EvalEndpointTests
         Assert.Equal(0, calls.Value);
     }
 
+    // ---------------------------------------------------------------- overrides.max_tokens (D-59)
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32000)]
+    [InlineData(128000)]
+    public async Task A_request_max_tokens_reaches_every_attempt_repairs_included_and_is_echoed(int maxTokens)
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("max_tokens", maxTokens)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(maxTokens, (int?)json["effective"]!["max_tokens"]);
+        Assert.Equal(3, json["attempts"]!.AsArray().Count);
+        Assert.Equal(3, requests.Count);
+        Assert.All(requests, request => Assert.Equal(maxTokens, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task Without_max_tokens_the_host_default_is_sent_and_echoed()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(16000, (int?)json["effective"]!["max_tokens"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Equal(16000, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task A_null_max_tokens_counts_as_absent()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync("Development", Key, AlwaysInvalidGateway(requests.Enqueue));
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("max_tokens", null)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(16000, (int?)json["effective"]!["max_tokens"]);
+        Assert.All(requests, request => Assert.Equal(16000, request.MaxTokens));
+    }
+
+    [Fact]
+    public async Task A_host_extraction_max_tokens_is_the_default_sent_and_echoed_when_no_override_is_given()
+    {
+        var requests = new ConcurrentQueue<LlmRequest>();
+        await using var host = await TestHost.StartAsync(
+            "Development",
+            Key,
+            AlwaysInvalidGateway(requests.Enqueue),
+            new Dictionary<string, string?> { ["Extraction:MaxTokens"] = "8000" });
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(8000, (int?)json["effective"]!["max_tokens"]);
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request => Assert.Equal(8000, request.MaxTokens));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("128001")]
+    [InlineData("-1")]
+    [InlineData("2.5")]
+    [InlineData("\"32000-SENTINEL\"")]
+    [InlineData("\"32000\"")]
+    [InlineData("true")]
+    [InlineData("[]")]
+    public async Task A_max_tokens_outside_one_to_128000_is_a_bad_request_with_a_fixed_message_and_no_model_call(string rawJson)
+    {
+        var calls = new Counter();
+        await using var host = await TestHost.StartAsync("Development", Key, CountingGateway(calls));
+
+        var response = await host.PostAsync(
+            Body(mutate: o => o["overrides"] = Overrides("max_tokens", JsonNode.Parse(rawJson))), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problems = json["errors"]!["overrides.max_tokens"]!.AsArray();
+        Assert.Equal("must be an integer from 1 to 128000.", (string?)Assert.Single(problems));
+        Assert.DoesNotContain("SENTINEL", json.ToJsonString());
+        Assert.Equal(0, calls.Value);
+    }
+
     [Fact]
     public async Task Concurrent_requests_with_different_repair_budgets_each_get_their_own()
     {

@@ -42,6 +42,8 @@ MAX_COST_USD = "100"
 NAME = "scripted-ci"
 MODEL = "claude-haiku-5-5"
 EFFORT = "medium"
+# The published runs pin one output cap (D-59); it is in every cache key, so a replay must re-send it.
+MAX_TOKENS = "32000"
 PROMPT_VERSION = "extract-003"
 REFUSED = "nfe-0011"
 TRUNCATED = "nfe-0017"
@@ -268,6 +270,8 @@ def published(work_dir: Path, scripted_host: tuple[str, str]) -> Published:
         PROMPT_VERSION,
         "--max-repairs",
         "2",
+        "--max-tokens",
+        MAX_TOKENS,
         "--cache-mode",
         "read_write",
         "--max-cost-usd",
@@ -425,6 +429,8 @@ def test_replay_reproduces_the_published_projection_refusal_and_truncation_inclu
     assert summary["counts"]["truncated"] == 1
     assert summary["counts"]["total"] == 20
     assert summary["config"]["efforts"] == [EFFORT]
+    # The replay re-sent the recorded cap: max_tokens is in every cache key, so another value would miss.
+    assert summary["config"]["max_tokens"] == [int(MAX_TOKENS)]
     statuses = {case["case_id"]: case["status"] for case in summary["cases"]}
     assert statuses[REFUSED] == "refused"
     assert statuses[TRUNCATED] == "truncated"
@@ -441,6 +447,9 @@ def test_replay_reproduces_the_published_projection_refusal_and_truncation_inclu
     run = _read_json(out / "run.json")
     assert Decimal(run["spent_usd"]) == 0
     assert run["overrides"]["cache_mode"] == "read_only"
+    assert run["overrides"]["max_tokens"] == int(MAX_TOKENS)
+    recorded = _read_json(published.report / "run.json")
+    assert recorded["overrides"]["max_tokens"] == int(MAX_TOKENS)
     assert _tree_hashes(published.fixtures) == before
 
 

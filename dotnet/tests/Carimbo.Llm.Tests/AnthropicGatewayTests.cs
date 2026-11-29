@@ -92,6 +92,22 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
+    public async Task A_32000_token_cap_is_sent_unchanged_as_one_non_streaming_request_without_an_sdk_refusal()
+    {
+        // D-59: the SDK derives a timeout from max_tokens and refuses long non-streaming requests only when no
+        // timeout is set; the gateway always sets one, so a 32000 cap must reach the wire as sent.
+        var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));
+        using var gateway = Gateway(handler);
+
+        await gateway.CompleteAsync(Request(model: "claude-haiku-5-5") with { MaxTokens = 32000 }, Ct);
+
+        var body = JsonNode.Parse(Assert.Single(handler.RequestBodies))!;
+        Assert.Equal(32000, body["max_tokens"]!.GetValue<int>());
+        Assert.Equal("claude-haiku-5-5", body["model"]!.GetValue<string>());
+        Assert.True(body["stream"] is null || !body["stream"]!.GetValue<bool>(), "the request must not be streamed");
+    }
+
+    [Fact]
     public async Task A_request_with_an_effort_sends_it_as_output_config_effort_next_to_the_format()
     {
         var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-haiku-end-turn.json")));

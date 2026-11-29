@@ -497,9 +497,10 @@ public class ExtractorTests
             extract.GetParameters().Select(p => p.ParameterType).ToArray());
 
         // The context may carry the reference date and the per-request overrides, and nothing else about the eval case.
+        // MaxTokens is request identity (keyed as max_tokens since llm-cache-key-1, D-27, D-59), not case metadata.
         Assert.Equal(["Overrides", "ReferenceDate"], PublicInstanceProperties(typeof(ExtractionContext)));
         Assert.Equal(
-            ["CacheMode", "Effort", "MaxRepairs", "Model", "PromptVersion", "ReplicateSalt"],
+            ["CacheMode", "Effort", "MaxRepairs", "MaxTokens", "Model", "PromptVersion", "ReplicateSalt"],
             PublicInstanceProperties(typeof(ExtractionOverrides)));
     }
 
