@@ -892,11 +892,13 @@ def test_regrading_the_committed_dev_run_changes_only_the_declared_keys(tmp_path
     assert {
         key: value for key, value in regraded.items() if key not in added | {"config", "cases"}
     } == {key: value for key, value in committed.items() if key not in added | {"config", "cases"}}
-    assert regraded["config"] == committed["config"] | {"efforts": []}
-    assert [{k: v for k, v in case.items() if k != "effort"} for case in regraded["cases"]] == (
+    assert regraded["config"] == committed["config"] | {"efforts": [], "max_tokens": []}
+    declared = {"effort", "max_tokens"}
+    assert [{k: v for k, v in case.items() if k not in declared} for case in regraded["cases"]] == (
         committed["cases"]
     )
     assert {case["effort"] for case in regraded["cases"]} == {None}
+    assert {case["max_tokens"] for case in regraded["cases"]} == {None}
     image = regraded["supplementary_rows"]["rows"]["dev"]["image_without_recipient_name"]
     assert image["cases"] == committed["headline"]["dev"]["image"]["cases"] == 21
     assert regraded["summary_version"] == committed["summary_version"] == 4

@@ -141,6 +141,7 @@ def _summary(
         "prompt_versions",
         "max_repairs",
         "efforts",
+        "max_tokens",
         "cache_modes",
         "replicate_salts",
         "schema_sha256s",
@@ -618,6 +619,28 @@ def test_a_summary_without_efforts_compares_with_one_that_has_them() -> None:
     comparison = compare.compare_summaries(older, newer)
 
     assert comparison["changed"] == {"efforts": {"first": [], "second": ["medium"]}}
+
+
+def test_max_tokens_show_as_changed_when_they_differ() -> None:
+    cases = [_case("nfe-0001", True)]
+    first = _summary(cases, max_tokens=["16000"])
+    second = _summary(cases, max_tokens=["32000"])
+
+    comparison = compare.compare_summaries(first, second)
+
+    assert comparison["changed"] == {"max_tokens": {"first": ["16000"], "second": ["32000"]}}
+    assert "max_tokens" in compare.render_markdown(comparison)
+
+
+def test_a_summary_without_max_tokens_compares_with_one_that_has_it() -> None:
+    cases = [_case("nfe-0001", True)]
+    older = _summary(cases)
+    del older["config"]["max_tokens"]
+    newer = _summary(cases, max_tokens=["32000"])
+
+    comparison = compare.compare_summaries(older, newer)
+
+    assert comparison["changed"] == {"max_tokens": {"first": [], "second": ["32000"]}}
 
 
 def test_different_case_sets_compare_on_the_intersection_and_count_what_was_left_out() -> None:
