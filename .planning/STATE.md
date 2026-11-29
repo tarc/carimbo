@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-12-PLAN.md
-last_updated: "2026-11-29T00:37:59.269Z"
+stopped_at: Completed 06-09-PLAN.md
+last_updated: "2026-11-29T02:53:52.666Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 3b510714643df45ec985fab4b1c7146052a699a7
+state_head: 1efe14e59a462caf0272c2d347107628fc0b56c3
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 98
-  completed_plans: 88
+  total_plans: 99
+  completed_plans: 89
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 11 of 20
+Plan: 12 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -149,6 +149,7 @@ Progress: [████████░░] 75%
 | Phase 06 P10 | 33 min | 2 tasks | 6 files |
 | Phase 06 P08 | 60 min | 3 tasks | 6 files |
 | Phase 06 P12 | about 1h (paused at checkpoints) | 3 tasks | 2 files |
+| Phase 06 P09 | 30 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -294,6 +295,8 @@ Recent decisions affecting current work:
 - [Phase 06]: just eval-run pins extract-003, repair budget 2 and read_write cache and takes typed model, effort, cap and reserve; the held-out split flag is only ever typed by the person after the reserve (no literal in the justfile)
 - [Phase 06]: 06-08: a narrowed replay (--ci-subset or --exclude) compares only the selected cases; the supplementary projection section is compared only when the published summary has it
 - [Phase 06]: 06-12: effort matched-medium chosen by the human (EFFORT_HAIKU=medium, EFFORT_SONNET=medium); Haiku 5.5 probe PASS, US$0.0378 spent
+- [Phase 06]: 06-09: gate init takes the identity from the published source summary; a CI-subset case with no answer (not run, infrastructure_failure, harness_error) must be declared with --exclude, reason from the source status
+- [Phase 06]: 06-09: gate update refuses an incomplete or cache-miss summary or one whose identity or case set differs; gate init may overwrite a baseline (reviewed git diff); a grader or tags bump needs a republished source and gate init
 
 ### Pending Todos
 
@@ -348,6 +351,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T00:37:59.002Z
-Stopped at: Completed 06-12-PLAN.md
+Last session: 2026-11-29T02:53:52.458Z
+Stopped at: Completed 06-09-PLAN.md
 Resume file: None
