@@ -331,17 +331,26 @@ public enum LlmFailureKind
     CacheMiss,
 }
 
-/// <summary>A provider call that did not produce a response, classified without provider types.</summary>
+/// <summary>
+/// A provider call that did not produce a response, classified without provider types. <see cref="HttpStatus"/> is the
+/// status of the last HTTP attempt only; <see cref="HttpAttempts"/> says how many attempts the call made (the SDK
+/// retries inside one call), so a caller can tell a single rejected request from a failure that follows earlier attempts
+/// that may have been billed (WR-06).
+/// </summary>
 public sealed class LlmGatewayException(
     LlmFailureKind kind,
     string message,
     int? httpStatus = null,
     string? requestId = null,
-    Exception? innerException = null) : Exception(message, innerException)
+    Exception? innerException = null,
+    int httpAttempts = 1) : Exception(message, innerException)
 {
     public LlmFailureKind Kind { get; } = kind;
 
     public int? HttpStatus { get; } = httpStatus;
+
+    /// <summary>The HTTP attempts the call made, retries included. A source that makes no retries leaves the default of 1.</summary>
+    public int HttpAttempts { get; } = httpAttempts;
 
     public string? RequestId { get; } = requestId;
 }

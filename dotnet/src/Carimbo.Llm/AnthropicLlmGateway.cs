@@ -544,18 +544,20 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
                     KindOf(status),
                     $"{api.GetType().Name} status {status}",
                     status,
-                    state.RequestId);
+                    state.RequestId,
+                    httpAttempts: state.Attempts);
             case AnthropicIOException io when IsTimeout(io.InnerException):
             case OperationCanceledException or TimeoutException:
                 return new LlmGatewayException(
                     LlmFailureKind.Timeout,
                     $"{ex.GetType().Name} after {timeout.TotalSeconds:0.##}s",
-                    requestId: state.RequestId);
+                    requestId: state.RequestId,
+                    httpAttempts: state.Attempts);
             case AnthropicIOException or HttpRequestException:
-                return new LlmGatewayException(LlmFailureKind.Network, $"{ex.GetType().Name} network failure", requestId: state.RequestId);
+                return new LlmGatewayException(LlmFailureKind.Network, $"{ex.GetType().Name} network failure", requestId: state.RequestId, httpAttempts: state.Attempts);
             case AnthropicException:
                 // The provider answered with something this SDK cannot use (for example an undecodable body).
-                return new LlmGatewayException(LlmFailureKind.ServerError, $"{ex.GetType().Name} unusable response", requestId: state.RequestId);
+                return new LlmGatewayException(LlmFailureKind.ServerError, $"{ex.GetType().Name} unusable response", requestId: state.RequestId, httpAttempts: state.Attempts);
             default:
                 return null;
         }

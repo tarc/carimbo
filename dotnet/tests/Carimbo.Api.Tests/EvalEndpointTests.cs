@@ -2010,6 +2010,25 @@ public class EvalEndpointTests
     }
 
     [Theory]
+    [InlineData(LlmFailureKind.BadRequest, 400)]
+    [InlineData(LlmFailureKind.RateLimit, 429)]
+    public async Task A_4xx_that_ends_a_retried_call_stays_unknown_because_an_earlier_attempt_may_have_been_billed(
+        LlmFailureKind kind, int httpStatus)
+    {
+        // WR-06: a 5xx or a timeout, then the 4xx. The status is the last attempt's only.
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "request rejected after a retry", httpStatus, "req_abc", httpAttempts: 2));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal(httpStatus, (int?)json["outcome"]!["failure"]!["http_status"]);
+        Assert.Null(json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Theory]
     [InlineData(LlmFailureKind.ServerError, 500)]
     [InlineData(LlmFailureKind.Overloaded, 529)]
     [InlineData(LlmFailureKind.Timeout, null)]

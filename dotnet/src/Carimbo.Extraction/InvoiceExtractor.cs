@@ -133,7 +133,8 @@ public abstract record ExtractionOutcome
         LlmFailureKind Kind,
         int? HttpStatus,
         string? RequestId,
-        string Message) : ExtractionOutcome
+        string Message,
+        int HttpAttempts = 1) : ExtractionOutcome
     {
         public override string Status => "infrastructure_failure";
     }
@@ -321,7 +322,7 @@ public sealed class InvoiceExtractor(
                     index,
                     kind,
                     promptVersion,
-                    new ExtractionOutcome.InfrastructureFailure(ex.Kind, ex.HttpStatus, ex.RequestId, ex.Message),
+                    new ExtractionOutcome.InfrastructureFailure(ex.Kind, ex.HttpStatus, ex.RequestId, ex.Message, ex.HttpAttempts),
                     [],
                     null,
                     null);

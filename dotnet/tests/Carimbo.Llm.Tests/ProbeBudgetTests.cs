@@ -59,6 +59,20 @@ public sealed class ProbeBudgetTests
         Assert.Equal(0m, budget.Committed);
     }
 
+    [Theory]
+    [InlineData(400)]
+    [InlineData(429)]
+    public void A_4xx_that_ends_a_retried_call_is_charged_the_reserve(int httpStatus)
+    {
+        var budget = new ProbeBudget(0.25m, Reserve);
+
+        // An earlier attempt of the same call may have been billed (WR-06).
+        budget.Failed(httpStatus, httpAttempts: 2);
+
+        Assert.Equal(Reserve, budget.Assumed);
+        Assert.Equal(0m, budget.Spent);
+    }
+
     [Fact]
     public void Assumed_reserves_count_against_the_budget_before_the_next_call()
     {

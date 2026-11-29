@@ -523,6 +523,34 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
+    public async Task A_failure_reports_every_http_attempt_of_the_call_and_not_only_the_last_status()
+    {
+        // WR-06: a retried call that ends in a 4xx made more than one attempt, and an earlier one may have been billed.
+        var handler = new RecordingHandler(
+            new ScriptStep((HttpStatusCode)529, ErrorBody, Instant),
+            new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(400, ex.HttpStatus);
+        Assert.Equal(2, ex.HttpAttempts);
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+    }
+
+    [Fact]
+    public async Task A_single_rejected_attempt_reports_one_http_attempt()
+    {
+        var handler = new RecordingHandler(new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(400, ex.HttpStatus);
+        Assert.Equal(1, ex.HttpAttempts);
+    }
+
+    [Fact]
     public async Task Attempts_are_counted_per_call_when_retries_are_enabled()
     {
         const string overloaded = """{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}""";

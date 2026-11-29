@@ -31,10 +31,13 @@ internal sealed class ProbeBudget(decimal limit, decimal reserve)
         }
     }
 
-    /// <summary>A call that produced no response. A known 4xx status other than 408 and 499 was rejected before generation and costs nothing.</summary>
-    public void Failed(int? httpStatus)
+    /// <summary>
+    /// A call that produced no response. A known 4xx status other than 408 and 499 on a call of one HTTP attempt was
+    /// rejected before generation and costs nothing; after a retry an earlier attempt may have been billed (WR-06).
+    /// </summary>
+    public void Failed(int? httpStatus, int httpAttempts = 1)
     {
-        if (httpStatus is not (>= 400 and < 500) or 408 or 499)
+        if (httpAttempts != 1 || httpStatus is not (>= 400 and < 500) or 408 or 499)
         {
             Assumed += reserve;
         }

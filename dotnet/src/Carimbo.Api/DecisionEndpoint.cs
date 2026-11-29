@@ -296,7 +296,8 @@ internal sealed record DecisionStepBody(
         IncurredCost.Of(
             step.Response,
             step.Failure is { Kind: "cache_miss" } ? LlmFailureKind.CacheMiss : null,
-            step.Failure?.HttpStatus);
+            step.Failure?.HttpStatus,
+            step.Failure?.HttpAttempts ?? 1);
 
     public static DecisionStepBody From(AgentStep step)
     {

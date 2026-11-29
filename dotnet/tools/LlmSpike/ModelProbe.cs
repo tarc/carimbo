@@ -245,7 +245,7 @@ internal static class ModelProbe
             }
             catch (LlmGatewayException ex)
             {
-                ledger.Failed(ex.HttpStatus);
+                ledger.Failed(ex.HttpStatus, ex.HttpAttempts);
                 var status = ex.HttpStatus?.ToString(CultureInfo.InvariantCulture) ?? "none";
                 return new CallRecord(
                     call, $"failed: {ex.Kind}, HTTP {status}", ex.HttpStatus, false, ex.HttpStatus == 400, null, false, 0m, null);

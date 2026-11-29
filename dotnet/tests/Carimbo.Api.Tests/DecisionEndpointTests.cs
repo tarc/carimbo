@@ -403,6 +403,21 @@ public class DecisionEndpointTests
     }
 
     [Fact]
+    public async Task A_step_4xx_after_a_retry_stays_unknown_because_an_earlier_attempt_may_have_been_billed()
+    {
+        await using var tools = await InProcessTools.StartAsync();
+        var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
+            LlmFailureKind.RateLimit, "rate limited after a retry", 429, "req_abc", httpAttempts: 2));
+        await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
+
+        var json = await ReadJsonAsync(await host.PostToAsync(Route, DecisionBody("dc-001"), Key));
+
+        var step = Assert.Single(json["steps"]!.AsArray())!;
+        Assert.Null(step["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+    }
+
+    [Fact]
     public async Task A_read_only_request_on_an_empty_cache_is_a_cache_miss_that_cost_nothing()
     {
         var directory = Directory.CreateTempSubdirectory("carimbo-decision-");
