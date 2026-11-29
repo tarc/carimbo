@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-09-PLAN.md
-last_updated: "2026-11-29T02:53:52.666Z"
+stopped_at: Completed 06-21-PLAN.md
+last_updated: "2026-11-29T03:14:53.379Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: 1efe14e59a462caf0272c2d347107628fc0b56c3
+state_head: cee244b11224f2658936854de75d4a27d035c57d
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 99
-  completed_plans: 89
+  completed_plans: 90
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 12 of 20
+Plan: 13 of 20
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -150,6 +150,7 @@ Progress: [████████░░] 75%
 | Phase 06 P08 | 60 min | 3 tasks | 6 files |
 | Phase 06 P12 | about 1h (paused at checkpoints) | 3 tasks | 2 files |
 | Phase 06 P09 | 30 min | 2 tasks | 9 files |
+| Phase 06 P21 | 16 min | 3 tasks | 35 files |
 
 ## Accumulated Context
 
@@ -297,6 +298,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-12: effort matched-medium chosen by the human (EFFORT_HAIKU=medium, EFFORT_SONNET=medium); Haiku 5.5 probe PASS, US$0.0378 spent
 - [Phase 06]: 06-09: gate init takes the identity from the published source summary; a CI-subset case with no answer (not run, infrastructure_failure, harness_error) must be declared with --exclude, reason from the source status
 - [Phase 06]: 06-09: gate update refuses an incomplete or cache-miss summary or one whose identity or case set differs; gate init may overwrite a baseline (reviewed git diff); a grader or tags bump needs a republished source and gate init
+- [Phase 06]: 06-21: max_tokens travels as a request override (overrides.max_tokens, effective.max_tokens), recorded per case and in config.max_tokens; just eval-run pins 32000 while Extraction:MaxTokens stays 16000 (D-59)
 
 ### Pending Todos
 
@@ -351,6 +353,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T02:53:52.458Z
-Stopped at: Completed 06-09-PLAN.md
+Last session: 2026-11-29T03:14:53.158Z
+Stopped at: Completed 06-21-PLAN.md
 Resume file: None
