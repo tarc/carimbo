@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-15-PLAN.md
-last_updated: "2026-11-29T16:09:55.383Z"
+stopped_at: Completed 06-19-PLAN.md
+last_updated: "2026-11-29T16:23:14.053Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: b0310efc3f9ad81e472a3dd3df56ebe8f7148c22
+state_head: e9b7ccd1f33e98a28e037736f70d940b3831701d
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 99
-  completed_plans: 93
+  completed_plans: 94
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 16 of 21
+Plan: 17 of 21
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -154,6 +154,7 @@ Progress: [████████░░] 75%
 | Phase 06 P13 | 36min (continuation 15min) | 3 tasks | 80 files |
 | Phase 06 P14 | 10 min | 2 tasks | 3 files |
 | Phase 06 P15 | human-gated (approval to run about 4 min of agent work) | 3 tasks | 1 files |
+| Phase 06 P19 | 15 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -305,6 +306,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-13: Haiku 5.5 dev run published as claude-haiku-5-5-dev-20261129t032614z (publish names are lowercase); US$0.29505769 spent, 54/54 complete, 0 cases without answer; text 28/30, image 4/24; Phase 6 spend US$0.3329 of 12
 - [Phase 06]: 06-14: the replay gate is a step of the contract job, so the required check names dotnet, python and contract stay unchanged; the baseline has 0 declared exclusions
 - [Phase 06]: 06-15: Sonnet 5.5 costs 11.94x Haiku 5.5 per case on ten dev cases (US$0.6379 of the US$1.50 cap); projections Haiku US$0.5399 and Sonnet US$6.4466, proposed caps US$0.70 and US$8.10 (proposals only, plan 06-16 decides); the Sonnet 32000-token overshoot bound (US$2.304) takes spend plus both caps to US$12.0747, over US$12
+- [Phase 06]: 06-19: read_only of just skeleton, dev-split and decisions is keyless (replay-only Api with both key variables unset, CARIMBO_REPLAY_CACHE_DIR names the replayed directory); paid modes keep the key check and caps
 
 ### Pending Todos
 
@@ -359,6 +361,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T16:09:55.167Z
-Stopped at: Completed 06-15-PLAN.md
+Last session: 2026-11-29T16:23:13.835Z
+Stopped at: Completed 06-19-PLAN.md
 Resume file: None
