@@ -75,6 +75,8 @@ REPLICATE_SALT_RE = re.compile(r"[A-Za-z0-9._-]{1,64}", re.ASCII)
 # Which models and prompt versions exist stays the endpoint's call: it answers an unknown one
 # with a 400.
 MAX_REPAIRS_LIMIT = 5
+# The largest output cap the endpoint's overrides.max_tokens accepts (D-59); it validates again.
+MAX_TOKENS_LIMIT = 128000
 # The effort levels the endpoint's overrides.effort accepts (D-07); it validates again.
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The manifest splits of data/dataset a run can be limited to (D-19). Which one a recipe may pass to
@@ -272,6 +274,16 @@ def run(
             "or max (default: the host's, which sends none).",
         ),
     ] = None,
+    max_tokens: Annotated[
+        int | None,
+        typer.Option(
+            "--max-tokens",
+            min=1,
+            max=MAX_TOKENS_LIMIT,
+            help="Output cap for every attempt, sent as overrides.max_tokens, 1 to 128000 "
+            "(default: the host's).",
+        ),
+    ] = None,
 ) -> None:
     """Run the selected cases through the eval endpoint and store one JSONL record per case.
 
@@ -299,6 +311,8 @@ def run(
         overrides["max_repairs"] = max_repairs
     if _effort(effort) is not None:
         overrides["effort"] = effort
+    if max_tokens is not None:
+        overrides["max_tokens"] = max_tokens
 
     try:
         selected = discover_cases(cases)

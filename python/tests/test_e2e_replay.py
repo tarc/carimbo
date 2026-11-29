@@ -42,7 +42,7 @@ MAX_COST_USD = "100"
 NAME = "scripted-ci"
 MODEL = "claude-haiku-5-5"
 EFFORT = "medium"
-# The published runs pin one output cap (D-59); it is in every cache key, so a replay must re-send it.
+# The published runs pin one output cap (D-59); it is in every cache key, so a replay re-sends it.
 MAX_TOKENS = "32000"
 PROMPT_VERSION = "extract-003"
 REFUSED = "nfe-0011"
@@ -429,8 +429,9 @@ def test_replay_reproduces_the_published_projection_refusal_and_truncation_inclu
     assert summary["counts"]["truncated"] == 1
     assert summary["counts"]["total"] == 20
     assert summary["config"]["efforts"] == [EFFORT]
-    # The replay re-sent the recorded cap: max_tokens is in every cache key, so another value would miss.
-    assert summary["config"]["max_tokens"] == [int(MAX_TOKENS)]
+    # Config values are strings, like max_repairs. The replay re-sent the recorded cap: max_tokens
+    # is in every cache key, so another value would miss.
+    assert summary["config"]["max_tokens"] == [MAX_TOKENS]
     statuses = {case["case_id"]: case["status"] for case in summary["cases"]}
     assert statuses[REFUSED] == "refused"
     assert statuses[TRUNCATED] == "truncated"

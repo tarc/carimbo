@@ -97,6 +97,7 @@ CONFIG_KEYS = {
     "prompt_versions": "prompt_version",
     "max_repairs": "max_repairs",
     "efforts": "effort",
+    "max_tokens": "max_tokens",
     "schema_sha256s": "schema_sha256",
     "pricing_versions": "pricing_version",
     "cache_modes": "cache_mode",

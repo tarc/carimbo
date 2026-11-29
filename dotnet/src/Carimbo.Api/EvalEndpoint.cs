@@ -185,6 +185,23 @@ internal static class EvalEndpoint
             effort = parsedEffort;
         }
 
+        // A JSON integer literal within the provider's limit, like max_repairs; absent and JSON null mean the host's
+        // Extraction:MaxTokens. The message is fixed text and never the submitted value (D-59, T-06-56).
+        int? maxTokens = null;
+        if (request.Overrides?.MaxTokens is { ValueKind: not JsonValueKind.Null } suppliedCap)
+        {
+            if (suppliedCap.ValueKind != JsonValueKind.Number
+                || !suppliedCap.TryGetInt32(out var cap)
+                || cap is < 1 or > ExtractionSettings.MaxTokensLimit)
+            {
+                return Invalid(
+                    "overrides.max_tokens",
+                    $"must be an integer from 1 to {ExtractionSettings.MaxTokensLimit}.");
+            }
+
+            maxTokens = cap;
+        }
+
         var buffer = new byte[(request.Document.ContentBase64.Length * 3 / 4) + 3];
         if (!Convert.TryFromBase64String(request.Document.ContentBase64, buffer, out var written))
         {
@@ -214,6 +231,7 @@ internal static class EvalEndpoint
                     Model = model,
                     MaxRepairs = maxRepairs,
                     Effort = effort,
+                    MaxTokens = maxTokens,
                 },
             };
             var result = await extractor.ExtractAsync(pdf, extractionContext, context.RequestAborted);
@@ -423,7 +441,8 @@ internal sealed record EvalOverrides(
     JsonElement? PromptVersion = null,
     JsonElement? Model = null,
     JsonElement? MaxRepairs = null,
-    JsonElement? Effort = null);
+    JsonElement? Effort = null,
+    JsonElement? MaxTokens = null);
 
 internal sealed record EvalDocument(string MediaType, string ContentBase64);
 
@@ -499,6 +518,7 @@ internal sealed record EvalResponse(
                 result.RepairPromptVersion,
                 result.MaxRepairs,
                 result.Effort is { } usedEffort ? LlmEfforts.ToWire(usedEffort) : null,
+                result.MaxTokens,
                 result.SchemaSha256,
                 pricingVersion,
                 result.ReferenceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -523,6 +543,7 @@ internal sealed record EvalEffective(
     string RepairPromptVersion,
     int MaxRepairs,
     string? Effort,
+    int MaxTokens,
     string SchemaSha256,
     string PricingVersion,
     string ReferenceDate,

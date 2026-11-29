@@ -405,6 +405,7 @@ def grade_case(
         "prompt_version": effective.get("prompt_version"),
         "max_repairs": effective.get("max_repairs"),
         "effort": effective.get("effort"),
+        "max_tokens": effective.get("max_tokens"),
         "schema_sha256": effective.get("schema_sha256"),
         "pricing_version": effective.get("pricing_version"),
         "expected": truth.expected_fields(),

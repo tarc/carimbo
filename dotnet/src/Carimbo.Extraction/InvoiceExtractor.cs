@@ -75,6 +75,13 @@ public sealed record ExtractionSettings
 
     /// <summary>The hard ceiling on repair attempts, for the host setting and for a request override.</summary>
     public const int MaxRepairsLimit = 5;
+
+    /// <summary>
+    /// The largest output cap a request override may set (D-59): the synchronous Messages API accepts 128K output
+    /// tokens for the priced Phase 6 models, Claude Haiku 5.5 and Claude Sonnet 5.5 (models overview, fetched
+    /// 2026-11-29). Claude Haiku 4.5 accepts 64K and the provider rejects more.
+    /// </summary>
+    public const int MaxTokensLimit = 128_000;
 }
 
 /// <summary>What the pipeline concluded for one document. Typed failures are never wrong answers.</summary>
@@ -156,6 +163,12 @@ public sealed record ExtractionOverrides
 
     /// <summary>The effort every attempt of this extraction is sent at (D-07); null sends none and the provider default applies.</summary>
     public LlmEffort? Effort { get; init; }
+
+    /// <summary>
+    /// The output cap every attempt of this extraction is sent with instead of <see cref="ExtractionSettings.MaxTokens"/>
+    /// (D-59), within 1..<see cref="ExtractionSettings.MaxTokensLimit"/>. Request identity, keyed since llm-cache-key-1.
+    /// </summary>
+    public int? MaxTokens { get; init; }
 }
 
 /// <summary>
@@ -202,6 +215,7 @@ public sealed record ExtractionResult(
     string RepairPromptVersion,
     int MaxRepairs,
     LlmEffort? Effort,
+    int MaxTokens,
     string SchemaSha256,
     DateOnly ReferenceDate);
 
@@ -240,11 +254,20 @@ public sealed class InvoiceExtractor(
         var model = context.Overrides.Model ?? settings.Model;
         var maxRepairs = context.Overrides.MaxRepairs ?? settings.MaxRepairs;
         var effort = context.Overrides.Effort;
+        var maxTokens = context.Overrides.MaxTokens ?? settings.MaxTokens;
         if (maxRepairs is < 0 or > ExtractionSettings.MaxRepairsLimit)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(context),
                 $"The repair budget must be between 0 and {ExtractionSettings.MaxRepairsLimit}.");
+        }
+
+        // Only the override is range-checked: the host value is the operator's own setting (D-59).
+        if (context.Overrides.MaxTokens is < 1 or > ExtractionSettings.MaxTokensLimit)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(context),
+                $"The output cap must be between 1 and {ExtractionSettings.MaxTokensLimit}.");
         }
 
         // The effective contract is resolved once, so every request, attempt and the result agree on the prompt.
@@ -266,7 +289,7 @@ public sealed class InvoiceExtractor(
             var promptVersion = index == 0 ? effective.PromptVersion : effective.RepairPromptVersion;
             var request = new LlmRequest(
                 model,
-                settings.MaxTokens,
+                maxTokens,
                 effective.Prompt,
                 document,
                 effective.OutputSchemaJson)
@@ -303,7 +326,7 @@ public sealed class InvoiceExtractor(
                     null,
                     null);
                 attempts.Add(failure);
-                return Result(context, effective, model, maxRepairs, effort, attempts, failure.Outcome, failure.Findings, failure.RawOutput);
+                return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, failure.Outcome, failure.Findings, failure.RawOutput);
             }
 
             // The stop reason decides first: a refusal or a truncated answer must never be parsed
@@ -351,11 +374,11 @@ public sealed class InvoiceExtractor(
                     }
 
                     // Spent: what is still wrong is the last candidate that parsed, not the broken answer.
-                    return Result(context, effective, model, maxRepairs, effort, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput);
+                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput);
 
                 default:
                     // Success, a typed failure, an initial schema_invalid, or a validation failure with no budget left.
-                    return Result(context, effective, model, maxRepairs, effort, attempts, outcome, findings, response.Text);
+                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, outcome, findings, response.Text);
             }
         }
 
@@ -418,6 +441,7 @@ public sealed class InvoiceExtractor(
         string model,
         int maxRepairs,
         LlmEffort? effort,
+        int maxTokens,
         IReadOnlyList<ExtractionAttempt> attempts,
         ExtractionOutcome outcome,
         IReadOnlyList<ValidationFinding> findings,
@@ -432,6 +456,7 @@ public sealed class InvoiceExtractor(
             effective.RepairPromptVersion,
             maxRepairs,
             effort,
+            maxTokens,
             effective.OutputSchemaSha256,
             context.ReferenceDate);
 }
