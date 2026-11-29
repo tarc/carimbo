@@ -317,7 +317,7 @@ Plans:
   3. Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores.
   4. A results table compares two models (or two prompt versions) with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy.
 
-**Plans:** 13/21 plans executed
+**Plans:** 14/21 plans executed
 **Wave 1**
 - [x] 06-01-PLAN.md — Tracer: effort in the model request, sent as output_config.effort, keyed (llm-cache-key-3/-4) and recorded in entry v3, every old key unchanged (wave 1)
 - [x] 06-03-PLAN.md — D-50 to D-58 recorded before any spend or holdout look (cap, pair, supplementary row, Phase 7 look, replay, cache, gate, artifacts, live tier, effort); range to D-58 (wave 1)
@@ -346,7 +346,7 @@ Plans:
 - [x] 06-13-PLAN.md — Paid Haiku 5.5 dev run (54 cases, cap US$1.00), published with its fixtures (wave 7)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 06-14-PLAN.md — Keyless replay of the dev report, the gate baseline, and `just replay-gate` in the contract job (wave 8)
+- [x] 06-14-PLAN.md — Keyless replay of the dev report, the gate baseline, and `just replay-gate` in the contract job (wave 8)
 - [ ] 06-15-PLAN.md — Paid 10-case Sonnet 5.5 dev check and the cost projection for both test runs (wave 8)
 
 **Wave 9** *(blocked on Wave 8 completion)*
@@ -413,5 +413,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 3.1. Thin Agent Slice | 13/13 | Complete    | 2026-10-22 |
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
-| 6. Gated CI and Results | 13/21 | In Progress | - |
+| 6. Gated CI and Results | 14/21 | In Progress | - |
 | 7. Deterministic checks | 0/TBD | Not started | - |

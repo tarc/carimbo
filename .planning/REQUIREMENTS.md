@@ -86,7 +86,7 @@ Scope: Milestone 1 "Extraction, measured" (brief Phases 1–4), plus a thin agen
 ### CI
 
 - [x] **CI-01**: GitHub Actions builds and tests both stacks on every PR
-- [ ] **CI-02**: PRs run the eval CI subset in cache-replay mode from committed fixtures with no secrets (fork-safe) and fail below configured per-grader thresholds (D-55: implemented as an exact baseline: any counted difference from the committed baseline fails, so no per-grader threshold is configured)
+- [x] **CI-02**: PRs run the eval CI subset in cache-replay mode from committed fixtures with no secrets (fork-safe) and fail below configured per-grader thresholds (D-55: implemented as an exact baseline: any counted difference from the committed baseline fails, so no per-grader threshold is configured)
 - [ ] **CI-03**: A live eval tier runs only for same-repo changes or manual dispatch, with a budget abort
 - [ ] **CI-04**: Cache fixtures for the published run are committed so a reviewer can replay the eval suite with no API key (D-15 refined)
 
@@ -210,7 +210,7 @@ Each v1 requirement maps to exactly one phase in `.planning/ROADMAP.md`, the pha
 | EVAL-08 | Phase 5 | Complete |
 | EVAL-09 | Phase 6 | Pending |
 | CI-01 | Phase 1 | Complete |
-| CI-02 | Phase 6 | Pending |
+| CI-02 | Phase 6 | Complete |
 | CI-03 | Phase 6 | Pending |
 | CI-04 | Phase 6 | Pending |
 | RES-01 | Phase 6 | Pending |

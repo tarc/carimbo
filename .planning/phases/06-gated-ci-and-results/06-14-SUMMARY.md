@@ -29,7 +29,7 @@ key-files:
 key-decisions:
   - "The gate step is a step of the existing contract job (RESEARCH A4), so no job is added and the ruleset's required check names dotnet, python and contract are unchanged"
   - "Zero declared exclusions: MANIFEST cases_without_answer is empty, so every one of the 20 CI-subset cases replays from a recorded answer"
-duration: about 10 min (04:48 UTC replay start to 04:56 UTC commit; includes a 4 min `just check`)
+duration: about 10 min (03:48 UTC replay start to 03:56 UTC commit; includes a 4 min `just check`)
 completed: 2026-11-29
 ---
 
