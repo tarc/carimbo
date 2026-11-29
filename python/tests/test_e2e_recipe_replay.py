@@ -398,3 +398,49 @@ def test_skeleton_read_only_with_a_missing_replay_directory_stops_the_api_naming
     assert not missing.exists()
     assert created == set()
     assert _accepted_connections(provider_listener) == 0
+
+
+# --- just dev-split 2.50 read_only --------------------------------------------------------------
+
+
+def test_dev_split_read_only_over_an_empty_cache_misses_all_54_cases_and_reaches_no_provider(
+    tmp_path: Path, provider_listener: socket.socket, clean_runs: list[Path]
+) -> None:
+    empty = tmp_path / "empty-cache"
+    empty.mkdir()
+    before = _run_names()
+    done = _run_recipe(["dev-split", "2.50", "read_only"], empty, provider_listener)
+    run_dir = _new_run_dir(clean_runs, "dev-split-", before)
+
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+    assert GATEWAY_LINE in done.stdout
+    assert NOT_A_KEY not in done.stdout + done.stderr
+    records = _records(run_dir)
+    assert len(records) == 54
+    _assert_every_case_missed(records)
+    assert Decimal(_run_json(run_dir)["spent_usd"]) == 0
+    assert list(empty.iterdir()) == []
+    assert _accepted_connections(provider_listener) == 0
+
+
+# --- just decisions 1.00 read_only --------------------------------------------------------------
+
+
+def test_decisions_read_only_over_an_empty_cache_misses_every_case_and_reaches_no_provider(
+    tmp_path: Path, provider_listener: socket.socket, clean_runs: list[Path]
+) -> None:
+    empty = tmp_path / "empty-cache"
+    empty.mkdir()
+    before = _run_names()
+    done = _run_recipe(["decisions", "1.00", "read_only"], empty, provider_listener)
+    run_dir = _new_run_dir(clean_runs, "decisions-", before)
+
+    assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
+    assert GATEWAY_LINE in done.stdout
+    assert NOT_A_KEY not in done.stdout + done.stderr
+    records = _records(run_dir)
+    assert len(records) == 8
+    _assert_every_case_missed(records)
+    assert Decimal(_run_json(run_dir)["spent_usd"]) == 0
+    assert list(empty.iterdir()) == []
+    assert _accepted_connections(provider_listener) == 0

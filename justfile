@@ -251,26 +251,42 @@ _skeleton-run max_cost max_repairs cache_mode:
 # The cap is US$2.50 per run, for this recipe only (the other live recipes keep US$1.00). The first argument is the cost
 # cap in USD; the second is the cache mode, recorded under .cache/llm, with the same meaning as in `skeleton`:
 # read_write (default) answers from the cache and stores misses, read_only replays the last recorded answers with zero
-# model calls (the provider key must still be present), refresh calls the model again, off bypasses the cache.
+# model calls and needs no provider key (replay-only Api, both key variables unset, CARIMBO_REPLAY_CACHE_DIR for another
+# directory), refresh calls the model again, off bypasses the cache.
 # The repair budget is the Api default (2). The `test` split has no recipe in Phase 5: nothing here passes it to a live run.
 dev-split max_cost="2.50" cache_mode="read_write":
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key "{{ just_executable() }}" --justfile "{{ justfile() }}" _dev-split-run {{ max_cost }} {{ cache_mode }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    if [ "{{ cache_mode }}" = "read_only" ]; then
+      exec "${just_cmd[@]}" _dev-split-run {{ max_cost }} {{ cache_mode }}
+    fi
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _dev-split-run {{ max_cost }} {{ cache_mode }}
 
-# The dev-split steps. Runs inside _with-provider-key, so the provider key is already in the environment.
+# The dev-split steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
 _dev-split-run max_cost cache_mode:
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
 
-    # 1. The provider key must be present (value never shown).
-    if [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+    # 1. read_only replays recorded answers and needs no provider key (D-12): the Api and the client run with both key
+    #    variables unset and the Api in replay-only mode, over the directory CARIMBO_REPLAY_CACHE_DIR names (default .cache/llm).
+    #    Every other mode keeps the provider-key check and .cache/llm.
+    cache_dir="${PWD}/.cache/llm"
+    key_env=(env)
+    replay_env=()
+    if [ "{{ cache_mode }}" = "read_only" ]; then
+      cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"
+      key_env=(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY)
+      replay_env=(Llm__Replay=true)
+    elif [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
       echo "provider key unset: export CARIMBO_ANTHROPIC_API_KEY (fallback ANTHROPIC_API_KEY), or store it with: secretspec set CARIMBO_ANTHROPIC_API_KEY" >&2
       exit 2
     fi
 
-    # 2. Ephemeral eval key, valid for this run only.
-    CARIMBO_EVAL_API_KEY="$(uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    # 2. Ephemeral eval key, valid for this run only (not a provider key).
+    CARIMBO_EVAL_API_KEY="$("${key_env[@]}" uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
     export CARIMBO_EVAL_API_KEY
 
     # 3. The committed dataset is the input.
@@ -293,8 +309,9 @@ _dev-split-run max_cost cache_mode:
     cleanup() { stop_api; rm -rf "${work_dir}"; }
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
-    ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      Llm__Cache__Directory="${PWD}/.cache/llm" \
+    "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+      "${replay_env[@]}" \
+      Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
 
@@ -318,15 +335,19 @@ _dev-split-run max_cost cache_mode:
       exit 1
     fi
     grep -m1 'model gateway' "${work_dir}/api.log" || true
+    if [ "{{ cache_mode }}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+      echo "the Api did not start in replay-only mode; refusing to continue" >&2
+      exit 2
+    fi
 
     # 6. Run the dev cases, stop the Api, then grade whatever was recorded.
     run_dir="evals/runs/dev-split-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
-    uv run --project python carimbo-evals run --cases data/dataset --split dev --out "${run_dir}" \
+    "${key_env[@]}" uv run --project python carimbo-evals run --cases data/dataset --split dev --out "${run_dir}" \
       --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} || run_rc=$?
     stop_api
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
+      "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
     fi
 
     # 7. Where to read the result.
@@ -576,14 +597,20 @@ replay-gate mode="check":
 
 # Live decisions: check the committed cases, start the Tools host and the Api, decide the eight cases with Claude, grade (paid, capped per run).
 # The first argument is the cost cap in USD; the second is the cache mode, recorded under .cache/llm: read_write (default)
-# answers from the cache and stores misses, read_only replays the last recorded answers with zero model calls (the provider
-# key must still be present, because the Api only registers the Anthropic gateway with a key, and the Tools host still runs,
-# because tool definitions and results are cache-key inputs), refresh calls the model again and records the new answers,
-# off bypasses the cache for this run.
+# answers from the cache and stores misses, read_only replays the last recorded answers with zero model calls and needs no
+# provider key (replay-only Api, both key variables unset, CARIMBO_REPLAY_CACHE_DIR for another directory; the Tools host
+# still runs, because tool definitions and results are cache-key inputs), refresh calls the model again and records the
+# new answers, off bypasses the cache for this run.
 decisions max_cost="1.00" cache_mode="read_write":
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key "{{ just_executable() }}" --justfile "{{ justfile() }}" _decisions-run {{ max_cost }} {{ cache_mode }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    if [ "{{ cache_mode }}" = "read_only" ]; then
+      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }}
+    fi
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }}
 
-# The decisions steps. Runs inside _with-provider-key, so the provider key is already in the environment.
+# The decisions steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
 _decisions-run max_cost cache_mode:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -591,14 +618,23 @@ _decisions-run max_cost cache_mode:
     api_url="http://127.0.0.1:5080"
     tools_url="http://127.0.0.1:5090"
 
-    # 1. The provider key must be present (value never shown).
-    if [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+    # 1. read_only replays recorded answers and needs no provider key (D-12): the Api and the client run with both key
+    #    variables unset and the Api in replay-only mode, over the directory CARIMBO_REPLAY_CACHE_DIR names (default .cache/llm).
+    #    Every other mode keeps the provider-key check and .cache/llm.
+    cache_dir="${PWD}/.cache/llm"
+    key_env=(env)
+    replay_env=()
+    if [ "{{ cache_mode }}" = "read_only" ]; then
+      cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"
+      key_env=(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY)
+      replay_env=(Llm__Replay=true)
+    elif [ -z "${CARIMBO_ANTHROPIC_API_KEY:-}" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
       echo "provider key unset: export CARIMBO_ANTHROPIC_API_KEY (fallback ANTHROPIC_API_KEY), or store it with: secretspec set CARIMBO_ANTHROPIC_API_KEY" >&2
       exit 2
     fi
 
-    # 2. Ephemeral eval key, valid for this run only.
-    CARIMBO_EVAL_API_KEY="$(uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+    # 2. Ephemeral eval key, valid for this run only (not a provider key).
+    CARIMBO_EVAL_API_KEY="$("${key_env[@]}" uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
     export CARIMBO_EVAL_API_KEY
 
     # 3. The committed cases are the inputs.
@@ -628,12 +664,13 @@ _decisions-run max_cost cache_mode:
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Tools -c Release --nologo -v q -o "${work_dir}/tools"
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
-    ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
       Tools__CasesDirectory="${PWD}/data/decision" \
       dotnet "${work_dir}/tools/Carimbo.Tools.dll" --urls "${tools_url}" >"${work_dir}/tools.log" 2>&1 &
     tools_pid=$!
-    ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      Llm__Cache__Directory="${PWD}/.cache/llm" \
+    "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+      "${replay_env[@]}" \
+      Llm__Cache__Directory="${cache_dir}" \
       Agent__ToolsUrl="${tools_url}/mcp" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${api_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
@@ -662,15 +699,19 @@ _decisions-run max_cost cache_mode:
     wait_healthy "Tools host" "${tools_url}" "${tools_pid}" "${work_dir}/tools.log"
     wait_healthy "Api" "${api_url}" "${api_pid}" "${work_dir}/api.log"
     grep -m1 'model gateway' "${work_dir}/api.log" || true
+    if [ "{{ cache_mode }}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+      echo "the Api did not start in replay-only mode; refusing to continue" >&2
+      exit 2
+    fi
 
     # 6. Run the cases, stop both hosts, then grade whatever was recorded.
     run_dir="evals/runs/decisions-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
-    uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
+    "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
       --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} || run_rc=$?
     stop_hosts
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision
+      "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision
     fi
 
     # 7. Where to read the result.

@@ -165,6 +165,43 @@ public class ReplayModeTests
         }
     }
 
+    [Fact]
+    public async Task A_decision_whose_first_model_step_has_no_fixture_is_a_cache_miss_with_no_decision_and_no_connection_with_a_key_present()
+    {
+        var directory = Directory.CreateTempSubdirectory("carimbo-replay-");
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var config = ReplayConfig(directory.FullName);
+            config["Llm:Anthropic:BaseUrl"] = $"http://127.0.0.1:{port}";
+
+            await using var tools = await InProcessTools.StartAsync();
+            await using var replay = await DecisionHost.StartAsync("Development", Key, gateway: null, tools, config);
+
+            var response = await replay.PostToAsync(DecisionEndpointTests.Route, DecisionBody("dc-001"), Key);
+            var json = await ReadJsonAsync(response);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("infrastructure_failure", (string?)json["outcome"]!["status"]);
+            Assert.Null(json["outcome"]!["decision"]);
+            Assert.Equal("cache_miss", (string?)json["outcome"]!["failure"]!["kind"]);
+            var step = Assert.Single(json["steps"]!.AsArray())!;
+            Assert.Equal("cache_miss", (string?)step["failure"]!["kind"]);
+
+            // A connection that had been opened would sit in the listener's backlog even if nobody accepted it.
+            Assert.False(listener.Pending());
+            Assert.Contains(replay.Logs.Messages, m => m.Contains(GatewayLine));
+            Assert.DoesNotContain(replay.Logs.Messages, m => m.Contains("model gateway: anthropic"));
+        }
+        finally
+        {
+            listener.Stop();
+            directory.Delete(recursive: true);
+        }
+    }
+
     // ---------------------------------------------------------------- the cache mode is locked (T-06-13)
 
     [Theory]
