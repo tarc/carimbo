@@ -1,6 +1,6 @@
 ---
 phase: 06-gated-ci-and-results
-verified: 2026-11-29T20:00:00Z
+verified: 2026-11-29T23:00:00Z
 status: human_needed
 score: 4/4 must-haves verified
 covered_files:
@@ -49,6 +49,8 @@ covered_files:
   - .planning/phases/06-gated-ci-and-results/06-21-PLAN.md
   - .planning/phases/06-gated-ci-and-results/06-21-SUMMARY.md
   - docs/RESULTS.md
+  - dotnet/src/Carimbo.Api/DecisionEndpoint.cs
+  - dotnet/src/Carimbo.Api/EvalEndpoint.cs
   - evals/gate/ci-subset.json
   - evals/reports/claude-haiku-5-5-dev-20261129t032614z/summary.json
   - evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json
@@ -58,7 +60,8 @@ covered_files:
   - python/src/carimbo_evals/publish.py
   - python/src/carimbo_evals/replay.py
   - python/src/carimbo_evals/results.py
-covered_digest: "v4:sha256:089f76755615584b84133b8e37940c81ac9354a4c06e8e2b05efafc57fc16e43"
+  - python/src/carimbo_evals/runner.py
+covered_digest: "v4:sha256:6d8542bbc0c97997564c46e11d5f5c3d5d0f1efd05086226e09925fbaabc0d9d"
 behavior_unverified: 0
 overrides_applied: 0
 human_verification:
@@ -78,9 +81,13 @@ human_verification:
 **Phase Goal:** As a reviewer, I want to see every PR gated on eval quality at no cost and reproduce the published two-model results table without an API key, so that the project's quality claims rest on evidence I can check myself.
 **Verified:** 2026-11-29
 **Status:** human_needed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes, after code review fixes (commits f5d0efa through b26e8e3). The earlier report had no `gaps:` section, so every must-have was re-checked in full against the current code at HEAD 7abd648.
 
-The phase goal is achieved in the codebase. All four ROADMAP success criteria hold against evidence I ran myself, and all six requirements are satisfied. No truth failed and no gap was found. The status is `human_needed` only because three GitHub-side checks cannot exist before the branch is pushed and merged (listed above). The eight open code review findings are judged below; none blocks a requirement.
+The phase goal is achieved in the codebase, and the review fixes did not regress it. All four ROADMAP success criteria hold against evidence I ran myself, and all six requirements are satisfied. No truth failed and no gap was found. The status is `human_needed` only because three GitHub-side checks cannot exist before the branch is pushed and merged (listed above, and held in `06-UAT.md`). All nine code review findings are now dispositioned `fixed`.
+
+## What changed since the earlier report
+
+The review fixes touched `.github/workflows/live-eval.yml` (Haiku 5.5 is the only model offered, D-63), `justfile` (`live-ci` allow-list; a grading failure or a missing summary now exits 1), `gate.py` and `replay.py` (malformed summary members refused with exit 2; replay regrades at the grader's default tolerance), `results.py` (offending line quoted with the same separator the drift check counts), `runner.py` (billed attempts of an infrastructure-failed case counted in `spent_usd`) and the Api endpoints (a provably unbilled single-attempt 4xx books zero, anything after a retry stays unknown). I re-read each of these against the success criteria and re-ran the evidence below. The warnings that the earlier report listed as open (WR-01 to WR-05) are closed, and the new ones from the incremental review (WR-06, IN-01 to IN-03) are closed too.
 
 ## Goal Achievement
 
@@ -88,10 +95,10 @@ The phase goal is achieved in the codebase. All four ROADMAP success criteria ho
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | Every PR, fork PRs included, replays the eval CI subset from committed cache fixtures with no secrets, and fails when any grader falls below its configured threshold | VERIFIED | `.github/workflows/ci.yml`: plain `pull_request` trigger, `permissions: contents: read`, no `secrets.` reference, `contract` job runs `just replay-gate`. I ran `just replay-gate` with both provider-key variables unset: 20 of 20 cases replayed from `evals/fixtures`, `spent=0`, every case `hits=1/1` (or `3/3` for repaired ones), `gate: OK: 20 cases equal gate-baseline-1`. The gate is an exact baseline, not a per-grader threshold (D-55, recorded in REQUIREMENTS.md CI-02). It is stricter: any counted difference fails, with no waiver path. `test_gate.py` covers cache miss, identity, metric, flipped case and improvement all failing; 294 phase-relevant pytest tests pass. The GitHub-side first run is a human item. |
-| 2 | A live eval tier runs only for same-repo changes or manual dispatch, and aborts when it exceeds its budget | VERIFIED (GitHub run pending) | `.github/workflows/live-eval.yml` is `workflow_dispatch` only, in environment `live-eval`, with `contents: read`, and the key and inputs only in the `env:` of one step that runs `just live-ci`. `just live-ci` validates model and cap (at most 0.25) before the key lookup, fixes split `dev`, `--ci-subset` and cache `off`, so the held-out split cannot be selected. Budget abort: `test_e2e_live_tier.py` (budget stop with exit 3 and an incomplete summary) passes in my e2e run (18 passed across the three replay and live-tier e2e files). Layout tests enforce the workflow properties. |
-| 3 | Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores | VERIFIED | Three runs under `evals/reports/` (Haiku 5.5 dev, Haiku 5.5 test, Sonnet 5.5 test), each with `summary.json`, `scores.csv`, `run.json`, `summary.md`; `git ls-files evals/reports` shows no `.jsonl` (the only tracked JSONL files are the earlier phases' `evals/results/*/cases.jsonl`, committed verbatim before this phase). Fixtures: 76, 133 and 151 files under `evals/fixtures/<run>`. I ran `just replay-all` with the provider keys unset: `3 run(s), 0 did not match` (54, 100 and 100 cases, `spent=0.00000000`, `harness_errors=0`). |
-| 4 | A results table compares two models with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy | VERIFIED | `docs/RESULTS.md` (283 lines): headline table for Haiku 5.5 and Sonnet 5.5 on the 100-case test split with cases, invoices, correct, rate, 95% interval, cost per correct invoice, p95 latency and silent-error counts; exact McNemar paired verdict (inconclusive, p 0.125); slices, per-field accuracy and a failure-tag table. The Failure analysis section reads `failure-tags-1` per model and row (digit_substitution, text_near_miss, untagged and so on), covers the image-row confound, the wrap hazard and what is not measured. I ran `carimbo-evals results --check docs/RESULTS.md`: exit 0 (every table is regenerated from, and every figure anchored to, a committed `summary.json`). I spot-checked the committed summaries: Haiku text 56 of 60, interval [0.8407, 0.9738]; Sonnet text 60 of 60, interval [0.9398, 1.0]. They match the document. |
+| 1 | Every PR, fork PRs included, replays the eval CI subset from committed cache fixtures with no secrets, and fails when any grader falls below its configured threshold | VERIFIED | `.github/workflows/ci.yml`: plain `pull_request` trigger, `permissions: contents: read`, no `secrets.` reference, `contract` job runs `just replay-gate`. I ran `env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY just replay-gate` at HEAD: the Api logged replay mode, 20 of 20 cases replayed from `evals/fixtures`, `spent=0.00000000`, `harness_errors=0`, every case `incurred=0.00000000`, and the run ended `gate: OK: 20 cases equal gate-baseline-1`. The gate is an exact baseline, not a per-grader threshold (D-55, recorded in REQUIREMENTS.md CI-02): any counted difference fails, with no waiver path. `test_gate.py` covers cache miss, identity, metric, flipped case, improvement and (new) malformed-summary refusal. The GitHub-side first run is a human item. |
+| 2 | A live eval tier runs only for same-repo changes or manual dispatch, and aborts when it exceeds its budget | VERIFIED (GitHub run pending) | `.github/workflows/live-eval.yml` is `workflow_dispatch` only, in environment `live-eval`, with `contents: read`, and the key and inputs only in the `env:` of one step that runs `just live-ci`. `just live-ci` validates the model (Haiku 5.5 only) and the cap (decimal, above 0, at most 0.25) before any key lookup, and `_live-ci-run` fixes split `dev`, `--ci-subset` and cache `off`, so the held-out split cannot be selected. The reserve of 0.03 per call fits 20 cases under the cap. Step 10 now exits non-zero for a cost-cap stop (3), harness errors, a grading failure or a missing summary, never for scores. Budget abort: `test_e2e_live_tier.py` (budget stop with exit 3 and an incomplete summary) passes in my e2e run (18 passed across the three replay and live-tier e2e files). Layout tests (`test_repo_layout.py`) enforce the workflow and recipe properties, including no `|| true` on the grade line. |
+| 3 | Each published run commits `summary.json` and a compact per-case score table under `evals/reports/`; raw JSONL stays out of git. A reviewer without an API key can replay the published run from committed fixtures and get the same scores | VERIFIED | Three runs under `evals/reports/` (Haiku 5.5 dev, Haiku 5.5 test, Sonnet 5.5 test), each with `summary.json`, `scores.csv`, `run.json`, `summary.md`; `git ls-files evals/reports evals/fixtures` lists no `.jsonl`. I ran `just replay-all` with both provider keys unset at HEAD: each run printed `model gateway: replay-only (no provider key is read)` and matched (54, 100 and 100 cases, `spent=0.00000000`, `harness_errors=0`), final line `replay-all: 3 run(s), 0 did not match`. `git status` was clean afterwards. |
+| 4 | A results table compares two models with n, confidence intervals, cost per correct invoice and p95 latency. A written failure analysis explains the main failure categories using the taxonomy | VERIFIED | `docs/RESULTS.md` headline table (Haiku 5.5 and Sonnet 5.5, 100-case test split) carries cases, invoices, correct, rate, 95% interval, cost per correct invoice, p95 latency and silent-error counts per row; an exact McNemar paired verdict (inconclusive, p 1/8); slices; per-field accuracy; and a `## Failure analysis` section per model that reads the `failure-tags-1` taxonomy (digit_substitution, text_near_miss, untagged), the image-row confound, the wrap hazard and what is not measured. I ran `carimbo-evals results --check docs/RESULTS.md --check README.md`: exit 0 (every table is regenerated from, and every figure anchored to, a committed `summary.json`). I spot-checked the committed summaries independently with node: Haiku text 56 of 60, interval [0.8407, 0.9738]; Sonnet text 60 of 60, interval [0.9398, 1]; both match the table. |
 
 **Score:** 4/4 truths verified (0 behavior-unverified). The budget-abort truth is behavior-dependent and has a passing behavioral test.
 
@@ -100,18 +107,18 @@ The phase goal is achieved in the codebase. All four ROADMAP success criteria ho
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
 | `.github/workflows/ci.yml` | Fork-safe PR gate | VERIFIED | Wired: `contract` job runs `just replay-gate`. |
-| `.github/workflows/live-eval.yml` | Dispatch-only live tier | VERIFIED | Wired to `just live-ci`; environment `live-eval`. |
-| `justfile` recipes `replay`, `replay-all`, `replay-gate`, `live-ci`, `eval-run` | Keyless replay and capped live recipes | VERIFIED | Replay recipes run under `env -u` for both key variables and never use `_with-provider-key`; both replay recipes ran green for me. |
-| `evals/gate/ci-subset.json` | Exact baseline over 20 dev cases | VERIFIED | Consumed by `gate check`; `gate: OK` on a clean replay. |
+| `.github/workflows/live-eval.yml` | Dispatch-only live tier | VERIFIED | Wired to `just live-ci`; environment `live-eval`; Haiku 5.5 the only option. |
+| `justfile` recipes `replay`, `replay-all`, `replay-gate`, `live-ci`, `eval-run` | Keyless replay and capped live recipes | VERIFIED | Replay recipes ran green with both key variables unset; `live-ci` reads the key only inside `_with-provider-key`, after input validation. |
+| `evals/gate/ci-subset.json` | Exact baseline over 20 dev cases | VERIFIED | Consumed by `gate check`; `gate: OK` on a clean replay; also the source of the `live-ci` compare baseline. |
 | `evals/reports/*` (3 runs) and `evals/fixtures/*` | Published runs and replay fixtures | VERIFIED | Replay matches all three. |
 | `docs/RESULTS.md` | Two-model table and failure analysis | VERIFIED | Drift lint passes. |
-| `python/src/carimbo_evals/{gate,replay,publish,results}.py` | Gate, replay, publish, results | VERIFIED | Substantive, wired to the CLI and recipes, covered by passing tests. |
+| `python/src/carimbo_evals/{gate,replay,publish,results,runner}.py` | Gate, replay, publish, results, runner | VERIFIED | Substantive, wired to the CLI and recipes, covered by passing tests. |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `ci.yml` contract job | `just replay-gate` | `run:` step | WIRED | Present at the end of the job's step list. |
+| `ci.yml` contract job | `just replay-gate` | `run:` step | WIRED | Present in the job's step list. |
 | `just replay-gate` | replay-only Api, `carimbo-evals gate check` | `_with-replay-api` | WIRED | Log shows `model gateway: replay-only (no provider key is read)`. |
 | `live-eval.yml` | `just live-ci` | env-only step | WIRED | No `${{` in any `run:` line. |
 | `docs/RESULTS.md` tables | committed `summary.json` | `carimbo-evals results --check` | WIRED | Run in `just py-check` and by me. |
@@ -121,20 +128,21 @@ The phase goal is achieved in the codebase. All four ROADMAP success criteria ho
 
 | Artifact | Data | Source | Real data | Status |
 |----------|------|--------|-----------|--------|
-| `docs/RESULTS.md` tables and figures | per-model rates, intervals, costs | committed `summary.json` and `run.json`, regenerated by `results --write` | Yes (recorded live runs, US$0.50 Haiku and US$6.63 Sonnet notional) | FLOWING |
+| `docs/RESULTS.md` tables and figures | per-model rates, intervals, costs | committed `summary.json` and `run.json`, regenerated by `results --write` | Yes (recorded live runs) | FLOWING |
 | Gate baseline | per-case grades | recorded cache entries replayed through the real Api and grader | Yes | FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Keyless PR gate | `env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY just replay-gate` | `gate: OK: 20 cases equal gate-baseline-1`, exit 0 | PASS |
-| Reviewer reproduces all published runs | same env, `just replay-all` | `3 run(s), 0 did not match`, exit 0 | PASS |
-| Results document is derived from committed files | `carimbo-evals results --check docs/RESULTS.md` | exit 0 | PASS |
-| Gate, replay, publish, results, README drift and layout tests | `pytest test_gate test_results test_results_drift test_publish test_replay test_readme_drift test_repo_layout` | 294 passed | PASS |
+| Keyless PR gate | `env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY devenv shell -- just replay-gate` | `gate: OK: 20 cases equal gate-baseline-1` | PASS |
+| Reviewer reproduces all published runs | same env, `just replay-all` | `3 run(s), 0 did not match` | PASS |
+| Results and README derived from committed files | `carimbo-evals results --check docs/RESULTS.md --check README.md` | exit 0 | PASS |
+| Gate, replay, publish, results, README drift and layout tests | `pytest test_gate test_results test_results_drift test_publish test_replay test_readme_drift test_repo_layout` | 321 passed | PASS |
 | Live tier budget abort and replay e2e | `pytest test_e2e_live_tier test_e2e_replay test_e2e_recipe_replay -m e2e` | 18 passed | PASS |
+| Full offline regression (orchestrator, HEAD 7abd648) | `just check` | exit 0: .NET build, format and tests failed 0; pytest 3608 passed; e2e 35 passed; schema, datagen, dataset, decision-cases, docs and secrets checks ok | PASS (relied on) |
 
-I ran no paid recipe, read no key and made no GitHub write call. The orchestrator's own `just check` at HEAD (exit 0) is consistent with these results.
+I ran no paid recipe, read no key and made no GitHub write call.
 
 ### Probe Execution
 
@@ -142,7 +150,7 @@ No `probe-*.sh` scripts are declared or present. Not applicable.
 
 ### Requirements Coverage
 
-Every requirement ID in the phase's PLAN frontmatter is among the six the ROADMAP lists, and REQUIREMENTS.md maps no other ID to Phase 6, so there are no orphaned requirements.
+Every requirement ID in the phase's PLAN frontmatter (EVAL-09, CI-02, CI-03, CI-04, RES-01, RES-02) is one of the six the ROADMAP lists, and REQUIREMENTS.md maps no other ID to Phase 6, so there are no orphaned requirements.
 
 | Requirement | Description | Status | Evidence |
 |-------------|-------------|--------|----------|
@@ -153,36 +161,27 @@ Every requirement ID in the phase's PLAN frontmatter is among the six the ROADMA
 | RES-01 | Results table of two models with n, intervals, cost per correct invoice and p95 latency | SATISFIED | `docs/RESULTS.md` headline table. |
 | RES-02 | Written failure analysis using the taxonomy | SATISFIED | `docs/RESULTS.md` Failure analysis section. |
 
-### Code Review Findings (06-REVIEW-DISPOSITION.md, all `open`)
+### Code Review Findings (06-REVIEW-DISPOSITION.md)
 
-None is critical, and none blocks a requirement or a success criterion. They are reported as warnings.
+Nine findings, all `fixed`, `open: 0`. I confirmed the fix commits exist in `git log` (f5d0efa, 3acf718, 150597c, 7da3bf3, a1fd97c, 4cc5247, 5b066a3, 616da8f, b26e8e3) and that the behaviors that bear on the success criteria hold in the current code: the live workflow offers Haiku 5.5 only (WR-03), `live-ci` keeps `grade_rc` and exits 1 on a grading failure or a missing summary (WR-04), and gate and replay refuse malformed summaries (IN-03). The published runs were not regenerated (nothing under `evals/reports`, `evals/fixtures`, `evals/gate` changed in the fix commits), and `docs/RESULTS.md` and the README disclose the US$0.1386 difference between the notional and recorded Sonnet totals, which the runner now counts from here on (D-62).
 
-| Finding | Judgment | Why it does not block |
-|---------|----------|-----------------------|
-| WR-01 `spent_usd` omits an answered attempt of a case that ends `infrastructure_failure` | Warning | Understates one total by US$0.1386 on the Sonnet run. The cap stays conservative. D-61, `docs/RESULTS.md` and the README all disclose it and give both totals (US$8.1056 notional, US$7.9670 recorded). The published numbers are not affected. |
-| WR-02 provably unbilled HTTP 4xx failures charged the full reserve | Warning | Caused the false `cost_cap` stop of the first Sonnet attempt (D-61). It fails safe (stops early) and so cannot overspend. It could make a `live-ci` run exit 3 during a billing outage. |
-| WR-03 `live-eval.yml` offers Sonnet 5.5, which cannot finish 20 cases under US$0.25 | Warning | CI-03 requires a dispatch-only tier with a budget abort. Haiku 5.5 is the default and fits (the 54-case dev run cost about US$0.295, so 20 cases cost roughly US$0.11 against a US$0.25 cap). The Sonnet option aborts at its budget, which is the specified behavior, but it is unusable. Remove it or document it in a follow-up. |
-| WR-04 `live-ci` swallows a grading failure and can exit 0 with no summary | Warning | Reduces the tier's reporting value, and the tier reports scores and never gates. Fix before relying on the tier. |
-| WR-05 model probe budget undercounts billed calls without a response | Warning | Affects a one-off dev tool (`just model-probe`), already run within its cap (US$0.0378). |
-| IN-01 to IN-03 | Info | Edge-case robustness of replay and gate entry points on malformed or foreign summaries. The committed summaries are valid, as the passing replay shows. |
-
-I recommend triaging WR-01 to WR-04 before the live tier is first dispatched. In particular, WR-02 and WR-04 change what a green or red `Live eval` run means.
+The two billing-rule fixes (WR-01/WR-06 attempt-level accounting, WR-02 free provider-rejected 4xx) are marked "requires human verification" in `06-REVIEW-FIX.md`. They affect only the live tier's cost-cap arithmetic, are covered by new .NET and Python tests that pass in `just check`, and do not touch a success criterion. They are advisory for the maintainer's first live dispatch (UAT items 2 and 3 exercise them).
 
 ### Anti-Patterns Found
 
-I found no debt marker (`TBD`, `FIXME`, `XXX`) gap and no stub among the files I traced. The review reports 0 critical findings. `06-SECURITY.md` records `threats_open: 0` (79 threat rows merged from the plans, all closed).
+No `TBD`, `FIXME` or `XXX` marker in the workflow, justfile, `gate.py`, `replay.py`, `results.py`, `publish.py` or `docs/RESULTS.md`. No stub among the files traced. `06-SECURITY.md` records `threats_open: 0`.
 
 ### Human Verification Required
 
-See the `human_verification` frontmatter. The three items are the first CI run of the `contract` job on the pushed branch, and the two manual `Live eval` dispatches (US$0.01 then US$0.25), recorded in UAT. They are the only checks left, and none of them is a gap.
+See the `human_verification` frontmatter; the same three items are in `06-UAT.md`, all `pending`: the first CI run of the `contract` job on the pushed branch, and the two manual `Live eval` dispatches (US$0.01 then US$0.25). None is a gap.
 
 ### Post-verification bookkeeping (not gaps)
 
-AGENTS.md says that before `/gsd-ship` the README Status row for Phase 6 reads `Complete (YYYY-MM-DD)` and a `- Phase 6:` bullet in Verification and UAT links this file. At verification time the README still reads `Not started` for Phase 6, has no Phase 6 verification bullet, and the ROADMAP list marks Phase 6 `[ ]`. The README intro says these are written after verification. They are not gaps in the phase's deliverables, but `test_readme_drift.py` will fail once the ROADMAP marks Phase 6 complete until the README is updated, and `/gsd-ship` should not run before that.
+AGENTS.md says that before `/gsd-ship` the README Status row for Phase 6 reads `Complete (YYYY-MM-DD)` and a `- Phase 6:` bullet in Verification and UAT links this file. At verification time the README intro still says Phase 6 "is awaiting verification", the Phase 6 Status row is not yet written, and the ROADMAP list marks Phase 6 `[ ]` (REQUIREMENTS.md already marks the six IDs Complete). These are written after verification and are not gaps in the deliverables, but `test_readme_drift.py` will fail once the ROADMAP marks Phase 6 complete until the README is updated, and `/gsd-ship` should not run before that.
 
 ### Gaps Summary
 
-No gaps. The goal holds: a reviewer with no API key can run `just replay-gate` and `just replay-all` and reproduce the PR gate and the three published runs exactly, and `docs/RESULTS.md` is mechanically bound to the committed summaries. The two departures (plan 06-21 added after the max_tokens truncation, D-59; the Sonnet test run re-run after the workspace spend limit, D-61) are recorded in the SUMMARYs and DECISIONS and are visible in the published results document.
+No gaps. The goal holds at HEAD 7abd648: a reviewer with no API key can run `just replay-gate` and `just replay-all` and reproduce the PR gate and the three published runs exactly, and `docs/RESULTS.md` is mechanically bound to the committed summaries. The review fixes strengthened the live tier (single model, grading failures now fail the job, cost accounting counts billed attempts) without changing any published number.
 
 ---
 
