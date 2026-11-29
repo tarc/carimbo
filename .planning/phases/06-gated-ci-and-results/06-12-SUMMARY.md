@@ -22,7 +22,12 @@ requirements-completed: []
 
 ## Spend approval
 
-Pending. Task 1 (`checkpoint:decision`, `gate="blocking-human"`) is waiting for the human's reply. Never auto-approved.
+Task 1 (`checkpoint:decision`, `gate="blocking-human"`), never auto-approved.
+
+- Reply (verbatim): `approve-probe`
+- Recorded at (UTC): 2026-11-29T00:21:16Z
+- Both verify commands passed against CHECK_SHA 3c09e5a5b57cb6e3712f9201228076fef250a5b6 before this was written: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0, and `git status --porcelain -- . ':(exclude).planning'` empty.
+- Next: Task 2, the human runs `just model-probe` (cap US$0.25). No agent runs it.
 
 ## Phase 6 spend
 
