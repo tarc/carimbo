@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 06
-current_phase_name: Gated CI and Results
-status: verifying
-stopped_at: Completed 06-18-PLAN.md
-last_updated: "2026-11-29T18:57:05.640Z"
-last_activity: 2026-11-28
-last_activity_desc: Phase 06 execution started
-state_head: 15e250e611f4da755816980f00b336526ee6d79b
+current_phase: 07
+current_phase_name: Deterministic checks
+status: planning
+stopped_at: Phase 06 complete, ready to plan Phase 07
+last_updated: "2026-11-29T23:20:26.952Z"
+last_activity: 2026-11-29
+last_activity_desc: Phase 06 complete, transitioned to Phase 07
+state_head: 0e7d622dcbc86b4d59295ca69df27e962b78e062
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 99
   completed_plans: 99
-  percent: 75
+  percent: 88
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-06)
+See: .planning/PROJECT.md (updated 2026-11-29)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 06 — Gated CI and Results
+**Current focus:** Phase 07 — Deterministic checks
 
 ## Current Position
 
-Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 21 of 21
-Status: Phase complete — ready for verification
-Last activity: 2026-11-28 — Phase 06 execution started
+Phase: 07 — Deterministic checks
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-29 — Phase 06 complete, transitioned to Phase 07
 
-Progress: [████████░░] 75%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 78
+- Total plans completed: 99
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -51,6 +51,7 @@ Progress: [████████░░] 75%
 | 03.1 | 13 | - | - |
 | 04 | 12 | - | - |
 | 05 | 13 | - | - |
+| 06 | 21 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -328,7 +329,7 @@ None yet.
 
 ### Blockers/Concerns
 
-- [Phase 6]: The model pair, CI subset size and thresholds are still open. Calibrate them from the first baseline run.
+- [Phase 06]: All 9 code review findings are fixed (06-REVIEW-DISPOSITION.md); 59 threats closed, 2 accepted (06-SECURITY.md). The phase PR #12 was merged before the README Status row and ROADMAP completion were written, so those land in a follow-up PR from the same branch. The live tier is report-only: the UAT US$0.25 run showed run-to-run drift on 4 of 20 cases (regressed 1, worsened 2, improved 1) with no change in the exact McNemar verdict.
 - [Phase 2]: Code review warnings WR-02 to WR-06 and info items IN-01 to IN-08 stay open (02-REVIEW-DISPOSITION.md); none blocked verification. WR-02 (recipient UF "EX" for exports flagged UF_UNKNOWN) and WR-06 (schema-check cannot see new or staged artifacts) are the ones most likely to matter later.
 - [Phase 2]: The 02-13 re-review (02-REVIEW.md, now scoped to the 02-13 delta) adds WR-01 (test_danfe_labels totals-label substring checks cannot fail for VALOR DO ICMS, BASE DE CÁLCULO DO ICMS, DESCONTO) and WR-02 (the recipient-name rule truncates a name containing " - "). Also: RepairFeedback REGIME_CODE_MISMATCH still says "CST column" (a fix needs a new repair-prompt version), and extract-003 is unmeasured live until the next paid run.
 - [Phase 03]: Code review warnings WR-01 to WR-05 and info items IN-01 to IN-03 stay open (03-REVIEW-DISPOSITION.md); none blocked verification.
@@ -373,6 +374,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T18:57:05.418Z
-Stopped at: Completed 06-18-PLAN.md
+Last session: 2026-11-29T23:40:00Z
+Stopped at: Phase 06 complete, ready to plan Phase 07
 Resume file: None
