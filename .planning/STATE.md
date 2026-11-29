@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 06
 current_phase_name: Gated CI and Results
 status: executing
-stopped_at: Completed 06-21-PLAN.md
-last_updated: "2026-11-29T03:14:53.379Z"
+stopped_at: Completed 06-13-PLAN.md
+last_updated: "2026-11-29T03:43:07.136Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 06 execution started
-state_head: cee244b11224f2658936854de75d4a27d035c57d
+state_head: 504dc20f7c4d0fd0355812ad345228481331ba7f
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 99
-  completed_plans: 90
+  completed_plans: 91
   percent: 75
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-06)
 ## Current Position
 
 Phase: 06 (Gated CI and Results) — EXECUTING
-Plan: 13 of 21
+Plan: 14 of 21
 Status: Ready to execute
 Last activity: 2026-11-28 — Phase 06 execution started
 
@@ -151,6 +151,7 @@ Progress: [████████░░] 75%
 | Phase 06 P12 | about 1h (paused at checkpoints) | 3 tasks | 2 files |
 | Phase 06 P09 | 30 min | 2 tasks | 9 files |
 | Phase 06 P21 | 16 min | 3 tasks | 35 files |
+| Phase 06 P13 | 36min (continuation 15min) | 3 tasks | 80 files |
 
 ## Accumulated Context
 
@@ -299,6 +300,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: gate init takes the identity from the published source summary; a CI-subset case with no answer (not run, infrastructure_failure, harness_error) must be declared with --exclude, reason from the source status
 - [Phase 06]: 06-09: gate update refuses an incomplete or cache-miss summary or one whose identity or case set differs; gate init may overwrite a baseline (reviewed git diff); a grader or tags bump needs a republished source and gate init
 - [Phase 06]: 06-21: max_tokens travels as a request override (overrides.max_tokens, effective.max_tokens), recorded per case and in config.max_tokens; just eval-run pins 32000 while Extraction:MaxTokens stays 16000 (D-59)
+- [Phase 06]: 06-13: Haiku 5.5 dev run published as claude-haiku-5-5-dev-20261129t032614z (publish names are lowercase); US$0.29505769 spent, 54/54 complete, 0 cases without answer; text 28/30, image 4/24; Phase 6 spend US$0.3329 of 12
 
 ### Pending Todos
 
@@ -353,6 +355,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T03:14:53.158Z
-Stopped at: Completed 06-21-PLAN.md
+Last session: 2026-11-29T03:43:06.916Z
+Stopped at: Completed 06-13-PLAN.md
 Resume file: None
