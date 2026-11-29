@@ -93,7 +93,7 @@ Task IDs are `<plan>-T<n>`. Paid and human steps are manual by design (D-06, D-1
 | 06-20-T2 | 06-20 | 9 | RES-01 | T-06-41 | paired verdict recorded; total Phase 6 spend at most US$12 | CLI + script | `devenv shell -- uv run --project python carimbo-evals compare --first ... --second ...`; spend-total script | ✅ | ⬜ pending |
 | 06-18-T1 | 06-18 | 10 | RES-01 (D-20, D-21) | T-06-48 | RESULTS.md blocks rendered from committed reports and checked | CLI + pytest | `devenv shell -- uv run --project python carimbo-evals results --check docs/RESULTS.md` | ❌ W0 (created in task) | ⬜ pending |
 | 06-18-T2 | 06-18 | 10 | RES-02 (D-22) | T-06-48, T-06-49 | failure analysis and README figures anchored; Status row not Complete | CLI + pytest | `devenv shell -- uv run --project python carimbo-evals results --check docs/RESULTS.md README.md` | ✅ (extend) | ⬜ pending |
-| 06-18-T3 | 06-18 | 10 | RES-01, RES-02 | T-06-50 | D-59, range D-59, evals/reports links checked; every gate and every replay green | full suite | `devenv shell -- just check`; `devenv shell -- just replay-all` | ✅ | ⬜ pending |
+| 06-18-T3 | 06-18 | 10 | RES-01, RES-02 | T-06-50 | D-60, range D-60, evals/reports links checked; every gate and every replay green | full suite | `devenv shell -- just check`; `devenv shell -- just replay-all` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
