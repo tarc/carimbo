@@ -35,7 +35,20 @@ Phase 6 spend so far: US$0.97071659 (probe 0.0378 + Haiku 5.5 dev 0.29505769 + S
 
 ## Cost decision
 
-Awaiting the human's reply (options: accept-caps, change-sonnet-effort, stop, or own caps and reserves written out). CAP_HAIKU_TEST, RESERVE_HAIKU_TEST, CAP_SONNET_TEST and RESERVE_SONNET_TEST are not set.
+Decided at 2026-11-29T16:27:05Z (UTC), by the human, with their own caps and reserves.
+
+Reply, verbatim: `Haiku 0.70 reserve 0.03, Sonnet 7.90 reserve 0.18`
+
+| value | US$ |
+|---|---|
+| CAP_HAIKU_TEST | 0.70 |
+| RESERVE_HAIKU_TEST | 0.03 |
+| CAP_SONNET_TEST | 7.90 |
+| RESERVE_SONNET_TEST | 0.18 |
+
+- Budget check: 0.97071659 + 0.70 + 7.90 = US$9.57071659, at most US$12.00. No change to D-50.
+- The human chose a Sonnet cap of 7.90, below the proposed 8.10 and at the largest cap that keeps both in-flight overshoot bounds inside US$12: 0.97071659 + 0.70 + 7.90 + 0.1152 + 2.3040 = US$11.98991659, at most US$12.00.
+- EFFORT_HAIKU = EFFORT_SONNET = `medium`; both runs use `extract-003`, repair budget 2 and `max_tokens` 32000 (D-59).
 
 ## Phase 6 spend
 
