@@ -60,6 +60,14 @@ Run on 2026-11-29, between 16:27Z and 16:33Z (UTC), with the second verify comma
 
 CHECK_SHA: `e31de7b1b6e80b6c2b511483ee077fde054c80a0` (HEAD when the check ran; the working tree was clean, and the commit that records this section changes only `.planning`).
 
+## Spend approval (Haiku test)
+
+Approved at 2026-11-29T16:34:27Z (UTC), by the human.
+
+Reply, verbatim: `approve-test-run`
+
+The first verify command of Task 2 was re-run against CHECK_SHA `e31de7b1b6e80b6c2b511483ee077fde054c80a0` and exited 0: nothing outside `.planning` differs from CHECK_SHA, and the working tree outside `.planning` is clean. Approved for the Haiku 5.5 test run with CAP_HAIKU_TEST US$0.70 and RESERVE_HAIKU_TEST US$0.03. The human runs it in Task 3; Claude does not.
+
 ## Phase 6 spend
 
 US$0.97071659 of US$12 so far (D-50). No test run has been spent.
