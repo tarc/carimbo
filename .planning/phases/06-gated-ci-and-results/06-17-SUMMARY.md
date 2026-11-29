@@ -38,7 +38,9 @@ HAIKU_TEST_RUN completed and was not capped (06-16-SUMMARY.md, checked against `
 
 ## Spend approval (Sonnet test)
 
-Pending. Task 2 awaits the human's reply, `approve-test-run` or `stop`. Nothing is inferred.
+Recorded at 2026-11-29T17:55:06Z (UTC): `approve-test-run` (the human's reply, typed verbatim, not inferred).
+
+Approved: one run of claude-sonnet-5-5 on the 100 test-split cases at EFFORT_SONNET `medium`, capped at CAP_SONNET_TEST US$7.90 with RESERVE_SONNET_TEST US$0.18. The human types the D-49 flag `--allow-test-split` in Task 3; Claude does not run it. The running Phase 6 spend including the Haiku test run is US$1.47076310; with CAP_SONNET_TEST it is US$9.37076310, at most US$12.00.
 
 ## Phase 6 spend
 
