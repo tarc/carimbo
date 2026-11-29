@@ -818,7 +818,9 @@ def _lint_region(text: str, start: int, end: int, spans: list[tuple[int, int]]) 
     problems: list[str] = []
     for found in _FIGURE_RE.finditer("".join(chars)):
         line = _line_of(text, start + found.start())
-        shown = text.splitlines()[line - 1].strip()
+        # Split on "\n" only, as _line_of counts: str.splitlines also breaks on \r, \x0b, \x0c,
+        # \x1c to \x1e, \x85, U+2028 and U+2029, and would quote another line.
+        shown = text.split("\n")[line - 1].strip()
         problems.append(
             f"line {line}: figure {found.group()} is not anchored, marked not measured or "
             f"excluded: {shown}"

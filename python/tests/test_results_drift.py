@@ -143,6 +143,19 @@ def test_a_problem_quotes_the_line_and_its_number() -> None:
     assert "line 2" in problems[0] and "the run had 12 cases" in problems[0]
 
 
+@pytest.mark.parametrize(
+    "separator", ["\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+)
+def test_a_problem_quotes_the_line_it_numbers_when_the_text_holds_another_line_separator(
+    separator: str,
+) -> None:
+    # IN-02: the number counts "\n" only, so the quoted line must be split on "\n" only.
+    problems = lint(f"first{separator}second\nthe run had 12 cases\nlast")
+    assert len(problems) == 1
+    assert "line 2" in problems[0] and "the run had 12 cases" in problems[0]
+    assert "second" not in problems[0]
+
+
 # One entry per class of DIGIT_EXCLUSIONS: lines that pass unmarked, and near misses that fail.
 CLASS_CASES: dict[str, tuple[list[str], list[str]]] = {
     "iso_date": (["on 2026-11-13 it ran"], ["in 2026", "in 2026-11"]),
