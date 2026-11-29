@@ -413,6 +413,45 @@ async def test_a_billed_attempt_counts_against_the_cap_before_the_next_dispatch(
     assert report.spent_usd == Decimal("0.10")
 
 
+async def test_many_http_400_infrastructure_failures_do_not_stop_a_run_at_the_cap(
+    tmp_path: Path,
+) -> None:
+    # D-61: a provider that refuses every call with HTTP 400 (a spend limit) reached no model and
+    # billed nothing. The endpoint reports incurred 0 for such an attempt (WR-02), so the run must
+    # record every failure and not stop at the cap on assumed reserve.
+    cases = _make_cases(tmp_path / "cases", 40)
+    seen: list[str] = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        case_id = json.loads(request.content)["case_id"]
+        seen.append(case_id)
+        body = _body(case_id, None)
+        body["outcome"] = {
+            "status": "infrastructure_failure",
+            "invoice": None,
+            "failure": {"kind": "bad_request", "http_status": 400, "message": "limit"},
+            "raw_output": None,
+        }
+        body["incurred_cost_usd"] = "0.00000000"
+        body["attempts"] = [{"incurred_cost_usd": "0.00000000"}]
+        return httpx2.Response(200, json=body)
+
+    report = await _run(
+        tmp_path,
+        cases,
+        httpx2.MockTransport(handler),
+        concurrency=1,
+        max_cost_usd=Decimal("0.25"),
+        reserve_usd=Decimal("0.18"),
+    )
+    assert len(seen) == 40
+    assert report.completed == 40
+    assert report.stopped_reason is None
+    assert report.spent_usd == Decimal(0)
+    assert report.assumed_usd == Decimal(0)
+    assert report.unpriced_cases == 0
+
+
 async def test_a_resumed_replay_charges_earlier_records_on_incurred_cost(tmp_path: Path) -> None:
     cases = _make_cases(tmp_path / "cases", 4)
     first, _ = _priced_transport("0.30", "0.00000000")

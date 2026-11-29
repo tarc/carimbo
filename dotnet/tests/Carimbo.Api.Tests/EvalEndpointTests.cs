@@ -1988,6 +1988,66 @@ public class EvalEndpointTests
         AssertTopLevelEqualsSums(json);
     }
 
+    [Theory]
+    [InlineData(LlmFailureKind.BadRequest, 400)]
+    [InlineData(LlmFailureKind.Auth, 401)]
+    [InlineData(LlmFailureKind.Auth, 403)]
+    [InlineData(LlmFailureKind.RateLimit, 429)]
+    public async Task A_failure_with_a_known_4xx_status_was_rejected_before_generation_and_is_free(
+        LlmFailureKind kind, int httpStatus)
+    {
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "request rejected", httpStatus, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal("infrastructure_failure", (string?)json["outcome"]!["status"]);
+        Assert.Equal(httpStatus, (int?)json["outcome"]!["failure"]!["http_status"]);
+        Assert.Equal("0.00000000", (string?)json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Equal("0.00000000", (string?)json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Theory]
+    [InlineData(LlmFailureKind.ServerError, 500)]
+    [InlineData(LlmFailureKind.Overloaded, 529)]
+    [InlineData(LlmFailureKind.Timeout, null)]
+    [InlineData(LlmFailureKind.Network, null)]
+    [InlineData(LlmFailureKind.BadRequest, null)]
+    public async Task A_failure_that_may_have_been_billed_stays_unknown(LlmFailureKind kind, int? httpStatus)
+    {
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            kind, "provider failure", httpStatus, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Null(json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Null(json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
+    [Fact]
+    public async Task A_billed_attempt_followed_by_a_400_failure_incurs_the_billed_attempt_only()
+    {
+        // nfe-0036's shape (D-61): the first attempt was answered and billed, the repair attempt got an HTTP 400.
+        var wrong = ValidInvoiceJson(invoice => invoice["totals"]!["invoice_total"] = "156.00");
+        var gateway = new ScriptedGateway(request => request.FollowUps.Count == 0
+            ? Task.FromResult(Response(wrong, model: "claude-haiku-4-5", usage: new LlmUsage(1000, 200, 0, 0, 0)))
+            : throw new LlmGatewayException(LlmFailureKind.BadRequest, "workspace limit reached", 400, "req_abc"));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        var attempts = json["attempts"]!.AsArray();
+        Assert.Equal(2, attempts.Count);
+        Assert.Equal("0.00200000", (string?)attempts[0]!["incurred_cost_usd"]);
+        Assert.Equal("0.00000000", (string?)attempts[1]!["incurred_cost_usd"]);
+        Assert.Equal("0.00200000", (string?)json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
     [Fact]
     public async Task A_provider_failure_after_an_answered_attempt_makes_the_total_incurred_unknown()
     {

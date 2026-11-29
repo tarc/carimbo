@@ -640,7 +640,7 @@ replayed.
 ---
 
 ## D-29 Eval contract 3: per-request overrides, cache block and incurred cost (refines D-24, and D-23 on the repair budget)
-**Refined by:** D-59 (2026-11-29)
+**Refined by:** D-59 (2026-11-29), D-62 (2026-11-29)
 **Phase:** 3
 
 **Decision:**
@@ -1368,6 +1368,7 @@ replayed.
 ---
 
 ## D-61 Sonnet test run re-run after an infrastructure stop, and attempt-cost accounting (refines D-50 and D-52)
+**Refined by:** D-62 (2026-11-29)
 **Phase:** 6
 
 **Context:** D-50 forbids a second run of a model on the `test` split in Phase 6, and plan 06-17 told the person running the paid step that a capped run is not rerun. The first Sonnet 5.5 test run stopped with `cost_cap` for a reason that was not spend.
@@ -1390,6 +1391,26 @@ replayed.
 - Publishing attempt 1 as the Sonnet result: it holds 61 of 100 cases, 37 of them infrastructure failures, and the re-run supersedes it; it stays unpublished and is listed in `06-20-SUMMARY.md` (T-06-41).
 - Counting only the recorded `spent_usd` total as the Phase 6 spend: it understates the billed spend by US$0.13862650.
 - Fixing the runner's accounting inside Phase 6: it would change the tool after the runs it measured were recorded; it is left as a known defect for a later phase.
+
+---
+
+## D-62 Attempt-level cost accounting: billed attempts count as spend, rejected requests are free (refines D-29 and D-61)
+**Phase:** 6
+
+**Context:** The Phase 6 code review (WR-01, WR-02) confirmed the two defects D-61 recorded as a known gap and as a misbooking: an attempt that reached the model and was billed was left out of `spent_usd` when its case ended as `infrastructure_failure`, and every failure without a response was booked at the reserve, which turned a provider refusing calls with HTTP 400 into a false `cost_cap` stop.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-29 on the Phase 6 branch, after the code review and before the phase ships; no paid call was made for it.
+- Rule for a call that produced no response (`IncurredCost.Of`, shared by extraction attempts and decision steps): incurred 0 for a cache miss (D-29) and for a failure with a known HTTP status from 400 to 499; null (unknown, may have been billed) for 5xx, timeouts, connection errors and a failure with no status. A 4xx answer is the provider rejecting the request (a bad request, authentication, a spend limit, rate limiting) before it generates anything, so it cannot have been billed. The wire contract is unchanged: only the value of `incurred_cost_usd` for such an attempt moves from null to `"0.00000000"`, so the golden responses did not change.
+- Rule for a case whose case-level `incurred_cost_usd` is null (`account` in `runner.py`): the incurred cost of each call (`attempts`, or `steps` for a decision) that has one is recorded in `spent_usd`, and the reserve is charged for each call whose own cost is null, once at least per case. A record with no `incurred_cost_usd` key (contract 2) is still accounted on `cost_usd`, and a known case-level value is used as is.
+- Scope. The fixes change how future runs compute `spent_usd` and `assumed_usd`, and nothing that is graded: score projections, the gate and the replays are unchanged. The published runs under `evals/reports`, `evals/fixtures`, `evals/gate` and `evals/results` are measured artifacts and are not recomputed, so the Sonnet 5.5 first attempt keeps its recorded `spent_usd` 1.36724910, and the figures D-61 and the README cite (US$8.10559960 billed, US$7.96697310 by the recorded convention) stand as measured, with the US$0.13862650 difference explained by the defect this record fixes.
+
+**Rationale:** The cap bounds recorded plus assumed spend. Counting billed attempts as spend makes the reported total match the sum of what the provider billed, and charging the reserve per unknown call keeps the cap conservative where it is not known. Charging nothing for a request the provider provably rejected keeps a billing outage from ending as a cost-cap stop instead of a list of infrastructure failures, which matters most for the live tier, whose cap is US$0.25 (D-57).
+
+**Rejected:**
+- Treating every failure as free: a timeout or a 5xx after the provider began generating may be billed.
+- Treating only HTTP 400 as free: 401, 403 and 429 are rejections of the same kind.
+- Recomputing the published runs' `spent_usd`: they are committed measured artifacts, and the README figures anchor to them.
 
 ---
 

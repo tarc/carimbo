@@ -293,7 +293,10 @@ internal sealed record DecisionStepBody(
 {
     /// <summary>What this step cost the caller (D-29); the same rule as an extraction attempt.</summary>
     public static decimal? IncurredAmount(AgentStep step) =>
-        IncurredCost.Of(step.Response, step.Failure is { Kind: "cache_miss" } ? LlmFailureKind.CacheMiss : null);
+        IncurredCost.Of(
+            step.Response,
+            step.Failure is { Kind: "cache_miss" } ? LlmFailureKind.CacheMiss : null,
+            step.Failure?.HttpStatus);
 
     public static DecisionStepBody From(AgentStep step)
     {
