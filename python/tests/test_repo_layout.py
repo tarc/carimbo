@@ -342,8 +342,9 @@ def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
 
 def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host() -> None:
     justfile = _read("justfile")
-    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write":'
-    run = r"^_decisions-run max_cost cache_mode:"
+    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write" model="":'
+    run = r'^_decisions-run max_cost cache_mode model="":'
+
     assert re.search(decisions, justfile, flags=re.MULTILINE)
     assert re.search(run, justfile, flags=re.MULTILINE)
     recipes = _recipes()
@@ -351,6 +352,9 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     body = "\n".join(recipes["_decisions-run"])
     assert body.count("--max-cost-usd {{ max_cost }}") == 1
     assert body.count("--cache-mode {{ cache_mode }}") == 1
+    # The model is optional: `--model` is passed only when one is given (D-65).
+    assert body.count('model_args=(--model "${model}")') == 1
+    assert body.count('"${model_args[@]}"') == 1
     assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
     assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
     assert REPLAY_DIR_OVERRIDE in body
@@ -359,6 +363,26 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     assert "carimbo-evals grade-decisions" in body
     for name in ("README.md", "AGENTS.md"):
         assert "just decisions 1.00 read_only" in _read(name), f"{name} lacks the replay command"
+
+
+def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host_behind_it() -> (
+    None
+):
+    recipes = _recipes()
+    replay = "\n".join(recipes["replay"])
+    assert '"${version}" = "decision-summary-1"' in replay
+    assert replay.count("REPLAY_WITH_TOOLS=1") == 1
+    assert replay.count("--cases data/decision") == 1
+    assert replay.count("--cases data/dataset") == 1
+    body = "\n".join(recipes["_with-replay-api"])
+    # The Tools host is started only on request, on loopback, with the cases read-only, and the Api
+    # and every command it serves keep both provider-key variables unset (D-12, D-53).
+    assert 'REPLAY_WITH_TOOLS:-0}" = "1"' in body
+    assert 'tools_url="http://127.0.0.1:5090"' in body
+    assert body.count('Tools__CasesDirectory="${PWD}/data/decision"') == 1
+    assert body.count('Agent__ToolsUrl="${tools_url}/mcp"') == 1
+    assert body.count("env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY") >= 4
+    assert "model gateway: replay-only" in body
 
 
 def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
@@ -574,7 +598,9 @@ def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the
         r'^skeleton max_cost="1\.00" max_repairs="2" cache_mode="read_write":$', justfile, re.M
     )
     assert re.search(r'^dev-split max_cost="2\.50" cache_mode="read_write":$', justfile, re.M)
-    assert re.search(r'^decisions max_cost="1\.00" cache_mode="read_write":$', justfile, re.M)
+    assert re.search(
+        r'^decisions max_cost="1\.00" cache_mode="read_write" model="":$', justfile, re.M
+    )
     assert _test_split_leaks(justfile) == []
 
 

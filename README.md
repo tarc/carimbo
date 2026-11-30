@@ -347,15 +347,16 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just skeleton` | Live: extract the three skeleton cases with Claude and grade them (paid, capped at US$1.00 per run) |
 | `just skeleton 1.00 0` | Same with repair disabled (`Extraction:MaxRepairs` 0); the default budget is 2 |
 | `just skeleton 1.00 2 read_only` | Replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred |
-| `just decisions` | Live: decide the eight decision cases with Claude through the agent loop and grade them (paid, capped at US$1.00 per run; starts the Tools host and the Api) |
+| `just decisions` | Live: decide the eight decision cases with Claude through the agent loop and grade them (paid, capped at US$1.00 per run; starts the Tools host and the Api; the optional third argument is the model id sent with every request) |
 | `just decisions 1.00 read_only` | Replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred |
+| `CARIMBO_REPLAY_CACHE_DIR=evals/fixtures/NAME just decisions 1.00 read_only MODEL` | Replay a published decision run's fixtures through the recipe, keyless, with the model it was recorded with |
 | `just dev-split` | Live: extract the 54 `dev` cases of `data/dataset` with Claude and grade them (paid, capped at US$2.50 per run; this recipe only) |
 | `just dev-split 2.50 read_only` | Replay the last recorded dev-split answers from `.cache/llm`: zero model calls, US$0 incurred |
 | `just agent-probe` | Live: probe tools plus structured output on the agent conversation (paid, capped at US$0.10, rewrites `docs/spikes/03-agent-probe.md`) |
 | `just model-probe` | Live: probe `claude-haiku-5-5` on PDF plus structured output at several efforts (paid, capped at US$0.25, rewrites `docs/spikes/04-haiku-55-probe.md`) |
 | `just eval-run MODEL EFFORT MAX_COST RESERVE [flags]` | Live: run `data/dataset` with the typed model, effort, cost cap and reserve, then grade (paid; the Phase 6 runs, each capped within the US$12 Phase 6 total) |
 | `just live-ci` | Live: the manually dispatched live tier, 20 CI-subset `dev` cases with the cache off (paid, capped at US$0.25 per run; GitHub runs it as the `Live eval` workflow in the `live-eval` environment; it reports scores against the published Haiku 5.5 dev run and never fails on them) |
-| `just replay REPORT` | Keyless: replay the published run `evals/reports/REPORT` from its fixtures in `evals/fixtures/REPORT`, then check that its scores equal the published ones; no provider key is read |
+| `just replay REPORT` | Keyless: replay the published run `evals/reports/REPORT` from its fixtures in `evals/fixtures/REPORT`, then check that its scores equal the published ones; no provider key is read. A decision report is replayed over `data/decision` and also starts the Tools host behind the Api |
 | `just count-misses REPORT` | Keyless: re-send the graded cases of `evals/reports/REPORT` with the access-key barcode on and `read_only` to the replay-mode Api and print one line of counts (cases, cases with a cache miss, first-miss attempt counts, new attempts at most); it prints no grade or case id and writes nothing under `evals/` |
 | `just replay-all` | Keyless: replay every published run under `evals/reports`, one result line per run and a final count; non-zero if any run did not match |
 | `just replay-gate` | The CI gate, keyless: replay the CI subset from the fixtures `evals/gate/ci-subset.json` names and fail unless every counted score equals that baseline (a cache miss, an incomplete replay or an improvement fails too; there is no waiver) |
