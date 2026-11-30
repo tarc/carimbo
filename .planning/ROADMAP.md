@@ -376,11 +376,11 @@ Plans:
   4. The change is designed from dev evidence only. The one test run pre-declared in Phase 6 D-03, on the same model(s) as the baseline, is compared with the Phase 6 baseline using `compare` and McNemar, and the result is published.
   5. If budget allows, a repair budget 0 vs 2 ablation on the dev split is published.
 
-**Plans:** 15 plans
+**Plans:** 1/15 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 07-01-PLAN.md — D-64 to D-67 recorded before any paid step or test contact (barcode design, guard, MEAS-01 correction, test-look procedure); docs range to D-67 (wave 1)
+- [x] 07-01-PLAN.md — D-64 to D-67 recorded before any paid step or test contact (barcode design, guard, MEAS-01 correction, test-look procedure); docs range to D-67 (wave 1)
 - [ ] 07-02-PLAN.md — Tracer: PDFtoImage + ZXingCpp reader (ladder 220, 300) and the per-attempt key substitution in InvoiceExtractor (wave 1)
 - [ ] 07-06-PLAN.md — Tracer: recipient guard in AgentRunner, dc-004 approve becomes reject (wave 1)
 
@@ -449,4 +449,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
-| 7. Deterministic checks | 0/TBD | Not started | - |
+| 7. Deterministic checks | 1/15 | In Progress | - |
