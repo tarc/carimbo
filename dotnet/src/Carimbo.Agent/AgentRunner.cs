@@ -252,6 +252,16 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             // code-made escalate / extraction_not_success; the model's own decision is always kept next to it.
             var success = string.Equals(status, "success", StringComparison.Ordinal);
             var overridden = !success && decision.Outcome is DecisionOutcome.Approve or DecisionOutcome.Reject;
+            var statusGuard = new AgentGuard(status, overridden, guardRun.Record);
+
+            // The recipient guard (D-04, D-05, D-65) runs after the status guard and only on an approve that the status
+            // guard let stand. A reject or an escalate is never touched, so the guard can never turn either into an approve.
+            if (success && decision.Outcome is DecisionOutcome.Approve)
+            {
+                return await RecipientGuardAsync(session, caseId, decision, statusGuard, steps, response.Text, model, toolsSha256, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             return new AgentResult(
                 AgentStatus.Decided,
                 success
@@ -259,7 +269,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
                     : CodeDecision(DecisionCause.ExtractionNotSuccess, "The extraction did not succeed, so the case is escalated for review."),
                 decision,
                 success ? AgentDecidedBy.Model : AgentDecidedBy.Guard,
-                new AgentGuard(status, overridden, guardRun.Record),
+                statusGuard,
                 null,
                 null,
                 response.Text,
@@ -272,6 +282,88 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
         }
 
         throw new InvalidOperationException("The loop ended without an answer.");
+    }
+
+    private const string RecipientUnreadable = "The guard could not read the recipient or the buyer from the tool result.";
+
+    // The recipient guard (AGT-07, D-04, D-05, D-65). It reads the extracted recipient and the buyer policy itself, over
+    // the same toolbox, and its results never join the conversation, so the model sees nothing it did not see before.
+    // The comparison is rule 2 of DecisionRules.Label to the letter: ordinal, no trimming, no case folding. It fails
+    // closed: a failed or unreadable call is a tool_failed escalate, never the model's approve.
+    private async Task<AgentResult> RecipientGuardAsync(
+        IAgentToolSession session,
+        string caseId,
+        Decision approve,
+        AgentGuard statusGuard,
+        IReadOnlyList<AgentStep> steps,
+        string rawOutput,
+        string model,
+        string? toolsSha256,
+        CancellationToken cancellationToken)
+    {
+        var invoiceRun = await RunToolAsync(
+                session,
+                caseId,
+                null,
+                CaseToolCatalog.GetInvoice,
+                JsonSerializer.Serialize(new Dictionary<string, string> { ["case_id"] = caseId }),
+                "guard",
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (invoiceRun.Failure is { } invoiceFailure)
+        {
+            return ToolFailed(invoiceFailure, approve, steps, rawOutput, model, toolsSha256);
+        }
+
+        // get_policy takes no argument (D-35).
+        var policyRun = await RunToolAsync(session, caseId, null, CaseToolCatalog.GetPolicy, "{}", "guard", cancellationToken)
+            .ConfigureAwait(false);
+        if (policyRun.Failure is { } policyFailure)
+        {
+            return ToolFailed(policyFailure, approve, steps, rawOutput, model, toolsSha256);
+        }
+
+        var recipient = ReadRecipientTaxId(invoiceRun.Result!.Content);
+        if (recipient is null)
+        {
+            return ToolFailed(
+                new AgentToolFailure(CaseToolCatalog.GetInvoice, "guard", "invalid_result", RecipientUnreadable),
+                approve,
+                steps,
+                rawOutput,
+                model,
+                toolsSha256);
+        }
+
+        var buyer = ReadBuyerCnpj(policyRun.Result!.Content);
+        if (buyer is null)
+        {
+            return ToolFailed(
+                new AgentToolFailure(CaseToolCatalog.GetPolicy, "guard", "invalid_result", RecipientUnreadable),
+                approve,
+                steps,
+                rawOutput,
+                model,
+                toolsSha256);
+        }
+
+        var matched = string.Equals(recipient, buyer, StringComparison.Ordinal);
+        return new AgentResult(
+            AgentStatus.Decided,
+            matched ? approve : CodeReject("The recipient is not the buyer, so the invoice is rejected."),
+            approve,
+            matched ? AgentDecidedBy.Model : AgentDecidedBy.RecipientGuard,
+            statusGuard,
+            null,
+            null,
+            rawOutput,
+            steps,
+            model,
+            contract.PromptVersion,
+            settings.MaxSteps,
+            contract.OutputSchemaSha256,
+            toolsSha256,
+            new AgentRecipientGuard(recipient, buyer, matched, !matched, invoiceRun.Record, policyRun.Record));
     }
 
     private const string ListTool = "tools/list";
@@ -461,6 +553,10 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
     private static Decision CodeDecision(DecisionCause cause, string reason) =>
         new([], reason, DecisionOutcome.Escalate, cause);
 
+    // The recipient guard's own verdict: reject with cause none, a fixed English reason and no evidence.
+    private static Decision CodeReject(string reason) =>
+        new([], reason, DecisionOutcome.Reject, DecisionCause.None);
+
     private const string EmptyToolUse = "tool_use answer without a tool call";
 
     private AgentResult Typed(
@@ -550,6 +646,46 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
                 && document.RootElement.TryGetProperty("status", out var status)
                 && status.ValueKind == JsonValueKind.String
                     ? status.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // invoice.recipient.tax_id from the get_invoice result, or null when it is not a string there (no invoice included).
+    private static string? ReadRecipientTaxId(string invoiceJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(invoiceJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("invoice", out var invoice)
+                && invoice.ValueKind == JsonValueKind.Object
+                && invoice.TryGetProperty("recipient", out var recipient)
+                && recipient.ValueKind == JsonValueKind.Object
+                && recipient.TryGetProperty("tax_id", out var taxId)
+                && taxId.ValueKind == JsonValueKind.String
+                    ? taxId.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    // buyer_cnpj from the get_policy result, or null when it is not a string there.
+    private static string? ReadBuyerCnpj(string policyJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(policyJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("buyer_cnpj", out var buyer)
+                && buyer.ValueKind == JsonValueKind.String
+                    ? buyer.GetString()
                     : null;
         }
         catch (JsonException)
