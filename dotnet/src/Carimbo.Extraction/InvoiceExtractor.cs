@@ -443,34 +443,40 @@ public sealed class InvoiceExtractor(
         }
 
         evidence = new KeyEvidence(null, null, barcode);
-        JsonNode? node;
         try
         {
-            node = JsonNode.Parse(text);
+            if (JsonNode.Parse(text) is not JsonObject root)
+            {
+                return text;
+            }
+
+            var modelKey = root["access_key"] is JsonValue member && member.TryGetValue<string>(out var value) ? value : null;
+            if (barcode.Status != BarcodeKeyStatus.Decoded || barcode.AccessKey is null)
+            {
+                evidence = new KeyEvidence(KeySources.ModelFallback, modelKey, barcode);
+                return text;
+            }
+
+            root["access_key"] = barcode.AccessKey;
+            evidence = new KeyEvidence(
+                string.Equals(modelKey, barcode.AccessKey, StringComparison.Ordinal) ? KeySources.BarcodeAgreed : KeySources.BarcodeCorrected,
+                modelKey,
+                barcode);
+            return root.ToJsonString();
         }
         catch (JsonException)
         {
+            // Not JSON: the strict parse reports it exactly as it does without a reader.
+            evidence = new KeyEvidence(null, null, barcode);
             return text;
         }
-
-        if (node is not JsonObject root)
+        catch (ArgumentException)
         {
+            // .NET 10 raises this, lazily on the first member access, for a duplicate property name. The answer goes to
+            // the strict parse untouched and no key source is claimed.
+            evidence = new KeyEvidence(null, null, barcode);
             return text;
         }
-
-        var modelKey = root["access_key"] is JsonValue member && member.TryGetValue<string>(out var value) ? value : null;
-        if (barcode.Status != BarcodeKeyStatus.Decoded || barcode.AccessKey is null)
-        {
-            evidence = new KeyEvidence(KeySources.ModelFallback, modelKey, barcode);
-            return text;
-        }
-
-        root["access_key"] = barcode.AccessKey;
-        evidence = new KeyEvidence(
-            string.Equals(modelKey, barcode.AccessKey, StringComparison.Ordinal) ? KeySources.BarcodeAgreed : KeySources.BarcodeCorrected,
-            modelKey,
-            barcode);
-        return root.ToJsonString();
     }
 
     private static ExtractionOutcome Parse(string text)
