@@ -389,28 +389,30 @@ Not a rename or migration phase. State that does matter:
 |---|-------|---------|---------------|
 | A1 | Class- or assembly-level `[SupportedOSPlatform]` clears CA1416 for the `PDFtoImage` call site | Pitfall 4 | Low: fall back to `NoWarn` CA1416 on the Extraction project. |
 | A2 | `PDFtoImage` 5.4.0 `buildTransitive` files only copy native assets | Package audit | Low; read the files before commit if auditing matters. |
-| A3 | Published Phase 6 *test* reports may stop replaying keyless once the barcode override is live (cannot be measured without reading `test` fixtures) | Pitfall 3, Open Question 2 | Medium: README promises reproducibility of published runs; decide on a `barcode off` replay switch vs documented tag-pinned replay. |
+| A3 | Published Phase 6 *test* reports may stop replaying keyless once the barcode override is live (cannot be measured without reading `test` fixtures) | Pitfall 3, Open Question 2 | Medium: README promises reproducibility of published runs; decide on a `barcode off` replay switch vs documented tag-pinned replay. Resolved 2026-11-30: the replay switch (Open Question 2, DECISIONS D-64). |
 | A4 | zxing-cpp 3.1.1 (inside ZXingCpp 0.5.3) never returns a wrong but check-digit-valid 44-character key for these renderings | Standard Stack | Low: 0 wrong across 54 dev PDFs and four DPIs; the key check digit plus the pattern is a second gate. An adversarial PDF whose barcode differs from the printed key is outside the synthetic dataset. |
 | A5 | A repair-0 live run is a fresh sample, so its diff against the repair-2 run includes sampling drift | Pitfall 1 | Medium: explains why the derived first-pass view is the primary MEAS-01 evidence. |
 | A6 | 0.5.4 of ZXingCpp behaves like 0.5.3 | Alternatives | None if pinned at 0.5.3. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **MEAS-01 / D-12 correction.**
+All five questions were resolved at plan time (2026-11-30). Each carries its resolving record below; the decision records are written by plan 07-01 before any code, spend or test contact.
+
+1. **MEAS-01 / D-12 correction.** **RESOLVED:** user decision 2026-11-30 adopts the recommendation: the derived first-pass vs final analysis from `attempts[0]` of the repair-2 dev re-run is the MEAS-01 deliverable, and the literal `--max-repairs 0` dev run is optional behind its own approval (cap about US$0.25). Recorded as DECISIONS D-66, correcting CONTEXT D-12 (plan 07-01); implemented by plan 07-09 (`first_pass`, `repair_effect`) and plan 07-14 (the optional run behind its approval).
    - Known: repair-0 requests miss the cache (keyed `cache_document=false`); cost about US$0.2 on Haiku 5.5 dev.
-   - Unclear: whether the user wants the literal repair-0 run (a fresh sample) in addition to the derived first-pass view.
+   - Unclear (at research time): whether the user wants the literal repair-0 run (a fresh sample) in addition to the derived first-pass view.
    - Recommendation: planner makes the derived first-pass vs final analysis the MEAS-01 deliverable (zero spend, zero drift, runs on the dev re-run itself) and puts the literal `--max-repairs 0` run behind its own approval checkpoint with the correct cost estimate (about US$0.25 cap). Record the correction as a DECISIONS entry refining D-12.
 
-2. **Phase 6 replay compatibility.**
+2. **Phase 6 replay compatibility.** **RESOLVED:** user decision 2026-11-30 (decision 1) takes the switch: host setting `Extraction:AccessKeyBarcode` (default on), request override `overrides.access_key_barcode`, and `carimbo-evals replay` turns it off for a published report whose summary has no `access_key_barcodes` config entry, so every Phase 6 report keeps replaying. Recorded in DECISIONS D-64 (plan 07-01); implemented by plan 07-02 (setting and override in the extractor), plan 07-03 (wire contract 4 and the echo) and plan 07-05 (replay sends the switch).
    - Known: dev replays are unaffected; test replays unknown.
-   - Unclear: whether `just replay-all` must keep passing for the two test reports.
+   - Unclear (at research time): whether `just replay-all` must keep passing for the two test reports.
    - Recommendation: add a per-request/host switch only if the user wants Phase 6 reports to stay replayable on the new code; cheapest form is an Api setting `Extraction:AccessKeyBarcode` (default on) that `replay` sets to off for reports whose summary lacks a barcode config entry. Otherwise document that Phase 6 test reports replay at the Phase 6 commit and are superseded by the Phase 7 reports. This is a user decision, not a research finding.
 
-3. **Per-attempt vs final `key_source`.** The model's key can differ across attempts. Recommendation: define `key_source` on the final candidate's attempt (`agreed` if that attempt's model key equals the barcode key), and ignore earlier attempts; the first-pass analysis uses `attempts[0]` separately.
+3. **Per-attempt vs final `key_source`.** **RESOLVED:** `key_source` is defined on the attempt whose outcome the result reports, as recommended; recorded in DECISIONS D-64 (plan 07-01) and implemented by plan 07-02 Task 1 (`Result(...)` passes the reported attempt's key evidence); the first-pass view reads `attempts[0]` separately (plan 07-09). The model's key can differ across attempts. Recommendation: define `key_source` on the final candidate's attempt (`agreed` if that attempt's model key equals the barcode key), and ignore earlier attempts; the first-pass analysis uses `attempts[0]` separately.
 
-4. **Image-row evidence.** `compare`'s McNemar covers the text row only (`_row` takes `rendering == "text"`, and `_render_paired` refuses other rows). The barcode can only matter on image cases. Success criterion 4 is satisfied by the text-row McNemar plus the descriptive `improved` / `regressed` / `field_deltas` lists `compare` already prints for every case; a new McNemar over image cases would be a new statistic (images are renderings of five invoices, not independent) and is not recommended.
+4. **Image-row evidence.** **RESOLVED:** the comparison is the exact McNemar on the test text row plus compare's descriptive improved, regressed and field-delta lists for image rows, with no new statistic; recorded in DECISIONS D-67 (plan 07-01) and applied by plan 07-12 Task 3 and plan 07-13 Task 3, then reported by plan 07-15. `compare`'s McNemar covers the text row only (`_row` takes `rendering == "text"`, and `_render_paired` refuses other rows). The barcode can only matter on image cases. Success criterion 4 is satisfied by the text-row McNemar plus the descriptive `improved` / `regressed` / `field_deltas` lists `compare` already prints for every case; a new McNemar over image cases would be a new statistic (images are renderings of five invoices, not independent) and is not recommended.
 
-5. **Ladder.** Recommend 220 then 300 (38/54 on dev). Decide and freeze before any test miss count.
+5. **Ladder.** **RESOLVED:** DPI ladder 220 then 300, frozen in DECISIONS D-64 (plan 07-01) before any test miss count, implemented by plan 07-02 (`PdfiumZxingKeyReader.DpiLadder`). Recommend 220 then 300 (38/54 on dev). Decide and freeze before any test miss count.
 
 ## Environment Availability
 

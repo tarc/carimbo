@@ -126,7 +126,7 @@ Not in this phase: Postgres reference data, decision evals at scale, LLM-as-judg
 
 - Measurement integrity comes first. Reusing the Phase 6 answers through the cache makes the test comparison isolate the code change. The live tier showed run-to-run drift on 4 of 20 cases, which a fresh run would mix into McNemar.
 - A null result is publishable. With the dev evidence in hand, the honest expectation for the barcode change on Haiku 5.5 is "small", and the docs should say that before the look, not after.
-- dc-004 is the named acceptance case for the guard: the final decision must be reject whatever the model says.
+- dc-004 is the named acceptance case for the guard: it is never approved, whatever the model says. A model approve becomes reject; a model reject or escalate stands (D-05; clarified by the user on 2026-11-30).
 
 </specifics>
 
