@@ -1174,9 +1174,7 @@ def test_the_last_max_repairs_flag_wins_so_a_trailing_zero_runs_repair_budget_0(
     result = cli_env(transport, "--max-repairs", "2", "--max-repairs", "0")
     assert result.exit_code == 0, result.output
     assert [p["overrides"] for p in payloads] == [{"max_repairs": 0}] * 4
-    assert all(
-        r["request"]["overrides"] == {"max_repairs": 0} for r in _records(tmp_path / "out")
-    )
+    assert all(r["request"]["overrides"] == {"max_repairs": 0} for r in _records(tmp_path / "out"))
     run_json = json.loads((tmp_path / "out" / "run.json").read_text(encoding="utf-8"))
     assert run_json["overrides"] == {"max_repairs": 0}
 

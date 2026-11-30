@@ -576,6 +576,51 @@ def _render_key_source(args: dict[str, str], repo_root: Path) -> str:
     )
 
 
+def _render_repair_effect(args: dict[str, str], repo_root: Path) -> str:
+    """First pass against final over the same cases, then what repair fixed and damaged (D-66).
+
+    The first-pass row is labelled as what repair budget 0 yields on the same answers, and a line
+    below the table says it is not an independent repair-0 run. A summary without a
+    ``repair_effect`` block (before Phase 7) is refused, never shown as zeros.
+    """
+    scope = _scope(args["scope"])
+    summary = _load_summary(args["source"], repo_root)
+    block = _scope_block(summary, "repair_effect", scope)
+    where = f"run {summary['run_id']} repair_effect.{scope}"
+    first = _checked_counts(f"{where}.first_pass", block.get("first_pass"))
+    final = _checked_counts(f"{where}.final", block.get("final"))
+    for key in ("repaired_cases", "repair_fixed", "repair_damaged_cases"):
+        if key not in block:
+            raise ResultsError(f"{where}: expected {key}")
+    for key in ("repair_fixed_values", "repair_damaged_values"):
+        if key not in block:
+            raise ResultsError(f"{where}: expected {key}")
+    budgets = summary.get("config", {}).get("max_repairs")
+    budget = budgets[0] if isinstance(budgets, list) and len(budgets) == 1 else None
+    final_label = "final" if budget is None else f"final (repair budget {_int(budget)})"
+    lines = _table(
+        ["row", "cases", "invoices", "correct", "rate", "95% CI"],
+        [
+            ["first pass (repair budget 0 on the same answers)", *_counts_cells(first)],
+            [final_label, *_counts_cells(final)],
+        ],
+    )
+    return "\n".join(
+        [
+            *lines,
+            "",
+            f"Repaired cases: {_int(block['repaired_cases'])}.",
+            f"Fixed: {_int(block['repair_fixed'])} cases, {_int(block['repair_fixed_values'])} "
+            "values.",
+            f"Damaged: {_int(block['repair_damaged_cases'])} cases, "
+            f"{_int(block['repair_damaged_values'])} values.",
+            "",
+            "The first pass is attempt 0 graded like the final answer: what repair budget 0 "
+            "yields on the same first answers, not an independent repair-0 run (D-66).",
+        ]
+    )
+
+
 # --- blocks --------------------------------------------------------------------------------
 
 
@@ -593,6 +638,7 @@ KINDS: dict[str, Kind] = {
     "fields": Kind(("source", "scope"), _render_fields),
     "tags": Kind(("sources", "scope"), _render_tags),
     "key_source": Kind(("source", "scope"), _render_key_source),
+    "repair_effect": Kind(("source", "scope"), _render_repair_effect),
 }
 
 
