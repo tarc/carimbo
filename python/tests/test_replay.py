@@ -20,19 +20,22 @@ import httpx2
 import pytest
 from typer.testing import CliRunner
 
-from carimbo_evals import cli, replay
+from carimbo_evals import cli, decision_grader, decision_summary, replay
 from carimbo_evals.cli import app
 from carimbo_evals.grader import DEFAULT_TOLERANCE, grade_run
 from carimbo_evals.replay import (
     ReplayRefusal,
+    build_decision_overrides,
     build_overrides,
     check_replay_host,
+    decision_projection,
     projection_differences,
+    replay_decision_report,
     replay_report,
     score_projection,
     select_case_ids,
 )
-from carimbo_evals.runner import discover_cases, run_cases
+from carimbo_evals.runner import DECISION_SPEC, discover_cases, discover_decision_cases, run_cases
 from carimbo_evals.summary import write_summary
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -709,3 +712,266 @@ def test_replay_never_writes_to_the_fixtures_directory(
     result = replay_cli(MockHost(), report, fixtures)
     assert result.exit_code == 0, result.output
     assert {path.name: path.read_bytes() for path in fixtures.iterdir()} == before
+
+
+# --- decision reports (D-06, D-65) ---------------------------------------------------------
+
+DECISION_DIR = REPO_ROOT / "data" / "decision"
+DECISION_RESPONSES = REPO_ROOT / "data" / "contract" / "decision-responses"
+DECISION_MODEL = "claude-haiku-5-5"
+DECISION_OVERRIDES = {"model": DECISION_MODEL, "replicate_salt": "r1"}
+# dc-001 is approved by the model; the recipient guard overrides the scripted approve of dc-004.
+DECISION_IDS = ["dc-001", "dc-004"]
+
+
+def _golden(name: str) -> dict[str, Any]:
+    return json.loads((DECISION_RESPONSES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def _decision_body(case_id: str, *, decided_by: str | None = None) -> dict[str, Any]:
+    """The stored answer of a replay host: a golden response whose model steps are cache hits."""
+    body = _golden("recipient_guard_override" if case_id == "dc-004" else "cache_hit")
+    body["case_id"] = case_id
+    body["incurred_cost_usd"] = "0.00000000"
+    for index, step in enumerate(body["steps"]):
+        key = hashlib.sha256(f"{case_id}-{index}".encode()).hexdigest()
+        step["cache"] = {"mode": "read_only", "status": "hit", "key": key, "stored": False}
+        step["http_attempts"] = 0
+    if decided_by is not None:
+        body["outcome"]["decided_by"] = decided_by
+    return body
+
+
+class MockDecisionHost:
+    """A mock Api: GET /eval/mode and POST /eval/decisions answered from the golden responses."""
+
+    def __init__(self, mode: str | None = "replay", changed: dict[str, str] | None = None) -> None:
+        self.mode = mode
+        self.changed = changed or {}
+        self.posts: list[dict[str, Any]] = []
+        self.mode_requests = 0
+        self.transport = httpx2.MockTransport(self.handle)
+
+    def handle(self, request: httpx2.Request) -> httpx2.Response:
+        if request.method == "GET" and request.url.path == "/eval/mode":
+            self.mode_requests += 1
+            if self.mode is None:
+                return httpx2.Response(404)
+            return httpx2.Response(200, json={"mode": self.mode})
+        assert request.url.path == "/eval/decisions"
+        payload = json.loads(request.content)
+        self.posts.append(payload)
+        case_id = payload["case_id"]
+        return httpx2.Response(
+            200, json=_decision_body(case_id, decided_by=self.changed.get(case_id))
+        )
+
+
+def _published_decisions(tmp_path: Path, case_ids: list[str] | None = None) -> Path:
+    """A published decision report of ``case_ids``, graded from records the mock host produced."""
+    prep = tmp_path / "prep"
+    cases = {case.case_id: case for case in discover_decision_cases(DECISION_DIR)}
+    asyncio.run(
+        run_cases(
+            [cases[case_id] for case_id in case_ids or DECISION_IDS],
+            spec=DECISION_SPEC,
+            base_url=BASE_URL,
+            api_key=API_KEY,
+            out_dir=prep,
+            run_id="published",
+            overrides={**DECISION_OVERRIDES, "cache_mode": "read_write"},
+            transport=MockDecisionHost().transport,
+        )
+    )
+    decision_summary.write_summary(prep, decision_grader.grade_run(prep, DECISION_DIR))
+    report = tmp_path / "reports" / "demo"
+    report.mkdir(parents=True)
+    for name in ("summary.json", "summary.md", "run.json"):
+        (report / name).write_bytes((prep / name).read_bytes())
+    return report
+
+
+@pytest.fixture
+def decision_replay_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Any]:
+    """Invoke ``carimbo-evals replay`` on a decision report whose HTTP layer is a mock host."""
+    monkeypatch.setenv("CARIMBO_EVAL_API_KEY", API_KEY)
+
+    def invoke(host: MockDecisionHost, report: Path, fixtures: Path, *args: str) -> Any:
+        monkeypatch.setattr(
+            cli,
+            "replay_decision_report",
+            functools.partial(replay_decision_report, transport=host.transport),
+        )
+        return CliRunner().invoke(
+            app,
+            [
+                "replay",
+                "--report",
+                str(report),
+                "--fixtures",
+                str(fixtures),
+                "--base-url",
+                BASE_URL,
+                "--out",
+                str(tmp_path / "replay-out"),
+                *args,
+            ],
+        )
+
+    return invoke
+
+
+def test_a_decision_replay_sends_the_recorded_model_and_salt_read_only_and_matches(
+    tmp_path: Path, decision_replay_cli: Callable[..., Any]
+) -> None:
+    report = _published_decisions(tmp_path)
+    host = MockDecisionHost()
+    result = decision_replay_cli(host, report, _fixtures(tmp_path))
+    assert result.exit_code == 0, result.output
+    assert "replay matches demo: 2 cases" in result.output
+    assert sorted(post["case_id"] for post in host.posts) == DECISION_IDS
+    for post in host.posts:
+        assert post["contract_version"] == "decision-2"
+        assert post["overrides"] == {**DECISION_OVERRIDES, "cache_mode": "read_only"}
+    run = json.loads((tmp_path / "replay-out" / "run.json").read_text(encoding="utf-8"))
+    assert Decimal(run["spent_usd"]) == 0
+    assert (tmp_path / "replay-out" / "summary.json").is_file()
+
+
+def test_a_decision_replay_refuses_a_host_that_does_not_answer_replay_before_any_case(
+    tmp_path: Path, decision_replay_cli: Callable[..., Any]
+) -> None:
+    report = _published_decisions(tmp_path)
+    host = MockDecisionHost(mode="live")
+    result = decision_replay_cli(host, report, _fixtures(tmp_path))
+    assert result.exit_code == 2, result.output
+    assert "live" in result.output
+    assert host.posts == [] and host.mode_requests == 1
+    assert not (tmp_path / "replay-out").exists()
+
+
+def test_a_decision_replay_refuses_fixtures_that_fail_verification_before_any_request(
+    tmp_path: Path, decision_replay_cli: Callable[..., Any]
+) -> None:
+    report = _published_decisions(tmp_path)
+    key = "e" * 64
+    fixtures = _fixtures(tmp_path, {key: b'{"entry_version": "x"}\n'})
+    (fixtures / f"{key}.json").write_bytes(b'{"entry_version": "y"}\n')
+    host = MockDecisionHost()
+    result = decision_replay_cli(host, report, fixtures)
+    assert result.exit_code == 2, result.output
+    assert key in result.output
+    assert host.posts == [] and host.mode_requests == 0
+    assert not (tmp_path / "replay-out").exists()
+
+
+def test_a_changed_decided_by_is_a_difference_naming_the_case_and_the_key(
+    tmp_path: Path, decision_replay_cli: Callable[..., Any]
+) -> None:
+    report = _published_decisions(tmp_path)
+    host = MockDecisionHost(changed={"dc-004": "model"})
+    result = decision_replay_cli(host, report, _fixtures(tmp_path))
+    assert result.exit_code == 1, result.output
+    lines = result.output.splitlines()
+    assert 'case dc-004 decided_by: expected "recipient_guard", actual "model"' in lines
+    assert not any(line.startswith("case dc-001") for line in lines)
+    assert "replay matches" not in result.output
+
+
+def test_identical_decision_projections_have_no_difference(tmp_path: Path) -> None:
+    published = _published_decisions(tmp_path)
+    summary = json.loads((published / "summary.json").read_text(encoding="utf-8"))
+    assert projection_differences(decision_projection(summary), decision_projection(summary)) == []
+
+
+@pytest.mark.parametrize("option", [["--ci-subset"], ["--exclude", "dc-001"]])
+def test_a_decision_report_refuses_ci_subset_and_exclude_before_any_request(
+    tmp_path: Path, decision_replay_cli: Callable[..., Any], option: list[str]
+) -> None:
+    report = _published_decisions(tmp_path)
+    host = MockDecisionHost()
+    result = decision_replay_cli(host, report, _fixtures(tmp_path), *option)
+    assert result.exit_code == 2, result.output
+    assert "decision report" in result.output
+    assert host.posts == [] and host.mode_requests == 0
+
+
+def test_replay_decision_report_refuses_an_extraction_summary(tmp_path: Path) -> None:
+    report = tmp_path / "report"
+    report.mkdir()
+    (report / "summary.json").write_text(json.dumps({"summary_version": 4}), encoding="utf-8")
+    (report / "run.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ReplayRefusal, match="not a decision summary"):
+        replay_decision_report(
+            report,
+            _fixtures(tmp_path),
+            cases_dir=DECISION_DIR,
+            base_url=BASE_URL,
+            api_key=API_KEY,
+            out_dir=tmp_path / "out",
+        )
+
+
+def test_decision_overrides_keep_the_recorded_ones_minus_the_cache_mode_plus_read_only() -> None:
+    run_json = {"overrides": {**DECISION_OVERRIDES, "cache_mode": "read_write"}}
+    overrides = build_decision_overrides(run_json, {"config": {"models": ["other"]}})
+    assert overrides == {**DECISION_OVERRIDES, "cache_mode": "read_only"}
+
+
+def test_a_missing_decision_model_is_filled_from_a_single_valued_config() -> None:
+    summary = {"config": {"models": [DECISION_MODEL]}}
+    overrides = build_decision_overrides({"overrides": {"cache_mode": "off"}}, summary)
+    assert overrides == {"model": DECISION_MODEL, "cache_mode": "read_only"}
+
+
+@pytest.mark.parametrize("models", [[], ["a", "b"]])
+def test_a_decision_model_found_nowhere_or_ambiguous_is_refused(models: list[str]) -> None:
+    with pytest.raises(ReplayRefusal, match=r"overrides\.model|models"):
+        build_decision_overrides({"overrides": None}, {"config": {"models": models}})
+
+
+def test_the_decision_projection_keeps_the_integer_scores_and_nothing_that_moves() -> None:
+    summary = {
+        "accuracy": {"n": 2, "correct": 2, "rate": 1.0},
+        "model_accuracy": {"n": 2, "correct": 1, "rate": 0.5},
+        "guard": {"checked": 1, "overridden": 0},
+        "recipient_guard": {"checked": 2, "overridden": 1},
+        "totals": {"cost_usd": "0.01"},
+        "cases": [
+            {
+                "case_id": "dc-001",
+                "status": "infrastructure_failure",
+                "latency_ms": 5,
+                "cost_usd": "0.01",
+            },
+            {
+                "case_id": "dc-004",
+                "status": "decided",
+                "decision": "reject",
+                "cause": "none",
+                "decision_correct": True,
+                "model_decision_correct": False,
+                "decided_by": "recipient_guard",
+                "guard_overridden": False,
+                "recipient_guard_overridden": True,
+                "latency_ms": 9,
+            },
+        ],
+    }
+    projection = decision_projection(summary)
+    assert projection["accuracy"] == {"n": 2, "correct": 2}
+    assert projection["model_accuracy"] == {"n": 2, "correct": 1}
+    assert projection["guard"] == {"checked": 1, "overridden": 0}
+    assert projection["recipient_guard"] == {"checked": 2, "overridden": 1}
+    assert projection["cases"]["dc-001"]["status"] == "excluded"
+    assert projection["cases"]["dc-004"] == {
+        "status": "decided",
+        "decision": "reject",
+        "cause": "none",
+        "correct": True,
+        "model_decision_correct": False,
+        "decided_by": "recipient_guard",
+        "guard_overridden": False,
+        "recipient_guard_overridden": True,
+    }
+    assert "latency_ms" not in json.dumps(projection)

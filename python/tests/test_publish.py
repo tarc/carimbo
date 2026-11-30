@@ -14,6 +14,7 @@ from typer.testing import CliRunner
 from carimbo_evals import publish
 from carimbo_evals.cli import _is_published_summary, app
 from carimbo_evals.publish import (
+    DECISION_SCORES_COLUMNS,
     MANIFEST_NAME,
     SCORES_COLUMNS,
     PublishRefusal,
@@ -505,3 +506,156 @@ def test_every_published_report_and_fixture_set_in_the_repository_is_intact() ->
         if fixture.is_dir():
             assert verify_fixtures(fixture) == [], fixture
             assert (reports / fixture.name).is_dir(), f"{fixture} has no report of the same name"
+
+
+# --- decision runs (D-06, D-65) ------------------------------------------------------------
+
+
+def _decision_case(case_id: str, **extra: Any) -> dict[str, Any]:
+    case: dict[str, Any] = {
+        "case_id": case_id,
+        "status": "decided",
+        "expected_decision": "approve",
+        "decision": "approve",
+        "decision_correct": True,
+        "model_decision_correct": True,
+        "decided_by": "model",
+        "guard_overridden": False,
+        "recipient_guard_overridden": False,
+        "steps": 2,
+        "cost_usd": "0.00400000",
+        "latency_ms": 1500,
+    }
+    case.update(extra)
+    return case
+
+
+def _decision_record(
+    case_id: str, keys: list[str | None], status: str = "completed"
+) -> dict[str, Any]:
+    steps = [
+        {"cache": None if key is None else {"key": key, "status": "hit"}, "usage": {}}
+        for key in keys
+    ]
+    return {
+        "case_id": case_id,
+        "status": status,
+        "record_kind": "decision",
+        "response": {"outcome": {"status": "decided"}, "steps": steps},
+    }
+
+
+def make_decision_run(tmp_path: Path) -> tuple[Path, Path]:
+    """A graded decision run directory and a cache directory holding its step entries."""
+    run_dir, cache_dir = tmp_path / "run", tmp_path / "cache"
+    run_dir.mkdir()
+    cache_dir.mkdir()
+    cases = [
+        _decision_case("dc-001"),
+        _decision_case(
+            "dc-004",
+            expected_decision="reject",
+            decision="reject",
+            model_decision_correct=False,
+            decided_by="recipient_guard",
+            recipient_guard_overridden=True,
+        ),
+    ]
+    summary = {
+        "summary_version": "decision-summary-1",
+        "run_id": "run-test",
+        "counts": {"total": 2},
+        "cases": cases,
+    }
+    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (run_dir / "summary.md").write_text("# summary\n", encoding="utf-8")
+    (run_dir / "run.json").write_text(json.dumps({"run_id": "run-test"}), encoding="utf-8")
+    records = [_decision_record("dc-001", [KEY_A, KEY_B]), _decision_record("dc-004", [KEY_C])]
+    (run_dir / "cases.jsonl").write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8"
+    )
+    for key in (KEY_A, KEY_B, KEY_C):
+        (cache_dir / f"{key}.json").write_bytes(_entry(key))
+    return run_dir, cache_dir
+
+
+def test_a_decision_run_publishes_with_the_decision_columns_and_exactly_its_step_keys(
+    tmp_path: Path,
+) -> None:
+    run_dir, cache_dir = make_decision_run(tmp_path)
+    (cache_dir / ("d" * 64 + ".json")).write_bytes(_entry("d" * 64))  # not referenced
+    result = publish_run(run_dir, "demo", cache_dir, **roots(tmp_path))
+    report = tmp_path / "reports" / "demo"
+    assert sorted(path.name for path in report.iterdir()) == [
+        "run.json",
+        "scores.csv",
+        "summary.json",
+        "summary.md",
+    ]
+    text = (report / "scores.csv").read_text(encoding="utf-8")
+    assert tuple(text.splitlines()[0].split(",")) == DECISION_SCORES_COLUMNS
+    rows = {row["case_id"]: row for row in _rows(report / "scores.csv")}
+    assert rows["dc-001"] == {
+        "case_id": "dc-001",
+        "expected": "approve",
+        "decision": "approve",
+        "correct": "true",
+        "model_decision_correct": "true",
+        "decided_by": "model",
+        "guard_overridden": "false",
+        "recipient_guard_overridden": "false",
+        "steps": "2",
+        "cost_usd": "0.00400000",
+        "latency_ms": "1500",
+    }
+    assert rows["dc-004"]["decided_by"] == "recipient_guard"
+    assert rows["dc-004"]["model_decision_correct"] == "false"
+    fixtures = tmp_path / "fixtures" / "demo"
+    assert sorted(path.name for path in fixtures.iterdir()) == sorted(
+        [MANIFEST_NAME, f"{KEY_A}.json", f"{KEY_B}.json", f"{KEY_C}.json"]
+    )
+    for key in (KEY_A, KEY_B, KEY_C):
+        assert (fixtures / f"{key}.json").read_bytes() == (cache_dir / f"{key}.json").read_bytes()
+    manifest = json.loads((fixtures / MANIFEST_NAME).read_text(encoding="utf-8"))
+    assert manifest["entries"][KEY_A]["cases"] == ["dc-001"]
+    assert manifest["cases_without_answer"] == []
+    assert result["entries"] == 3
+    assert not verify_fixtures(fixtures)
+
+
+def test_a_decision_step_without_a_cache_key_leaves_its_case_without_an_answer(
+    tmp_path: Path,
+) -> None:
+    run_dir, cache_dir = make_decision_run(tmp_path)
+    records = [
+        _decision_record("dc-001", [KEY_A, None]),
+        {"case_id": "dc-004", "status": "harness_error", "response": None},
+    ]
+    (run_dir / "cases.jsonl").write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8"
+    )
+    publish_run(run_dir, "demo", cache_dir, **roots(tmp_path))
+    manifest = json.loads((tmp_path / "fixtures/demo" / MANIFEST_NAME).read_text(encoding="utf-8"))
+    assert manifest["cases_without_answer"] == ["dc-001", "dc-004"]
+    assert sorted(manifest["entries"]) == [KEY_A]
+
+
+def test_a_decision_step_entry_missing_from_the_cache_is_refused_with_nothing_written(
+    tmp_path: Path,
+) -> None:
+    run_dir, cache_dir = make_decision_run(tmp_path)
+    (cache_dir / f"{KEY_B}.json").unlink()
+    with pytest.raises(PublishRefusal, match=KEY_B):
+        publish_run(run_dir, "demo", cache_dir, **roots(tmp_path))
+    assert not (tmp_path / "reports").exists() or not list((tmp_path / "reports").iterdir())
+    assert not (tmp_path / "fixtures").exists() or not list((tmp_path / "fixtures").iterdir())
+
+
+def test_an_extraction_run_keeps_its_scores_columns_and_reads_attempts_not_steps(
+    tmp_path: Path,
+) -> None:
+    # An extraction summary (no decision-summary-1) never reads steps: its records have attempts.
+    run_dir, cache_dir = make_run(tmp_path)
+    publish_run(run_dir, "demo", cache_dir, **roots(tmp_path))
+    text = (tmp_path / "reports" / "demo" / "scores.csv").read_text(encoding="utf-8")
+    assert tuple(text.splitlines()[0].split(",")) == SCORES_COLUMNS
