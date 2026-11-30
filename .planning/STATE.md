@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Deterministic checks
 status: executing
-stopped_at: Completed 07-06-PLAN.md
-last_updated: "2026-11-30T17:49:40.806Z"
+stopped_at: Completed 07-03-PLAN.md
+last_updated: "2026-11-30T18:05:46.621Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 07 execution started
-state_head: f213b72a24e391c74872b02fb59d108bc094974e
+state_head: 157abdd662ad19b0aaa8d7aa18b2dff640f7fac2
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 114
-  completed_plans: 102
+  completed_plans: 103
   percent: 88
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 ## Current Position
 
 Phase: 07 (Deterministic checks) — EXECUTING
-Plan: 4 of 15
+Plan: 5 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 07 execution started
 
@@ -164,6 +164,7 @@ Progress: [█████████░] 88%
 | Phase 07 P01 | 12 min | 2 tasks | 5 files |
 | Phase 07 P02 | 10 min | 3 tasks | 10 files |
 | Phase 07 P06 | 4 min | 2 tasks | 5 files |
+| Phase 07 P03 | 8 min | 3 tasks | 25 files |
 
 ## Accumulated Context
 
@@ -329,6 +330,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-02: model_access_key is recorded for barcode_agreed too, and Result.Key is the reported attempt's evidence
 - [Phase 07]: 07-06: get_policy takes no argument, so the recipient guard calls it with {}; on a match the model's approve stands as decided_by model with the guard record attached
 - [Phase 07]: 07-06: a failed or unreadable recipient guard call fails closed as tool_failed / ToolFailure, never the model's approve
+- [Phase 07]: 07-03: the reader is registered with TryAddSingleton after configureServices (a test host's AddSingleton wins); outcome.key is null exactly when effective.access_key_barcode is false; case_overrides layer per-case overrides on the run-wide ones and resume is checked per case
 
 ### Pending Todos
 
@@ -383,6 +385,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T17:49:40.560Z
-Stopped at: Completed 07-06-PLAN.md
+Last session: 2026-11-30T18:05:46.361Z
+Stopped at: Completed 07-03-PLAN.md
 Resume file: None
