@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from carimbo_evals.ground_truth import invoice_from_xml
 from carimbo_evals.matching import diff_rows, is_within_cent
 from carimbo_evals.normalize import normalize_id, normalize_name, parse_decimal
+from carimbo_evals.repair_effect import first_pass_grade
 from carimbo_evals.slices import render_hazards
 from carimbo_evals.stats import DEFAULT_RESAMPLES
 from carimbo_evals.summary import (
@@ -416,6 +417,8 @@ def grade_case(
         "validator": _validator_block(outcome),
         "attempt_count": None if attempt_statuses is None else len(attempt_statuses),
         "attempt_statuses": attempt_statuses,
+        # attempts[0] graded like the final candidate (D-12, D-66); null without an attempts list.
+        "first_pass": first_pass_grade(response, truth, tolerance),
         "trace_id": record.get("request", {}).get("trace_id"),
         "cost_usd": response.get("cost_usd"),
         # A contract 3 response says what was paid; an older record paid its cost_usd. An explicit

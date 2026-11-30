@@ -13,6 +13,7 @@ from typing import Any
 
 from carimbo_evals.matching import INSTALLMENT_COLUMNS, ITEM_COLUMNS
 from carimbo_evals.money import parse_cost
+from carimbo_evals.repair_effect import repair_effect_block
 from carimbo_evals.slices import SLICES, SLICES_VERSION, Slice
 from carimbo_evals.stats import (
     BOOTSTRAP_SEED,
@@ -795,6 +796,7 @@ def build_summary(
         },
         "silent_errors": {name: silent_block(members) for name, members in groups.items()},
         "key_source": {name: key_source_block(members) for name, members in groups.items()},
+        "repair_effect": {name: repair_effect_block(members) for name, members in groups.items()},
         "wrong_on_success": wrong_on_success(cases),
         "tags_version": TAGS_VERSION,
         "failure_tags": failure_tags(cases),
@@ -926,6 +928,33 @@ def _key_source_lines(summary: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _repair_effect_lines(summary: dict[str, Any]) -> list[str]:
+    """One line per scope: first pass against final over the same cases (D-12, D-66).
+
+    The first pass is what repair budget 0 yields on the same first answers, not an independent
+    run. None for a summary that predates the block.
+    """
+    block = summary.get("repair_effect")
+    if not isinstance(block, dict):
+        return []
+    lines = [
+        "## Repair effect",
+        "",
+        "First pass is what repair budget 0 yields on the same first answers, not an independent "
+        "repair-0 run (D-66).",
+        "",
+    ]
+    for scope, entry in block.items():
+        first, final = entry["first_pass"], entry["final"]
+        lines.append(
+            f"- {scope}: first pass {first['correct']} of {first['cases']} correct, "
+            f"final {final['correct']} of {final['cases']}, "
+            f"{entry['repair_fixed']} fixed, {entry['repair_damaged_cases']} damaged "
+            f"of {entry['repaired_cases']} repaired"
+        )
+    return [*lines, ""]
+
+
 def _failure_tag_lines(summary: dict[str, Any]) -> list[str]:
     tags = summary["failure_tags"]
     lines = ["## Failure tags", "", "| tag | values | cases |", "|---|---|---|"]
@@ -1035,6 +1064,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
         *_items_lines(summary),
         *_silent_lines(summary),
         *_key_source_lines(summary),
+        *_repair_effect_lines(summary),
         *_failure_tag_lines(summary),
         "## Cases",
         "",

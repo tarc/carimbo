@@ -885,7 +885,7 @@ def test_regrading_the_committed_dev_run_changes_only_the_declared_keys(tmp_path
 
     # meta is the grading time, primary_metric already differs at HEAD (D-49 made its pointers
     # null for a dev-only summary), the others are the keys these plans add (D-01, D-07, D-11).
-    added = {"meta", "primary_metric", "supplementary_rows", "key_source"}
+    added = {"meta", "primary_metric", "supplementary_rows", "key_source", "repair_effect"}
     assert {
         key for key in set(committed) | set(regraded) if committed.get(key) != regraded.get(key)
     } <= (added | {"config", "cases"})
@@ -905,11 +905,21 @@ def test_regrading_the_committed_dev_run_changes_only_the_declared_keys(tmp_path
         "barcode_status",
         "model_access_key_correct",
     }
-    assert [{k: v for k, v in case.items() if k not in declared} for case in regraded["cases"]] == (
-        committed["cases"]
-    )
+    # first_pass (D-12, D-66) is the one declared key that is filled: the run has attempts.
+    assert [
+        {k: v for k, v in case.items() if k not in declared | {"first_pass"}}
+        for case in regraded["cases"]
+    ] == committed["cases"]
     for name in sorted(declared):
         assert {case[name] for case in regraded["cases"]} == {None}
+    assert all(
+        isinstance(case["first_pass"], dict) for case in regraded["cases"] if case["attempt_count"]
+    )
+    block = regraded["repair_effect"]["dev"]
+    assert block["first_pass"]["cases"] == block["final"]["cases"]
+    # Over the cases that carry a first pass, the final row is the committed overall row.
+    assert block["final"]["cases"] == committed["overall"]["cases"]
+    assert block["final"]["correct"] == committed["overall"]["correct"]
     # A summary with no contract 4 record has a key_source block with no rows in every scope.
     assert all(
         block["rows"] == {} and block["unassigned"] == 0
