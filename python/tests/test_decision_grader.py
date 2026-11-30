@@ -50,6 +50,18 @@ def _call(name: str, source: str = "model", outcome: str = "ok") -> dict[str, An
     }
 
 
+def _recipient_guard(*, matched: bool, tax_id: str = "69979991000100") -> dict[str, Any]:
+    """The decision-2 recipient guard record; an override happens exactly when it did not match."""
+    return {
+        "recipient_tax_id": "CARIMBO0000177" if matched else tax_id,
+        "buyer_cnpj": "CARIMBO0000177",
+        "matched": matched,
+        "overridden": not matched,
+        "invoice_call": _call("get_invoice", source="guard"),
+        "policy_call": _call("get_policy", source="guard"),
+    }
+
+
 def _usage(input_tokens: int = 100, output_tokens: int = 20) -> dict[str, int]:
     return {
         "input_tokens": input_tokens,
@@ -110,6 +122,7 @@ def record(
     model_decision: dict[str, Any] | str | None = "same",
     decided_by: str = "model",
     overridden: bool | None = False,
+    recipient_guard: dict[str, Any] | None = None,
     status: str = "decided",
     cost: str | None = "0.01000000",
     incurred: str | None = "0.01000000",
@@ -152,6 +165,7 @@ def record(
             "model_decision": model_decision if status == "decided" else None,
             "decided_by": decided_by if status == "decided" else None,
             "guard": guard if status == "decided" else None,
+            "recipient_guard": recipient_guard if status == "decided" else None,
             "tool_failure": None,
             "failure": None
             if status == "decided"
@@ -493,6 +507,116 @@ def test_model_decision_correct_is_null_without_a_model_decision() -> None:
     assert graded["model_decision_correct"] is None
     assert graded["citations_valid"] is None
     assert graded["guard_overridden"] is None
+    assert graded["decision_correct"] is True
+
+
+# --- the recipient guard ------------------------------------------------------------------------
+
+
+def _recipient_override_record() -> dict[str, Any]:
+    """dc-004 as decision-2 reports it: the model approved, the recipient guard rejected."""
+    return record(
+        "dc-004",
+        "reject",
+        "none",
+        model_decision=decision("approve", "none"),
+        decided_by="recipient_guard",
+        recipient_guard=_recipient_guard(matched=False),
+    )
+
+
+def test_a_recipient_guard_override_is_graded_on_the_final_decision_and_on_the_model_alone() -> None:
+    expected = {"case_id": "dc-004", "decision": "reject", "cause": "none", "rule": 2}
+
+    graded = grade_case(_recipient_override_record(), expected)
+
+    assert graded["recipient_guard_overridden"] is True
+    assert graded["decided_by"] == "recipient_guard"
+    assert graded["decision_correct"] is True
+    assert graded["model_decision_correct"] is False
+    assert graded["guard_overridden"] is False
+    assert graded["guard_tool_calls"] == 3
+
+
+def test_a_matching_recipient_is_checked_but_not_overridden() -> None:
+    graded = grade_case(
+        record("dc-001", "approve", "none", recipient_guard=_recipient_guard(matched=True)),
+        EXPECTED["dc-001"],
+    )
+
+    assert graded["recipient_guard_overridden"] is False
+    assert graded["decided_by"] == "model"
+    assert graded["guard_tool_calls"] == 3
+
+
+def test_a_null_or_absent_recipient_guard_grades_as_before() -> None:
+    plain = record("dc-001", "approve", "none")
+    without_key = copy.deepcopy(plain)
+    del without_key["response"]["outcome"]["recipient_guard"]
+
+    for rec in (plain, without_key):
+        graded = grade_case(rec, EXPECTED["dc-001"])
+        assert graded["recipient_guard_overridden"] is None
+        assert graded["guard_tool_calls"] == 1
+        assert graded["decision_correct"] is True
+        assert graded["model_decision_correct"] is True
+
+
+def test_a_typed_failure_has_no_recipient_guard_grade() -> None:
+    graded = grade_case(record("dc-001", "approve", "none", status="refused"), EXPECTED["dc-001"])
+
+    assert graded["recipient_guard_overridden"] is None
+
+
+def test_the_summary_counts_recipient_overrides_beside_both_accuracies(tmp_path: Path) -> None:
+    records = [r for r in perfect_records() if r["case_id"] != "dc-004"]
+    records.append(_recipient_override_record())
+    records = [
+        record("dc-001", "approve", "none", recipient_guard=_recipient_guard(matched=True))
+        if r["case_id"] == "dc-001"
+        else r
+        for r in records
+    ]
+    run_dir, cases_dir = write_run(tmp_path, records)
+    expected = json.loads((cases_dir / "expected.json").read_text(encoding="utf-8"))
+    for entry in expected["cases"]:
+        if entry["case_id"] == "dc-004":
+            entry["decision"], entry["cause"] = "reject", "none"
+    (cases_dir / "expected.json").write_text(json.dumps(expected), encoding="utf-8")
+
+    summary = grade_run(run_dir, cases_dir)
+
+    assert summary["recipient_guard"] == {"checked": 2, "overridden": 1}
+    assert summary["guard"] == {"checked": 8, "overridden": 0}
+    assert summary["accuracy"]["correct"] == 8
+    assert summary["model_accuracy"]["correct"] == 7
+    # Eight status-guard calls, plus the recipient guard's two calls on each of the two checked cases.
+    assert summary["tool_calls"]["guard_total"] == 8 + 2 * 2
+    markdown = render_markdown(summary)
+    assert "- recipient guard: 1 overrides in 2 checked" in markdown
+    header = next(line for line in markdown.splitlines() if line.startswith("| case"))
+    assert "rguard" in header
+    row = next(line for line in markdown.splitlines() if line.startswith("| dc-004 |"))
+    assert "overridden" in row
+
+
+def test_a_run_without_recipient_guard_records_reports_none_checked(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records())
+
+    assert summary["recipient_guard"] == {"checked": 0, "overridden": 0}
+    assert "- recipient guard: 0 overrides in 0 checked" in render_markdown(summary)
+    assert summary["summary_version"] == SUMMARY_VERSION == "decision-summary-1"
+    assert summary["grader_version"] == GRADER_VERSION == "decision-grader-002"
+
+
+def test_a_decision_1_record_without_the_member_grades_with_the_key_null() -> None:
+    old = record("dc-004", "escalate", "extraction_not_success")
+    old["response"]["contract_version"] = "decision-1"
+    del old["response"]["outcome"]["recipient_guard"]
+
+    graded = grade_case(old, EXPECTED["dc-004"])
+
+    assert graded["recipient_guard_overridden"] is None
     assert graded["decision_correct"] is True
 
 
