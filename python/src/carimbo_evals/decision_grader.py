@@ -121,7 +121,11 @@ def _step_calls(step: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _guard_tool_calls(response: dict[str, Any], outcome: dict[str, Any]) -> int:
-    """Calls the guard made: the steps' ``source: guard`` calls, else the outcome's guard call."""
+    """Calls the guards made: the steps' ``source: guard`` calls, else the outcome's guard records.
+
+    The outcome holds the status guard's one call and, when the recipient guard ran, its two calls
+    (``get_invoice`` and ``get_policy``).
+    """
     in_steps = sum(
         1
         for step in _steps(response)
@@ -130,7 +134,12 @@ def _guard_tool_calls(response: dict[str, Any], outcome: dict[str, Any]) -> int:
     )
     if in_steps:
         return in_steps
-    return 1 if isinstance(_dict(outcome.get("guard")).get("tool_call"), dict) else 0
+    status_call = 1 if isinstance(_dict(outcome.get("guard")).get("tool_call"), dict) else 0
+    recipient = _dict(outcome.get("recipient_guard"))
+    recipient_calls = sum(
+        1 for name in ("invoice_call", "policy_call") if isinstance(recipient.get(name), dict)
+    )
+    return status_call + recipient_calls
 
 
 def _token_totals(response: dict[str, Any]) -> dict[str, int]:
@@ -184,6 +193,7 @@ def grade_case(record: dict[str, Any], expected_entry: dict[str, Any]) -> dict[s
         "decision_schema_valid": None,
         "decided_by": None,
         "guard_overridden": None,
+        "recipient_guard_overridden": None,
         "steps": len(_steps(response)) if completed else None,
         "model_tool_calls": None,
         "guard_tool_calls": None,
@@ -234,6 +244,9 @@ def grade_case(record: dict[str, Any], expected_entry: dict[str, Any]) -> dict[s
     guard = outcome.get("guard")
     if isinstance(guard, dict):
         graded["guard_overridden"] = bool(guard.get("overridden"))
+    recipient_guard = outcome.get("recipient_guard")
+    if isinstance(recipient_guard, dict):
+        graded["recipient_guard_overridden"] = bool(recipient_guard.get("overridden"))
     return graded
 
 

@@ -525,7 +525,7 @@ def _recipient_override_record() -> dict[str, Any]:
     )
 
 
-def test_a_recipient_guard_override_is_graded_on_the_final_decision_and_on_the_model_alone() -> None:
+def test_a_recipient_override_is_graded_on_the_final_decision_and_on_the_model_alone() -> None:
     expected = {"case_id": "dc-004", "decision": "reject", "cause": "none", "rule": 2}
 
     graded = grade_case(_recipient_override_record(), expected)
@@ -590,7 +590,7 @@ def test_the_summary_counts_recipient_overrides_beside_both_accuracies(tmp_path:
     assert summary["guard"] == {"checked": 8, "overridden": 0}
     assert summary["accuracy"]["correct"] == 8
     assert summary["model_accuracy"]["correct"] == 7
-    # Eight status-guard calls, plus the recipient guard's two calls on each of the two checked cases.
+    # Eight status-guard calls, plus the recipient guard's two calls on each checked case.
     assert summary["tool_calls"]["guard_total"] == 8 + 2 * 2
     markdown = render_markdown(summary)
     assert "- recipient guard: 1 overrides in 2 checked" in markdown
@@ -618,6 +618,29 @@ def test_a_decision_1_record_without_the_member_grades_with_the_key_null() -> No
 
     assert graded["recipient_guard_overridden"] is None
     assert graded["decision_correct"] is True
+
+
+COMMITTED_DECISION_RUNS = ("decisions-20261022T034741Z", "decisions-20261022T035048Z")
+
+
+@pytest.mark.parametrize("run", COMMITTED_DECISION_RUNS)
+def test_the_committed_phase_3_1_runs_regrade_with_the_recipient_key_null_and_nothing_else_changed(
+    run: str, tmp_path: Path
+) -> None:
+    repo = Path(__file__).resolve().parents[2]
+    stored = json.loads((repo / "evals" / "results" / run / "summary.json").read_text("utf-8"))
+
+    summary = grade_run(repo / "evals" / "results" / run, repo / "data" / "decision")
+    write_summary(tmp_path, summary)  # never into evals/results
+
+    assert summary["recipient_guard"] == {"checked": 0, "overridden": 0}
+    for name in ("accuracy", "model_accuracy", "cause_accuracy", "guard", "counts", "totals"):
+        assert summary[name] == stored[name], name
+    assert summary["tool_calls"] == stored["tool_calls"]
+    assert len(summary["cases"]) == len(stored["cases"])
+    for new, old in zip(summary["cases"], stored["cases"], strict=True):
+        assert new["recipient_guard_overridden"] is None, new["case_id"]
+        assert {k: v for k, v in new.items() if k != "recipient_guard_overridden"} == old
 
 
 # --- empty, precision and recall --------------------------------------------------------------
