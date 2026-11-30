@@ -47,7 +47,7 @@ def _make_cases(directory: Path, count: int) -> list[CaseRef]:
 
 def _body(case_id: str, cost: str | None) -> dict[str, Any]:
     return {
-        "contract_version": "3",
+        "contract_version": "4",
         "case_id": case_id,
         "trace_id": "0" * 31 + "1",
         "outcome": {"status": "success", "invoice": {}, "failure": None, "raw_output": "{}"},
@@ -798,7 +798,7 @@ async def test_payload_is_contract_3_and_carries_the_reference_date(tmp_path: Pa
     await _run(tmp_path, cases, transport, concurrency=1, reference_date="2026-10-01")
     assert len(payloads) == 2
     for payload in payloads:
-        assert payload["contract_version"] == "3"
+        assert payload["contract_version"] == "4"
         assert payload["reference_date"] == "2026-10-01"
         assert set(payload) == {"contract_version", "case_id", "document", "reference_date"}
     for record in _records(tmp_path / "run"):
@@ -813,7 +813,7 @@ async def test_payload_has_no_reference_date_member_without_one(tmp_path: Path) 
     payloads: list[dict[str, Any]] = []
     transport, _ = _transport(on_request=lambda r: payloads.append(json.loads(r.content)))
     await _run(tmp_path, cases, transport)
-    assert payloads[0]["contract_version"] == "3"
+    assert payloads[0]["contract_version"] == "4"
     assert "reference_date" not in payloads[0]
     record = _records(tmp_path / "run")[0]
     assert record["record_version"] == 3
@@ -1870,3 +1870,169 @@ async def test_resuming_the_same_selection_keeps_run_json_case_ids_unchanged(
     again, _ = _transport("0.01")
     await _run(tmp_path, cases, again, concurrency=1, resume=True)
     assert _run_json(tmp_path)["case_ids"] == ["case-001", "case-002", "case-003"]
+
+
+# --- --test-split-barcode-off (plan 07-03, DECISIONS D-64 test-split hygiene) --------------------
+
+BARCODE_OFF = {"access_key_barcode": False}
+MIXED_SPLITS = {"case-001": "dev", "case-002": "test", "case-003": "dev", "case-004": "test"}
+
+
+def _payload_overrides(payloads: list[dict[str, Any]]) -> dict[str, Any]:
+    """The ``overrides`` member each posted case carried (absent when the request had none)."""
+    return {p["case_id"]: p.get("overrides") for p in payloads}
+
+
+def test_the_flag_sends_the_barcode_off_with_test_split_cases_only_and_records_what_was_sent(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_splits(tmp_path / "cases", MIXED_SPLITS)
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    result = cli_env(transport, "--test-split-barcode-off", "--allow-test-split")
+
+    assert result.exit_code == 0, result.output
+    sent = _payload_overrides(payloads)
+    assert sent == {
+        "case-001": None,
+        "case-002": BARCODE_OFF,
+        "case-003": None,
+        "case-004": BARCODE_OFF,
+    }
+    for payload in payloads:
+        if payload["case_id"] in ("case-001", "case-003"):
+            assert "overrides" not in payload
+    for record in _records(tmp_path / "out"):
+        assert record["request"]["overrides"] == sent[record["case_id"]]
+
+
+def test_the_flag_adds_to_the_run_wide_overrides_of_a_test_split_case_only(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_splits(tmp_path / "cases", MIXED_SPLITS)
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    result = cli_env(
+        transport, "--test-split-barcode-off", "--allow-test-split", "--replicate-salt", "r1"
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _payload_overrides(payloads) == {
+        "case-001": {"replicate_salt": "r1"},
+        "case-002": {"replicate_salt": "r1", "access_key_barcode": False},
+        "case-003": {"replicate_salt": "r1"},
+        "case-004": {"replicate_salt": "r1", "access_key_barcode": False},
+    }
+
+
+def test_the_flag_over_a_dev_only_selection_sends_nothing_extra(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_splits(tmp_path / "cases", MIXED_SPLITS)
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    result = cli_env(transport, "--split", "dev", "--test-split-barcode-off")
+
+    assert result.exit_code == 0, result.output
+    assert all("overrides" not in payload for payload in payloads)
+    assert all(r["request"]["overrides"] is None for r in _records(tmp_path / "out"))
+
+
+def test_the_flag_over_a_directory_without_splits_sends_nothing_extra(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    result = cli_env(transport, "--test-split-barcode-off")
+
+    assert result.exit_code == 0, result.output
+    assert len(payloads) == 4
+    assert all("overrides" not in payload for payload in payloads)
+
+
+def test_the_flag_does_not_lift_the_d48_refusal(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_splits(tmp_path / "cases", MIXED_SPLITS)
+    transport, seen = _transport()
+
+    result = cli_env(transport, "--test-split-barcode-off")
+
+    assert result.exit_code == 2, result.output
+    assert "D-48" in result.output
+    assert seen == []
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_resume_with_the_flag_continues_and_one_without_it_is_refused(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    _write_splits(tmp_path / "cases", MIXED_SPLITS)
+    first, _ = _transport("0.01")
+    assert cli_env(first, "--test-split-barcode-off", "--allow-test-split").exit_code == 0
+
+    same, seen_same = _transport("0.01")
+    resumed = cli_env(same, "--resume", "--test-split-barcode-off", "--allow-test-split")
+    assert resumed.exit_code == 0, resumed.output
+    assert seen_same == []
+
+    bare, seen_bare = _transport("0.01")
+    refused = cli_env(bare, "--resume", "--allow-test-split")
+    assert refused.exit_code == 2, refused.output
+    assert "access_key_barcode" in refused.output
+    assert seen_bare == []
+
+
+async def test_a_resume_that_adds_the_flag_to_a_run_made_without_it_is_refused(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 2)
+    first, _ = _transport("0.01")
+    await _run(tmp_path, cases, first)
+
+    again, seen = _transport("0.01")
+    with pytest.raises(RunConfigMismatchError, match="case-002"):
+        await _run(tmp_path, cases, again, resume=True, case_overrides={"case-002": BARCODE_OFF})
+    assert seen == []
+
+
+async def test_case_overrides_win_over_the_run_wide_overrides_for_their_case_only(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 2)
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        overrides={"cache_mode": "off", "access_key_barcode": True},
+        case_overrides={"case-002": BARCODE_OFF},
+    )
+
+    assert report.completed == 2
+    assert _payload_overrides(payloads) == {
+        "case-001": {"cache_mode": "off", "access_key_barcode": True},
+        "case-002": {"cache_mode": "off", "access_key_barcode": False},
+    }
+    assert _run_json(tmp_path)["overrides"] == {"cache_mode": "off", "access_key_barcode": True}
+
+
+async def test_run_cases_without_case_overrides_sends_and_records_what_it_always_did(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 2)
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+
+    await _run(tmp_path, cases, transport, concurrency=1)
+
+    assert all("overrides" not in payload for payload in payloads)
+    assert all(r["request"]["overrides"] is None for r in _records(tmp_path / "run"))
+    assert _run_json(tmp_path)["overrides"] is None

@@ -28,6 +28,8 @@ Severity = Literal["error", "warning"]
 CacheMode = Literal["off", "read_write", "read_only", "refresh"]
 CacheStatus = Literal["hit", "miss", "refresh"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+KeySource = Literal["barcode_agreed", "barcode_corrected", "model_fallback"]
+BarcodeReason = Literal["no_symbol", "invalid_key", "ambiguous", "pdf_unreadable", "page_too_large"]
 
 
 class _Strict(BaseModel):
@@ -70,13 +72,13 @@ class KeyBarcode(_Strict):
     status: Literal["decoded", "unreadable"]
     access_key: str | None
     dpi: int | None
-    reason: Literal["no_symbol", "invalid_key", "ambiguous", "pdf_unreadable", "page_too_large"] | None
+    reason: BarcodeReason | None
 
 
 class KeyEvidence(_Strict):
-    """Where the access key came from (D-01, D-11); ``Outcome.key`` is null when the barcode was off."""
+    """Where the access key came from (D-01, D-11); null in ``Outcome`` when the barcode was off."""
 
-    key_source: Literal["barcode_agreed", "barcode_corrected", "model_fallback"] | None
+    key_source: KeySource | None
     model_access_key: str | None
     barcode: KeyBarcode
 

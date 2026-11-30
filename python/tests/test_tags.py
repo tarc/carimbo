@@ -43,7 +43,7 @@ def _record(case_id: str, invoice: dict[str, Any] | None, *, status: str = "succ
         "request": {"pdf_sha256": "0" * 64, "traceparent": "x", "trace_id": "a" * 32},
         "http": {"status": 200, "wall_ms": 1505, "error": None},
         "response": {
-            "contract_version": "3",
+            "contract_version": "4",
             "case_id": case_id,
             "trace_id": "a" * 32,
             "effective": {

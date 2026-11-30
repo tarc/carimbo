@@ -284,6 +284,15 @@ def run(
             "(default: the host's).",
         ),
     ] = None,
+    test_split_barcode_off: Annotated[
+        bool,
+        typer.Option(
+            "--test-split-barcode-off",
+            help="Send overrides.access_key_barcode false with every selected test-split case, "
+            "for scripted runs before the D-64 freeze. Cases of other splits are sent nothing; "
+            "it does not lift the D-48 refusal.",
+        ),
+    ] = False,
 ) -> None:
     """Run the selected cases through the eval endpoint and store one JSONL record per case.
 
@@ -357,6 +366,17 @@ def run(
             )
             raise typer.Exit(EXIT_USAGE)
 
+    # D-64 test-split hygiene: no gate run before FREEZE_SHA may decode a test-split PDF. Only
+    # cases the manifest calls test get the entry; dev, skeleton and split-less cases get none.
+    case_overrides: dict[str, dict[str, Any]] | None = None
+    if test_split_barcode_off:
+        splits = read_case_splits(cases)
+        case_overrides = {
+            c.case_id: {"access_key_barcode": False}
+            for c in selected
+            if splits.get(c.case_id) == TEST_SPLIT
+        }
+
     resolved_run_id = run_id or _default_run_id()
     out_dir = out or Path("evals") / "runs" / resolved_run_id
     try:
@@ -373,6 +393,7 @@ def run(
                 resume=resume,
                 reference_date=read_as_of_date(cases),
                 overrides=overrides or None,
+                case_overrides=case_overrides,
                 on_record=lambda record: typer.echo(_line(record)),
             )
         )

@@ -210,7 +210,7 @@ def test_skeleton_cases_over_http_through_the_documented_commands(
     anonymous = httpx2.post(
         f"{base_url}/eval/extractions",
         json={
-            "contract_version": "3",
+            "contract_version": "4",
             "case_id": "x",
             "document": {"media_type": "application/pdf", "content_base64": "JVBERg=="},
         },
@@ -221,7 +221,7 @@ def test_skeleton_cases_over_http_through_the_documented_commands(
     wrong = httpx2.post(
         f"{base_url}/eval/extractions",
         headers={"X-Api-Key": "not-the-key"},
-        json={"contract_version": "3", "case_id": "x"},
+        json={"contract_version": "4", "case_id": "x"},
     )
     assert wrong.status_code == 401
 
@@ -256,7 +256,7 @@ def test_skeleton_cases_over_http_through_the_documented_commands(
         assert record["status"] == "completed"
         assert record["http"]["status"] == 200
         response = record["response"]
-        assert response["contract_version"] == "3"
+        assert response["contract_version"] == "4"
         assert response["effective"]["reference_date"] == AS_OF_DATE
         assert response["attempts"][0]["index"] == 0
         assert response["attempts"][0]["kind"] == "initial"
@@ -396,7 +396,7 @@ def test_a_read_only_rerun_replays_the_recorded_run_with_zero_model_calls(
     for record in run_b.values():
         assert record["record_version"] == 3
         assert record["request"]["overrides"] == {"cache_mode": "read_only"}
-        assert record["response"]["contract_version"] == "3"
+        assert record["response"]["contract_version"] == "4"
         assert record["response"]["effective"]["cache_mode"] == "read_only"
     for case_id in ("case-001", "case-002"):
         original = run_a[case_id]["response"]
