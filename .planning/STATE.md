@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Deterministic checks
 status: executing
-stopped_at: Completed 07-09-PLAN.md
-last_updated: "2026-11-30T18:50:51.627Z"
+stopped_at: Completed 07-08-PLAN.md
+last_updated: "2026-11-30T19:12:47.360Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 07 execution started
-state_head: 9c05fe0eb00bace6b0c33a7f2773399098934f61
+state_head: 8341373ae5b187da4c791dfa03d7bcf560185d42
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 114
-  completed_plans: 107
+  completed_plans: 108
   percent: 88
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 ## Current Position
 
 Phase: 07 (Deterministic checks) — EXECUTING
-Plan: 9 of 15
+Plan: 10 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 07 execution started
 
@@ -169,6 +169,7 @@ Progress: [█████████░] 88%
 | Phase 07 P07 | 9 min | 3 tasks | 22 files |
 | Phase 07 P05 | 11 min | 3 tasks | 7 files |
 | Phase 07 P09 | 35 min | 2 tasks | 8 files |
+| Phase 07 P08 | 21 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -342,6 +343,8 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-05: a report whose summary config has no access_key_barcodes replays with overrides.access_key_barcode false; count-misses (keyless, counts only, D-67) shares the _send path and exits 4 with no line on harness errors. Dev count: cases=54 with_miss=0.
 - [Phase 07]: repair_effect: first pass and final rows are taken over the same cases; excluded cases left out of both (07-09)
 - [Phase 07]: first_pass is attempt 0 graded like the final candidate and is labelled as not an independent repair-0 run (D-66, 07-09)
+- [Phase 07]: 07-08: a decision run is told apart by summary_version decision-summary-1; publish reads response.steps[].cache.key for it, and replay --report picks data/decision and the decision projection, refusing --ci-subset and --exclude
+- [Phase 07]: 07-08: just replay starts the Tools host on 127.0.0.1:5090 behind the replay Api (REPLAY_WITH_TOOLS=1) for decision reports, so just replay-all covers them; just decisions takes an optional model
 
 ### Pending Todos
 
@@ -396,6 +399,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T18:50:51.361Z
-Stopped at: Completed 07-09-PLAN.md
+Last session: 2026-11-30T19:12:47.088Z
+Stopped at: Completed 07-08-PLAN.md
 Resume file: None
