@@ -11,6 +11,10 @@
 
 Both are built under temporary names and renamed into place together, and an existing name is
 refused: a published directory is never rewritten (T-06-21).
+
+A decision run (its summary says ``decision-summary-1``) is published the same way, with its own
+``scores.csv`` columns and the cache keys of its model steps (``response.steps[].cache.key``)
+instead of an extraction attempt's (D-65).
 """
 
 from __future__ import annotations
@@ -24,6 +28,8 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
+
+from carimbo_evals.decision_summary import SUMMARY_VERSION as DECISION_SUMMARY_VERSION
 
 MANIFEST_VERSION = "fixtures-manifest-1"
 MANIFEST_NAME = "MANIFEST.json"
@@ -48,6 +54,21 @@ SCORES_COLUMNS = (
     "latency_ms",
     "model_returned",
     "render_hazards",
+)
+# The per-case table of a decision run: the label, both views of the decision (the final one and
+# the model alone), who decided, and what the case cost.
+DECISION_SCORES_COLUMNS = (
+    "case_id",
+    "expected",
+    "decision",
+    "correct",
+    "model_decision_correct",
+    "decided_by",
+    "guard_overridden",
+    "recipient_guard_overridden",
+    "steps",
+    "cost_usd",
+    "latency_ms",
 )
 # A cache key is a SHA-256 hex digest; anything else is never used as a file name.
 KEY_RE = re.compile(r"[0-9a-f]{64}", re.ASCII)
@@ -115,27 +136,62 @@ def score_row(case: dict[str, Any]) -> list[str]:
     ]
 
 
+def is_decision_summary(summary: dict[str, Any]) -> bool:
+    """Whether ``summary`` is the summary of a decision run (``decision-summary-1``)."""
+    return summary.get("summary_version") == DECISION_SUMMARY_VERSION
+
+
+def decision_score_row(case: dict[str, Any]) -> list[str]:
+    """One ``scores.csv`` row of one graded decision case, in ``DECISION_SCORES_COLUMNS`` order."""
+    case_id = str(case["case_id"])
+
+    def flag(key: str) -> str:
+        value = case.get(key)
+        return _flag(value if isinstance(value, bool) else None)
+
+    return [
+        case_id,
+        _text(case.get("expected_decision"), "expected", case_id),
+        _text(case.get("decision"), "decision", case_id),
+        flag("decision_correct"),
+        flag("model_decision_correct"),
+        _text(case.get("decided_by"), "decided_by", case_id),
+        flag("guard_overridden"),
+        flag("recipient_guard_overridden"),
+        _integer(case.get("steps"), "steps", case_id),
+        _text(case.get("cost_usd"), "cost_usd", case_id),
+        _integer(case.get("latency_ms"), "latency_ms", case_id),
+    ]
+
+
 def write_scores_csv(summary: dict[str, Any], path: Path) -> int:
     """Write ``scores.csv``: one header row and one row per entry of ``summary.cases``.
 
     Rows follow the order of ``summary.cases`` (the grader sorts them by case id). LF line endings.
-    Returns the number of case rows.
+    A decision summary gets ``DECISION_SCORES_COLUMNS``, any other ``SCORES_COLUMNS``. Returns the
+    number of case rows.
     """
     cases = summary.get("cases")
     if not isinstance(cases, list):
         raise PublishRefusal("summary.json has no cases list")
+    decision = is_decision_summary(summary)
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(SCORES_COLUMNS)
+        writer.writerow(DECISION_SCORES_COLUMNS if decision else SCORES_COLUMNS)
         for case in cases:
-            writer.writerow(score_row(case))
+            writer.writerow(decision_score_row(case) if decision else score_row(case))
     return len(cases)
 
 
-def _attempt_keys(record: dict[str, Any]) -> tuple[list[str], bool]:
-    """The cache keys of one record's attempts, and whether any answer has no key to replay."""
+def _attempt_keys(record: dict[str, Any], *, decision: bool = False) -> tuple[list[str], bool]:
+    """The cache keys of one record's model calls, and whether any answer has no key to replay.
+
+    An extraction record's calls are ``response.attempts``, a decision record's are
+    ``response.steps`` (one per model call of the agent loop).
+    """
     response = record.get("response")
-    attempts = response.get("attempts") if isinstance(response, dict) else None
+    member = "steps" if decision else "attempts"
+    attempts = response.get(member) if isinstance(response, dict) else None
     if record.get("status") != "completed" or not isinstance(attempts, list):
         return [], True
     keys: list[str] = []
@@ -150,9 +206,12 @@ def _attempt_keys(record: dict[str, Any]) -> tuple[list[str], bool]:
     return keys, unkeyed
 
 
-def collect_keys(cases_path: Path) -> tuple[dict[str, list[str]], list[str]]:
-    """The cache keys a run's attempts reference, with the cases that used each, and the cases
-    that cannot be replayed (a record that is not completed, or an attempt with no cache key)."""
+def collect_keys(
+    cases_path: Path, *, decision: bool = False
+) -> tuple[dict[str, list[str]], list[str]]:
+    """The cache keys a run's attempts (a decision run's steps) reference, with the cases that
+    used each, and the cases that cannot be replayed (a record that is not completed, or a call
+    with no cache key)."""
     cases_by_key: dict[str, set[str]] = {}
     without_answer: set[str] = set()
     for number, line in enumerate(cases_path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -164,7 +223,7 @@ def collect_keys(cases_path: Path) -> tuple[dict[str, list[str]], list[str]]:
             raise PublishRefusal(f"{cases_path}: line {number} is not JSON ({exc})") from exc
         if not isinstance(record, dict) or not isinstance(record.get("case_id"), str):
             raise PublishRefusal(f"{cases_path}: line {number} is not a run record")
-        keys, unkeyed = _attempt_keys(record)
+        keys, unkeyed = _attempt_keys(record, decision=decision)
         if unkeyed:
             without_answer.add(record["case_id"])
         for key in keys:
@@ -276,7 +335,9 @@ def publish_run(
     if not isinstance(summary, dict) or not isinstance(summary.get("cases"), list):
         raise PublishRefusal(f"{run_dir / 'summary.json'} has no cases list")
 
-    cases_by_key, without_answer = collect_keys(run_dir / "cases.jsonl")
+    cases_by_key, without_answer = collect_keys(
+        run_dir / "cases.jsonl", decision=is_decision_summary(summary)
+    )
     entries: dict[str, bytes] = {}
     for key in sorted(cases_by_key):
         source = cache_dir / f"{key}.json"

@@ -11,6 +11,10 @@ without ``--allow-test-split`` (D-49), because the CLI cannot know the host cann
 has no such flag and needs none: it sends nothing until the host has proved it is a replay host, a
 host whose gateway cannot call a provider and whose cache is locked to ``read_only`` (plan 06-07).
 Cost is capped at 0 as a second barrier, and the fixtures directory is only ever read.
+
+``replay_decision_report`` does the same for a published decision run (``decision-summary-1``):
+the cases go to ``POST /eval/decisions`` with the recorded model and replicate salt, and the
+projection compared is the decision one (D-06, D-65).
 """
 
 from __future__ import annotations
@@ -24,11 +28,16 @@ from typing import Any
 
 import httpx2
 
+from carimbo_evals import decision_grader, decision_summary
 from carimbo_evals.grader import DEFAULT_TOLERANCE, grade_run
 from carimbo_evals.publish import verify_fixtures
 from carimbo_evals.runner import (
+    DECISION_SPEC,
+    EXTRACTION_SPEC,
     RunReport,
+    RunSpec,
     discover_cases,
+    discover_decision_cases,
     read_ci_subset,
     run_cases,
 )
@@ -40,6 +49,9 @@ MODE_TIMEOUT_S = 10.0
 # Top-level projection sections a summary graded before they existed does not hold; they are
 # compared only when the published summary has them.
 OPTIONAL_SECTIONS = ("supplementary",)
+# The statuses a decision replay counts as one ``excluded`` status, as an extraction replay does.
+EXCLUDED_DECISION_STATUSES = ("infrastructure_failure", "harness_error")
+GUARD_KEYS = ("checked", "overridden")
 
 
 class ReplayRefusal(ValueError):
@@ -367,12 +379,16 @@ def _case_differences(expected: dict[str, Any], actual: dict[str, Any], found: l
         elif case_id not in actual:
             found.append(f"case {case_id}: in the published summary, absent from the replay")
         else:
-            for member in ("status", "correct", "wrong"):
-                if expected[case_id][member] != actual[case_id][member]:
+            members = [
+                *expected[case_id],
+                *(m for m in actual[case_id] if m not in expected[case_id]),
+            ]
+            for member in members:
+                if expected[case_id].get(member) != actual[case_id].get(member):
                     found.append(
                         f"case {case_id} {member}: expected "
-                        f"{json.dumps(expected[case_id][member])}, actual "
-                        f"{json.dumps(actual[case_id][member])}"
+                        f"{json.dumps(expected[case_id].get(member))}, actual "
+                        f"{json.dumps(actual[case_id].get(member))}"
                     )
 
 
@@ -401,6 +417,7 @@ def _send(
     concurrency: int,
     transport: httpx2.AsyncBaseTransport | None,
     on_record: Any,
+    spec: RunSpec = EXTRACTION_SPEC,
 ) -> RunReport:
     """Send ``selected_ids`` to a host that proved replay mode and store the run in ``out_dir``.
 
@@ -408,7 +425,11 @@ def _send(
     missing from ``cases_dir`` and a host that does not answer replay, and sends with a cost cap and
     reserve of 0. It does not grade.
     """
-    available = {case.case_id: case for case in discover_cases(cases_dir)}
+    discovered = discover_decision_cases if spec is DECISION_SPEC else discover_cases
+    try:
+        available = {case.case_id: case for case in discovered(cases_dir)}
+    except ValueError as exc:
+        raise ReplayRefusal(str(exc)) from exc
     missing = [case_id for case_id in selected_ids if case_id not in available]
     if missing:
         raise ReplayRefusal(f"no case files in {cases_dir} for: {', '.join(missing)}")
@@ -429,6 +450,7 @@ def _send(
             overrides=overrides,
             transport=transport,
             on_record=on_record,
+            spec=spec,
         )
     )
 
@@ -583,6 +605,144 @@ def replay_baseline(
         differences=[],
         selected=len(selected_ids),
         published=len(baseline["cases"]),
+    )
+
+
+def is_decision_report(report_dir: Path) -> bool:
+    """Whether the published report in ``report_dir`` is a decision run (``decision-summary-1``)."""
+    summary = read_json_object(report_dir / "summary.json")
+    return summary.get("summary_version") == decision_summary.SUMMARY_VERSION
+
+
+def _object(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _accuracy_counts(block: Any) -> dict[str, int | None]:
+    return {key: _int(block, key) for key in ("n", "correct")}
+
+
+def _decision_case_projection(case: dict[str, Any]) -> dict[str, Any]:
+    status = case.get("status")
+    return {
+        "status": "excluded" if status in EXCLUDED_DECISION_STATUSES else status,
+        "decision": case.get("decision"),
+        "cause": case.get("cause"),
+        "correct": case.get("decision_correct"),
+        "model_decision_correct": case.get("model_decision_correct"),
+        "decided_by": case.get("decided_by"),
+        "guard_overridden": case.get("guard_overridden"),
+        "recipient_guard_overridden": case.get("recipient_guard_overridden"),
+    }
+
+
+def decision_projection(summary: dict[str, Any]) -> dict[str, Any]:
+    """The scores of a decision summary as integers, booleans and strings, nothing that can move
+    between a run and its replay.
+
+    Per case: the status, the final decision and its cause, whether it was correct, whether the
+    model alone was correct, who decided and whether each guard overrode. Over the run: the
+    correct and graded counts of ``accuracy`` and ``model_accuracy`` and the checked and overridden
+    counts of both guards. Left out: ``run_id``, ``meta``, cost, latency, tokens, the cache block,
+    ``citations`` and every rate (they derive from the counts kept here). ``infrastructure_failure``
+    and ``harness_error`` are one ``excluded`` status, as for an extraction run: a replay turns a
+    provider failure into a cache miss.
+    """
+    return {
+        "accuracy": _accuracy_counts(summary.get("accuracy")),
+        "model_accuracy": _accuracy_counts(summary.get("model_accuracy")),
+        "guard": {key: _int(_object(summary.get("guard")), key) for key in GUARD_KEYS},
+        "recipient_guard": {
+            key: _int(_object(summary.get("recipient_guard")), key) for key in GUARD_KEYS
+        },
+        "cases": {
+            str(case["case_id"]): _decision_case_projection(case)
+            for case in summary.get("cases") or []
+            if isinstance(case, dict)
+        },
+    }
+
+
+def build_decision_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[str, Any]:
+    """The overrides a decision replay sends: the run's own, minus its cache mode, plus
+    ``read_only``.
+
+    ``model`` missing from ``run.json`` is filled from the summary's single-valued
+    ``config.models``; more than one value, or none, is refused (replaying with the host's default
+    model would not be the recorded run). ``replicate_salt`` is the recorded one.
+    """
+    recorded = run_json.get("overrides")
+    overrides = dict(recorded) if isinstance(recorded, dict) else {}
+    overrides.pop("cache_mode", None)
+    if overrides.get("model") is None:
+        values = _single(summary, "models")
+        if len(values) > 1:
+            raise ReplayRefusal(
+                f"summary config models holds {len(values)} values "
+                f"({', '.join(str(value) for value in values)}): cannot rebuild overrides.model"
+            )
+        if not values:
+            raise ReplayRefusal("overrides.model is in neither run.json nor summary config models")
+        overrides["model"] = values[0]
+    overrides["cache_mode"] = "read_only"
+    return overrides
+
+
+def replay_decision_report(
+    report_dir: Path,
+    fixtures_dir: Path,
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    on_record: Any = None,
+) -> ReplayResult:
+    """Replay a published decision report against a replay host and compare the decision scores.
+
+    Refuses (``ReplayRefusal``, before any request and before ``out_dir`` is touched) a report
+    that lacks ``summary.json`` or ``run.json``, fixtures that fail ``verify_fixtures``, a case
+    missing from ``cases_dir`` and a host that does not answer replay. The model and the replicate
+    salt are the recorded ones, ``cache_mode`` is ``read_only``, the cost cap and the reserve are 0.
+    There is no option that narrows, waives or loosens the comparison (D-11, D-53).
+    """
+    summary = read_json_object(report_dir / "summary.json")
+    if summary.get("summary_version") != decision_summary.SUMMARY_VERSION:
+        raise ReplayRefusal(f"{report_dir / 'summary.json'} is not a decision summary")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    overrides = build_decision_overrides(run_json, summary)
+    selected_ids = select_case_ids(summary, cases_dir)
+    report = _send(
+        run_json,
+        overrides,
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
+        spec=DECISION_SPEC,
+    )
+    try:
+        replayed = decision_grader.grade_run(out_dir, cases_dir)
+    except ValueError as exc:
+        raise ReplayRefusal(str(exc)) from exc
+    decision_summary.write_summary(out_dir, replayed)
+    return ReplayResult(
+        report=report,
+        summary=replayed,
+        differences=projection_differences(
+            decision_projection(summary), decision_projection(replayed)
+        ),
+        selected=len(selected_ids),
+        published=len(summary["cases"]),
     )
 
 

@@ -17,7 +17,9 @@ replay-mode host (D-11) and compares the score projection: 0 match, 1 difference
 2 refusal (the host does not answer replay, a fixture fails verification, a missing key or file),
 3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap. ``replay
 --baseline`` replays the CI subset a gate baseline names instead (fixtures, overrides and cases from
-the baseline) and leaves the score comparison to ``gate``: 0 replayed, 2 and 4 as above.
+the baseline) and leaves the score comparison to ``gate``: 0 replayed, 2 and 4 as above. A
+published decision run replays the same way over ``data/decision`` (D-06): it needs a replay host
+with the Tools host behind it, and ``--ci-subset`` and ``--exclude`` are refused for it.
 ``count-misses`` sends a report's graded cases with the barcode on and prints one line of counts,
 never a grade or a case id (D-67): 0 counted, 2 refusal, 4 harness errors.
 ``gate init`` writes a ``gate-baseline-1`` file from a published report (metrics null), ``gate
@@ -52,7 +54,9 @@ from carimbo_evals.replay import (
     MissCountIncomplete,
     ReplayRefusal,
     count_misses,
+    is_decision_report,
     replay_baseline,
+    replay_decision_report,
     replay_report,
 )
 from carimbo_evals.runner import (
@@ -532,9 +536,13 @@ def replay(
         Path | None,
         typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
     ] = None,
-    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
-        "data/dataset"
-    ),
+    cases: Annotated[
+        Path | None,
+        typer.Option(
+            help="Directory of {case_id}.pdf/.xml pairs (default data/dataset), or of a decision "
+            "report's cases (default data/decision)."
+        ),
+    ] = None,
     base_url: Annotated[
         str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
     ] = "http://127.0.0.1:5080",
@@ -558,7 +566,9 @@ def replay(
     summary and cache_mode read_only, to a host that answers replay on GET /eval/mode; it refuses
     any other host before a case is sent. The replay barrier is the host's proof of replay mode,
     not a flag (D-11, D-53). The eval key is read only from CARIMBO_EVAL_API_KEY. With --baseline
-    it replays the cases of a gate baseline instead and does not compare: `gate check` does.
+    it replays the cases of a gate baseline instead and does not compare: `gate check` does. A
+    published decision run (decision-summary-1) is replayed through POST /eval/decisions with its
+    recorded model and replicate salt and compared on the decision projection.
     """
     if (report is None) == (baseline is None):
         typer.echo(
@@ -590,12 +600,21 @@ def replay(
         raise typer.Exit(EXIT_USAGE)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     try:
+        decision = report is not None and is_decision_report(report)
+        if decision and (ci_subset or exclude):
+            raise ReplayRefusal(
+                "--ci-subset and --exclude cannot be combined with a decision report: a decision "
+                "replay sends every case the published summary graded"
+            )
+        cases_dir = (
+            cases if cases is not None else Path("data/decision" if decision else "data/dataset")
+        )
         if baseline is not None:
             name = "gate-baseline"
             out_dir = out if out is not None else Path("evals") / "runs" / f"replay-gate-{stamp}"
             result = replay_baseline(
                 gate.load_baseline(baseline),
-                cases_dir=cases,
+                cases_dir=cases_dir,
                 base_url=base_url,
                 api_key=api_key,
                 out_dir=out_dir,
@@ -607,18 +626,30 @@ def replay(
             name = report.resolve().name
             fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
             out_dir = out if out is not None else Path("evals") / "runs" / f"replay-{name}-{stamp}"
-            result = replay_report(
-                report,
-                fixtures_dir,
-                cases_dir=cases,
-                base_url=base_url,
-                api_key=api_key,
-                out_dir=out_dir,
-                ci_subset=ci_subset,
-                exclude=tuple(exclude or ()),
-                concurrency=concurrency,
-                on_record=lambda record: typer.echo(_line(record)),
-            )
+            if decision:
+                result = replay_decision_report(
+                    report,
+                    fixtures_dir,
+                    cases_dir=cases_dir,
+                    base_url=base_url,
+                    api_key=api_key,
+                    out_dir=out_dir,
+                    concurrency=concurrency,
+                    on_record=lambda record: typer.echo(_decision_line(record)),
+                )
+            else:
+                result = replay_report(
+                    report,
+                    fixtures_dir,
+                    cases_dir=cases_dir,
+                    base_url=base_url,
+                    api_key=api_key,
+                    out_dir=out_dir,
+                    ci_subset=ci_subset,
+                    exclude=tuple(exclude or ()),
+                    concurrency=concurrency,
+                    on_record=lambda record: typer.echo(_line(record)),
+                )
     except (
         ReplayRefusal,
         gate.GateRefusal,
