@@ -389,8 +389,7 @@ def _money(value: str) -> Decimal:
         raise ReplayRefusal(f"summary tolerance {value!r} is not a decimal") from None
 
 
-def _send_and_grade(
-    summary: dict[str, Any],
+def _send(
     run_json: dict[str, Any],
     overrides: dict[str, Any],
     selected_ids: list[str],
@@ -402,13 +401,12 @@ def _send_and_grade(
     concurrency: int,
     transport: httpx2.AsyncBaseTransport | None,
     on_record: Any,
-) -> tuple[RunReport, dict[str, Any]]:
-    """Send ``selected_ids`` to a host that proved replay mode, then grade and store the run.
+) -> RunReport:
+    """Send ``selected_ids`` to a host that proved replay mode and store the run in ``out_dir``.
 
-    The shared tail of ``replay_report`` and ``replay_baseline``: it refuses (before any request and
-    before ``out_dir`` is touched) a selection with a case missing from ``cases_dir`` and a host
-    that does not answer replay, sends with a cost cap and reserve of 0, and grades with the
-    published summary's tolerance and resamples.
+    It refuses (before any request and before ``out_dir`` is touched) a selection with a case
+    missing from ``cases_dir`` and a host that does not answer replay, and sends with a cost cap and
+    reserve of 0. It does not grade.
     """
     available = {case.case_id: case for case in discover_cases(cases_dir)}
     missing = [case_id for case_id in selected_ids if case_id not in available]
@@ -417,7 +415,7 @@ def _send_and_grade(
     check_replay_host(base_url, transport=_sync_view(transport))
 
     reference_date = run_json.get("reference_date")
-    report = asyncio.run(
+    return asyncio.run(
         run_cases(
             [available[case_id] for case_id in selected_ids],
             base_url=base_url,
@@ -432,6 +430,39 @@ def _send_and_grade(
             transport=transport,
             on_record=on_record,
         )
+    )
+
+
+def _send_and_grade(
+    summary: dict[str, Any],
+    run_json: dict[str, Any],
+    overrides: dict[str, Any],
+    selected_ids: list[str],
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    out_dir: Path,
+    concurrency: int,
+    transport: httpx2.AsyncBaseTransport | None,
+    on_record: Any,
+) -> tuple[RunReport, dict[str, Any]]:
+    """Send ``selected_ids`` as ``_send`` does, then grade and store the run.
+
+    The shared tail of ``replay_report`` and ``replay_baseline``; it grades with the published
+    summary's tolerance and resamples.
+    """
+    report = _send(
+        run_json,
+        overrides,
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=on_record,
     )
     stats = summary.get("stats")
     bootstrap = stats.get("bootstrap") if isinstance(stats, dict) else None
@@ -552,6 +583,124 @@ def replay_baseline(
         differences=[],
         selected=len(selected_ids),
         published=len(baseline["cases"]),
+    )
+
+
+class MissCountIncomplete(RuntimeError):
+    """A miss count that did not finish cleanly (harness errors or a cost stop): no count."""
+
+
+@dataclass(frozen=True)
+class MissCount:
+    """How many recorded requests the current pipeline would re-ask (D-67).
+
+    ``first_miss_at`` maps an attempt index (0 the initial call, 1 and 2 the repairs) to the number
+    of cases whose first cache miss is that attempt. ``new_attempts_at_most`` adds, per missed case,
+    the attempts from the missed one to the last the repair budget allows: an upper bound on the
+    calls a live run would make that the fixtures do not hold.
+    """
+
+    cases: int
+    with_miss: int
+    first_miss_at: dict[int, int]
+    new_attempts_at_most: int
+
+
+# The repair budget of the host when a report records none (``Extraction:MaxRepairs``).
+DEFAULT_MAX_REPAIRS = 2
+
+
+def _first_miss_index(record: dict[str, Any]) -> int | None:
+    """The attempt index of a read-only cache miss in a stored record, ``None`` when it has none."""
+    response = record.get("response")
+    outcome = response.get("outcome") if isinstance(response, dict) else None
+    if record.get("status") != "completed" or not isinstance(outcome, dict):
+        return None
+    failure = outcome.get("failure")
+    if outcome.get("status") != "infrastructure_failure" or not isinstance(failure, dict):
+        return None
+    if failure.get("kind") != "cache_miss":
+        return None
+    attempts = response.get("attempts") if isinstance(response, dict) else None
+    return max(len(attempts) - 1, 0) if isinstance(attempts, list) else 0
+
+
+def _read_stored_records(path: Path) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        if not line.strip():
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(record, dict):
+            records.append(record)
+    return records
+
+
+def count_misses(
+    report_dir: Path,
+    fixtures_dir: Path,
+    *,
+    cases_dir: Path,
+    base_url: str,
+    api_key: str,
+    work_dir: Path,
+    concurrency: int = 2,
+    transport: httpx2.AsyncBaseTransport | None = None,
+) -> MissCount:
+    """Count the recorded requests the current pipeline would re-ask, without grading anything.
+
+    Re-sends the report's graded cases to a replay host as ``replay_report`` does, except that
+    ``access_key_barcode`` is true (the pipeline under test) instead of the recorded switch. A
+    request the new pipeline changes finds no fixture and ends in a read-only cache miss; the count
+    is how many, and at which attempt. Nothing is graded and no per-case value is returned, so no
+    result of a held-out case can leave this function; the run is stored only under ``work_dir``,
+    which the caller owns and removes (D-67). Refuses as ``replay_report`` does, before any case is
+    sent, and raises ``MissCountIncomplete`` when harness errors or a cost stop leave a case
+    unanswered.
+    """
+    summary = read_published_summary(report_dir / "summary.json")
+    run_json = read_json_object(report_dir / "run.json")
+    problems = verify_fixtures(fixtures_dir)
+    if problems:
+        raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
+    overrides = build_overrides(run_json, summary)
+    overrides["access_key_barcode"] = True
+    max_repairs = overrides.get("max_repairs")
+    budget = max_repairs if isinstance(max_repairs, int) else DEFAULT_MAX_REPAIRS
+    selected_ids = select_case_ids(summary, cases_dir)
+    out_dir = work_dir / "count"
+    sent = _send(
+        run_json,
+        overrides,
+        selected_ids,
+        cases_dir=cases_dir,
+        base_url=base_url,
+        api_key=api_key,
+        out_dir=out_dir,
+        concurrency=concurrency,
+        transport=transport,
+        on_record=None,
+    )
+    if sent.harness_errors or sent.stopped_reason is not None:
+        raise MissCountIncomplete(
+            "the replay did not finish cleanly (harness errors or a cost stop): no count"
+        )
+    first_miss_at = dict.fromkeys(range(budget + 1), 0)
+    new_attempts = 0
+    for record in _read_stored_records(out_dir / "cases.jsonl"):
+        index = _first_miss_index(record)
+        if index is None:
+            continue
+        first_miss_at[index] = first_miss_at.get(index, 0) + 1
+        new_attempts += max(budget + 1 - index, 1)
+    return MissCount(
+        cases=len(selected_ids),
+        with_miss=sum(first_miss_at.values()),
+        first_miss_at=first_miss_at,
+        new_attempts_at_most=new_attempts,
     )
 
 

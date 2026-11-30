@@ -18,6 +18,8 @@ replay-mode host (D-11) and compares the score projection: 0 match, 1 difference
 3 never (a replay has a cost cap of 0), 4 harness errors or a stop at the cap. ``replay
 --baseline`` replays the CI subset a gate baseline names instead (fixtures, overrides and cases from
 the baseline) and leaves the score comparison to ``gate``: 0 replayed, 2 and 4 as above.
+``count-misses`` sends a report's graded cases with the barcode on and prints one line of counts,
+never a grade or a case id (D-67): 0 counted, 2 refusal, 4 harness errors.
 ``gate init`` writes a ``gate-baseline-1`` file from a published report (metrics null), ``gate
 update`` fills its metrics from a complete replay summary and ``gate check`` compares a replay
 summary with it for equality: 0 equal, 1 any difference (one per line; a cache miss, an incomplete
@@ -33,6 +35,7 @@ import asyncio
 import os
 import re
 import secrets
+import tempfile
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -45,7 +48,13 @@ from carimbo_evals import decision_grader, decision_summary, gate
 from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
 from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
-from carimbo_evals.replay import ReplayRefusal, replay_baseline, replay_report
+from carimbo_evals.replay import (
+    MissCountIncomplete,
+    ReplayRefusal,
+    count_misses,
+    replay_baseline,
+    replay_report,
+)
 from carimbo_evals.runner import (
     DECISION_SPEC,
     DEFAULT_MAX_COST_USD,
@@ -644,6 +653,68 @@ def replay(
         else f"{result.selected} of {result.published} published cases"
     )
     typer.echo(f"replay matches {name}: {scope}")
+
+
+@app.command("count-misses")
+def count_misses_command(
+    report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
+    fixtures: Annotated[
+        Path | None,
+        typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
+    ] = None,
+    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
+        "data/dataset"
+    ),
+    base_url: Annotated[
+        str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
+    ] = "http://127.0.0.1:5080",
+    concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
+) -> None:
+    """Count, keyless, the recorded requests the current pipeline would re-ask (D-67).
+
+    Re-sends the published report's graded cases with the access-key barcode on and read_only to a
+    host that answers replay on GET /eval/mode, and prints one line of counts: cases, cases with a
+    cache miss, the attempt each first missed at and the new attempts a live run would make at
+    most. It grades nothing and prints no case id, status or score; the run lives in a temporary
+    directory that is removed, and nothing is written under evals/. The eval key is read only from
+    CARIMBO_EVAL_API_KEY. Exit 0 counted, 2 refusal, 4 harness errors.
+    """
+    api_key = os.environ.get(API_KEY_ENV, "")
+    if not api_key:
+        typer.echo(
+            f"error: set {API_KEY_ENV} in the environment (there is no key option)", err=True
+        )
+        raise typer.Exit(EXIT_USAGE)
+    name = report.resolve().name
+    fixtures_dir = fixtures if fixtures is not None else FIXTURES_ROOT / name
+    try:
+        with tempfile.TemporaryDirectory(prefix="carimbo-count-misses-") as work:
+            counted = count_misses(
+                report,
+                fixtures_dir,
+                cases_dir=cases,
+                base_url=base_url,
+                api_key=api_key,
+                work_dir=Path(work),
+                concurrency=concurrency,
+            )
+    except MissCountIncomplete as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(EXIT_HARNESS_ERRORS) from exc
+    except (
+        ReplayRefusal,
+        FileExistsError,
+        CorruptRunError,
+        RunConfigMismatchError,
+        OSError,
+    ) as exc:
+        typer.echo(f"refused: {exc}", err=True)
+        raise typer.Exit(EXIT_USAGE) from exc
+    first = ",".join(f"{index}:{count}" for index, count in sorted(counted.first_miss_at.items()))
+    typer.echo(
+        f"count-misses {name}: cases={counted.cases} with_miss={counted.with_miss} "
+        f"first_miss_at={first} new_attempts_at_most={counted.new_attempts_at_most}"
+    )
 
 
 gate_app = typer.Typer(

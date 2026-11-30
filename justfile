@@ -700,6 +700,11 @@ _with-replay-api fixtures +cmd:
 replay report:
     "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
 
+# Keyless: count the recorded requests the current pipeline would re-ask, counts only (D-67). REPORT is the directory name under evals/reports.
+# One line of counts, no case id and no score; nothing is written under evals/.
+count-misses report:
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals count-misses --report evals/reports/{{ report }} --cases data/dataset
+
 # Keyless: replay every published run under evals/reports, one result line per run and a final count. Non-zero if any run did not match.
 # Not a CI step: a deliberate request change would force re-recording the published runs (D-55).
 replay-all:
