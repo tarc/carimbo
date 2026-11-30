@@ -209,6 +209,20 @@ def test_the_gate_baseline_replay_sends_the_same_barcode_value_as_the_report_rep
     assert len(recorded) == 1
 
 
+def test_every_committed_report_without_access_key_barcodes_replays_with_the_barcode_off() -> None:
+    """A report directory added later cannot silently replay with the barcode on (D-64)."""
+    summaries = sorted((REPO_ROOT / "evals" / "reports").glob("*/summary.json"))
+    assert summaries
+    for path in summaries:
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        run_json = json.loads((path.parent / "run.json").read_text(encoding="utf-8"))
+        overrides = build_overrides(run_json, summary)
+        if "access_key_barcodes" in summary.get("config", {}):
+            assert isinstance(overrides["access_key_barcode"], bool), path
+        else:
+            assert overrides["access_key_barcode"] is False, path
+
+
 # --- the selection -------------------------------------------------------------------------
 
 
