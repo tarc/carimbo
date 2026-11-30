@@ -102,7 +102,9 @@ CONFIG_KEYS = {
     "pricing_versions": "pricing_version",
     "cache_modes": "cache_mode",
     "replicate_salts": "replicate_salt",
+    "access_key_barcodes": "access_key_barcode",
 }
+KEY_SOURCES = ("barcode_agreed", "barcode_corrected", "model_fallback")
 
 
 def tolerance_text(value: Decimal) -> str:
@@ -324,6 +326,48 @@ def silent_block(cases: list[dict[str, Any]]) -> dict[str, Any]:
         "ci95": None if interval is None else [float(bound) for bound in interval],
         "payment": payment,
         "other": len(silent) - payment,
+    }
+
+
+def key_source_block(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Where each case's access key came from (CONTEXT D-03, D-11), additive to every other block.
+
+    ``rows`` has one :func:`correct_row` per source that occurs, in the order barcode_agreed,
+    barcode_corrected, model_fallback, so the model-fallback cases are their own row.
+    ``unassigned`` counts the cases that ran with the barcode switch on and have no key source (an
+    infrastructure failure or a harness error). ``model_key_correct`` counts, over the cases that
+    carry the model's own key reading, how many read it right. ``by_barcode_readable`` crosses the
+    key source with the manifest's ``barcode_readable`` flag. A scope with no key evidence has empty
+    rows and zero counts.
+    """
+    rows = {
+        name: correct_row([case for case in cases if case.get("key_source") == name])
+        for name in KEY_SOURCES
+        if any(case.get("key_source") == name for case in cases)
+    }
+    assessed = [case for case in cases if case.get("model_access_key_correct") is not None]
+    by_flag: dict[str, dict[str, int]] = {"true": {}, "false": {}}
+    for case in cases:
+        source, flag = case.get("key_source"), case.get("barcode_readable")
+        if source is None or not isinstance(flag, bool):
+            continue
+        counts = by_flag[str(flag).lower()]
+        counts[source] = counts.get(source, 0) + 1
+    return {
+        "rows": rows,
+        "unassigned": sum(
+            1
+            for case in cases
+            if case.get("access_key_barcode") == "true" and case.get("key_source") is None
+        ),
+        "model_key_correct": {
+            "correct": sum(1 for case in assessed if case["model_access_key_correct"] is True),
+            "n": len(assessed),
+        },
+        "by_barcode_readable": {
+            flag: {name: counts[name] for name in KEY_SOURCES if name in counts}
+            for flag, counts in by_flag.items()
+        },
     }
 
 
@@ -750,6 +794,7 @@ def build_summary(
             for name, members in groups.items()
         },
         "silent_errors": {name: silent_block(members) for name, members in groups.items()},
+        "key_source": {name: key_source_block(members) for name, members in groups.items()},
         "wrong_on_success": wrong_on_success(cases),
         "tags_version": TAGS_VERSION,
         "failure_tags": failure_tags(cases),
@@ -867,6 +912,20 @@ def _silent_lines(summary: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _key_source_lines(summary: dict[str, Any]) -> list[str]:
+    """One line per scope listing each key source's correct of cases; none for a Phase 6 summary."""
+    block = summary.get("key_source")
+    if not isinstance(block, dict):
+        return []
+    lines = ["## Key source", ""]
+    for scope, entry in block.items():
+        rows = ", ".join(
+            f"{name} {row['correct']} of {row['cases']}" for name, row in entry["rows"].items()
+        )
+        lines.append(f"- {scope}: {rows or 'no key evidence'}")
+    return [*lines, ""]
+
+
 def _failure_tag_lines(summary: dict[str, Any]) -> list[str]:
     tags = summary["failure_tags"]
     lines = ["## Failure tags", "", "| tag | values | cases |", "|---|---|---|"]
@@ -975,6 +1034,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
         *_rendering_lines(summary),
         *_items_lines(summary),
         *_silent_lines(summary),
+        *_key_source_lines(summary),
         *_failure_tag_lines(summary),
         "## Cases",
         "",

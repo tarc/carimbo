@@ -207,6 +207,38 @@ def _model_latency_ms(response: dict[str, Any]) -> int | None:
     return sum(values) if values else None
 
 
+def _key_evidence(
+    outcome: dict[str, Any] | None, effective: dict[str, Any], truth: GroundTruth
+) -> dict[str, Any]:
+    """The key-evidence fields of a contract 4 record (CONTEXT D-11, DECISIONS D-64).
+
+    ``access_key_barcode`` is the switch the case ran with as ``"true"`` or ``"false"`` (JSON
+    spelling) and ``None`` for a record that does not echo it. The other three come from
+    ``outcome.key`` and are ``None`` without it (contract 1 to 3, or the switch off). They are
+    reported beside the grades and move none of them.
+    """
+    switch = effective.get("access_key_barcode")
+    key = outcome.get("key") if outcome is not None else None
+    if not isinstance(key, dict):
+        return {
+            "access_key_barcode": None if not isinstance(switch, bool) else str(switch).lower(),
+            "key_source": None,
+            "barcode_status": None,
+            "model_access_key_correct": None,
+        }
+    barcode = key.get("barcode")
+    status = barcode.get("status") if isinstance(barcode, dict) else None
+    source = key.get("key_source")
+    return {
+        "access_key_barcode": None if not isinstance(switch, bool) else str(switch).lower(),
+        "key_source": source if isinstance(source, str) else None,
+        "barcode_status": status if isinstance(status, str) else None,
+        "model_access_key_correct": _same_id(
+            key.get("model_access_key"), truth.expected("access_key")
+        ),
+    }
+
+
 def _outcome(record: dict[str, Any]) -> dict[str, Any] | None:
     response = record.get("response")
     if record.get("status") != "completed" or not isinstance(response, dict):
@@ -408,6 +440,7 @@ def grade_case(
         "max_tokens": effective.get("max_tokens"),
         "schema_sha256": effective.get("schema_sha256"),
         "pricing_version": effective.get("pricing_version"),
+        **_key_evidence(outcome, effective, truth),
         "expected": truth.expected_fields(),
     }
     # No grades, so no wrong values: refusals and truncations are not correct but not wrong either,

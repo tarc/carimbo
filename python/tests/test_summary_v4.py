@@ -884,21 +884,37 @@ def test_regrading_the_committed_dev_run_changes_only_the_declared_keys(tmp_path
     regraded = json.loads((out / "summary.json").read_text(encoding="utf-8"))
 
     # meta is the grading time, primary_metric already differs at HEAD (D-49 made its pointers
-    # null for a dev-only summary), the others are the keys this plan adds (D-01, D-07).
-    added = {"meta", "primary_metric", "supplementary_rows"}
+    # null for a dev-only summary), the others are the keys these plans add (D-01, D-07, D-11).
+    added = {"meta", "primary_metric", "supplementary_rows", "key_source"}
     assert {
         key for key in set(committed) | set(regraded) if committed.get(key) != regraded.get(key)
     } <= (added | {"config", "cases"})
     assert {
         key: value for key, value in regraded.items() if key not in added | {"config", "cases"}
     } == {key: value for key, value in committed.items() if key not in added | {"config", "cases"}}
-    assert regraded["config"] == committed["config"] | {"efforts": [], "max_tokens": []}
-    declared = {"effort", "max_tokens"}
+    assert regraded["config"] == committed["config"] | {
+        "efforts": [],
+        "max_tokens": [],
+        "access_key_barcodes": [],
+    }
+    declared = {
+        "effort",
+        "max_tokens",
+        "access_key_barcode",
+        "key_source",
+        "barcode_status",
+        "model_access_key_correct",
+    }
     assert [{k: v for k, v in case.items() if k not in declared} for case in regraded["cases"]] == (
         committed["cases"]
     )
-    assert {case["effort"] for case in regraded["cases"]} == {None}
-    assert {case["max_tokens"] for case in regraded["cases"]} == {None}
+    for name in sorted(declared):
+        assert {case[name] for case in regraded["cases"]} == {None}
+    # A summary with no contract 4 record has a key_source block with no rows in every scope.
+    assert all(
+        block["rows"] == {} and block["unassigned"] == 0
+        for block in regraded["key_source"].values()
+    )
     image = regraded["supplementary_rows"]["rows"]["dev"]["image_without_recipient_name"]
     assert image["cases"] == committed["headline"]["dev"]["image"]["cases"] == 21
     assert regraded["summary_version"] == committed["summary_version"] == 4
