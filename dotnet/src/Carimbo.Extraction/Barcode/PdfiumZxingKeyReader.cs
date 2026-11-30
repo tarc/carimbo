@@ -14,6 +14,21 @@ public sealed class PdfiumZxingKeyReader : IAccessKeyBarcodeReader
     /// <summary>The resolutions page 1 is rendered at, in order; the first one that gives a valid key wins.</summary>
     public static IReadOnlyList<int> DpiLadder { get; } = [220, 300];
 
+    /// <summary>The most pixels one rendered page may have at any resolution of the ladder (DECISIONS D-64).</summary>
+    public const long MaxPixels = 25_000_000;
+
+    /// <summary>Tests only (internal): the decode of one rendered page, replaced to produce reasons a real PDF cannot.</summary>
+    internal PdfiumZxingKeyReader(Func<SKBitmap, IReadOnlyList<string>> decode)
+    {
+        _ = decode;
+    }
+
+    public PdfiumZxingKeyReader()
+    {
+    }
+
+    public static BarcodeKeyResult? ChooseKey(IReadOnlyCollection<string> texts, int dpi) => null;
+
     public BarcodeKeyResult Read(ReadOnlyMemory<byte> pdf)
     {
         var bytes = pdf.ToArray();

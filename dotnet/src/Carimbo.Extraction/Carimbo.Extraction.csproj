@@ -21,4 +21,8 @@
     <ProjectReference Include="../Carimbo.Validation/Carimbo.Validation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Carimbo.Extraction.Tests" />
+  </ItemGroup>
+
 </Project>
