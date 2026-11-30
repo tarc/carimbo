@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Deterministic checks
 status: executing
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-11-30T17:33:35.596Z"
+stopped_at: Completed 07-02-PLAN.md
+last_updated: "2026-11-30T17:44:21.751Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 07 execution started
-state_head: 070acb016200596c94e75936e98183ef4d7693be
+state_head: 8fcb83f76d83da0519797a60137e7cb97d0f4a74
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 114
-  completed_plans: 100
+  completed_plans: 101
   percent: 88
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 ## Current Position
 
 Phase: 07 (Deterministic checks) — EXECUTING
-Plan: 2 of 15
+Plan: 3 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 07 execution started
 
@@ -162,6 +162,7 @@ Progress: [█████████░] 88%
 | Phase 06 P20 | 25 min | 2 tasks | 4 files |
 | Phase 06 P18 | 20 min | 3 tasks | 6 files |
 | Phase 07 P01 | 12 min | 2 tasks | 5 files |
+| Phase 07 P02 | 10 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -322,6 +323,9 @@ Recent decisions affecting current work:
 - [Phase 06]: Phase 6 spend cited as the billed total US$8.10559960 (not the recorded-convention US$7.96697310): D-61 — Attempt 1 of the Sonnet test run billed US$0.13862650 that the runner did not count
 - [Phase 06]: Sonnet test re-run after an infrastructure stop is allowed when every answered attempt is served from the cache: D-61 — The no-second-look rule protects answered cases; cache keys prove none was re-asked
 - [Phase 07]: D-64 to D-67 recorded before any Phase 7 paid step or test contact: barcode-first key (220 then 300 DPI, substitution before strict parsing, AccessKeyBarcode switch), recipient guard on approves, MEAS-01 as first-pass view (corrects CONTEXT D-12), test look procedure with FREEZE_SHA and count-misses
+- [Phase 07]: 07-02: CA1416 suppressed by a project-scoped NoWarn in Carimbo.Extraction, because class-level SupportedOSPlatform moves the warning to every caller
+- [Phase 07]: 07-02: a duplicate access_key member raises ArgumentException from JsonNode; caught narrowly, the answer reaches the strict parse unchanged with no key source
+- [Phase 07]: 07-02: model_access_key is recorded for barcode_agreed too, and Result.Key is the reported attempt's evidence
 
 ### Pending Todos
 
@@ -376,6 +380,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T17:33:35.333Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-11-30T17:44:21.508Z
+Stopped at: Completed 07-02-PLAN.md
 Resume file: None
