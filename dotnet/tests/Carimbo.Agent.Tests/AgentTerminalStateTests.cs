@@ -162,7 +162,10 @@ public class AgentTerminalStateTests
 
         Assert.Equal(AgentDecidedBy.Model, result.DecidedBy);
         Assert.Equal(
-            ["get_extraction_status", "get_invoice", "get_validator_findings", "get_policy", "get_extraction_status"],
+            [
+                "get_extraction_status", "get_invoice", "get_validator_findings", "get_policy",
+                "get_extraction_status", "get_invoice", "get_policy",
+            ],
             toolbox.Calls.Select(c => c.Name).ToArray());
     }
 
@@ -359,8 +362,19 @@ public class AgentTerminalStateTests
     private static Task<AgentResult> Decide(ILlmGateway model, IAgentToolbox toolbox, string caseId = "dc-001", int maxSteps = 6) =>
         Runner(model, toolbox, maxSteps).DecideAsync(caseId, AgentOverrides.None, Ct);
 
+    // Status success, and a recipient that is the buyer, so an approve passes the recipient guard (D-65).
     private static IAgentToolbox SuccessToolbox() => new FakeToolbox((name, _, _) => Task.FromResult(
-        new AgentToolResult(false, name == "get_extraction_status" ? "{\"case_id\":\"dc-001\",\"status\":\"success\",\"failure\":null}" : "{}", null, null)));
+        new AgentToolResult(
+            false,
+            name switch
+            {
+                "get_extraction_status" => "{\"case_id\":\"dc-001\",\"status\":\"success\",\"failure\":null}",
+                "get_invoice" => "{\"case_id\":\"dc-001\",\"invoice\":{\"recipient\":{\"tax_id\":\"CARIMBO0000177\"}}}",
+                "get_policy" => "{\"buyer_cnpj\":\"CARIMBO0000177\",\"approval_limit\":\"200000.00\"}",
+                _ => "{}",
+            },
+            null,
+            null)));
 
     [Theory]
     [InlineData("dc-005", "refused", DecisionOutcome.Approve)]
