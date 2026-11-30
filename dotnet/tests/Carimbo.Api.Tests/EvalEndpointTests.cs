@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Carimbo.Api;
 using Carimbo.Extraction;
+using Carimbo.Extraction.Barcode;
 using Carimbo.Llm;
 using Carimbo.Validation;
 using Microsoft.AspNetCore.Builder;
@@ -98,6 +99,7 @@ public class EvalEndpointTests
     [InlineData("png_media_type", "media_type")]
     [InlineData("contract_version_1", "contract_version")]
     [InlineData("contract_version_2", "contract_version")]
+    [InlineData("contract_version_3", "contract_version")]
     [InlineData("unknown_request_field", "body")]
     [InlineData("unknown_document_field", "body")]
     [InlineData("missing_case_id", "body")]
@@ -111,6 +113,7 @@ public class EvalEndpointTests
             "png_media_type" => Body(mutate: o => o["document"]!["media_type"] = "image/png"),
             "contract_version_1" => Body(mutate: o => o["contract_version"] = "1"),
             "contract_version_2" => Body(mutate: o => o["contract_version"] = "2"),
+            "contract_version_3" => Body(mutate: o => o["contract_version"] = "3"),
             "unknown_request_field" => Body(mutate: o => o["extra"] = "surprise"),
             "unknown_document_field" => Body(mutate: o => o["document"]!["extra"] = "surprise"),
             "missing_case_id" => Body(mutate: o => o.Remove("case_id")),
@@ -2105,6 +2108,199 @@ public class EvalEndpointTests
         Assert.Equal("0.00300000", (string?)json["incurred_cost_usd"]);
         Assert.Equal("0.00300000", (string?)json["cost_usd"]);
         AssertTopLevelEqualsSums(json);
+    }
+
+    // ---------------------------------------------------------------- overrides.access_key_barcode (D-64)
+
+    private static Task<TestHost> StartWithReaderAsync(
+        FakeKeyReader reader,
+        ILlmGateway? gateway = null,
+        IReadOnlyDictionary<string, string?>? config = null) =>
+        TestHost.StartAsync(
+            "Development",
+            Key,
+            gateway ?? new ScriptedGateway(),
+            config,
+            services => services.AddSingleton<IAccessKeyBarcodeReader>(reader));
+
+    private static readonly Dictionary<string, string?> BarcodeOffByHost = new() { ["Extraction:AccessKeyBarcode"] = "false" };
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("0")]
+    [InlineData("\"true\"")]
+    [InlineData("\"false-SENTINEL\"")]
+    [InlineData("{\"SENTINEL\":1}")]
+    [InlineData("[]")]
+    [InlineData("[true]")]
+    public async Task An_access_key_barcode_override_that_is_not_true_or_false_is_a_bad_request_with_a_fixed_message_and_no_decode(string rawJson)
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Unreadable(BarcodeReasons.NoSymbol));
+        var calls = new Counter();
+        await using var host = await StartWithReaderAsync(reader, CountingGateway(calls));
+
+        var response = await host.PostAsync(
+            Body(mutate: o => o["overrides"] = Overrides("access_key_barcode", JsonNode.Parse(rawJson))), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problems = json["errors"]!["overrides.access_key_barcode"]!.AsArray();
+        Assert.Equal("must be true or false.", (string?)Assert.Single(problems));
+        Assert.DoesNotContain("SENTINEL", json.ToJsonString());
+        Assert.Equal(0, reader.Calls);
+        Assert.Equal(0, calls.Value);
+    }
+
+    [Fact]
+    public async Task A_null_access_key_barcode_override_leaves_the_host_setting_in_force()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Unreadable(BarcodeReasons.NoSymbol));
+        await using var host = await StartWithReaderAsync(reader);
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("access_key_barcode", null)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True((bool?)json["effective"]!["access_key_barcode"]);
+        Assert.Equal(1, reader.Calls);
+        Assert.NotNull(json["outcome"]!["key"]);
+    }
+
+    [Fact]
+    public async Task A_request_with_contract_version_3_is_a_bad_request_keyed_contract_version()
+    {
+        await using var host = await TestHost.StartAsync("Development", Key, new ScriptedGateway());
+
+        var response = await host.PostAsync(Body(mutate: o => o["contract_version"] = "3"), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("must be \"4\".", (string?)Assert.Single(json["errors"]!["contract_version"]!.AsArray()));
+    }
+
+    [Fact]
+    public async Task With_the_host_setting_off_the_response_echoes_false_has_no_key_and_never_decodes()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Decoded(AccessKey, 220));
+        await using var host = await StartWithReaderAsync(reader, config: BarcodeOffByHost);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.False((bool?)json["effective"]!["access_key_barcode"]);
+        Assert.Null(json["outcome"]!["key"]);
+        Assert.Equal("success", (string?)json["outcome"]!["status"]);
+        Assert.Equal(0, reader.Calls);
+    }
+
+    [Fact]
+    public async Task With_the_host_default_on_an_override_of_false_echoes_false_has_no_key_and_never_decodes()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Decoded(AccessKey, 220));
+        await using var host = await StartWithReaderAsync(reader);
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("access_key_barcode", false)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False((bool?)json["effective"]!["access_key_barcode"]);
+        Assert.Null(json["outcome"]!["key"]);
+        Assert.Equal(0, reader.Calls);
+    }
+
+    [Fact]
+    public async Task With_the_host_setting_off_an_override_of_true_decodes_once_and_reports_the_key()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Decoded(AccessKey, 220));
+        await using var host = await StartWithReaderAsync(reader, config: BarcodeOffByHost);
+
+        var response = await host.PostAsync(Body(mutate: o => o["overrides"] = Overrides("access_key_barcode", true)), Key);
+        var json = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True((bool?)json["effective"]!["access_key_barcode"]);
+        Assert.NotNull(json["outcome"]!["key"]);
+        Assert.Equal(1, reader.Calls);
+    }
+
+    [Fact]
+    public async Task A_decoded_key_equal_to_the_models_is_barcode_agreed_on_the_wire()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Decoded(AccessKey, 300));
+        await using var host = await StartWithReaderAsync(reader, new ScriptedGateway());
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        var key = json["outcome"]!["key"]!;
+        Assert.Equal("barcode_agreed", (string?)key["key_source"]);
+        Assert.Equal(AccessKey, (string?)key["model_access_key"]);
+        Assert.Equal("decoded", (string?)key["barcode"]!["status"]);
+        Assert.Equal(AccessKey, (string?)key["barcode"]!["access_key"]);
+        Assert.Equal(300, (int?)key["barcode"]!["dpi"]);
+        Assert.Null(key["barcode"]!["reason"]);
+        Assert.Equal(1, reader.Calls);
+    }
+
+    [Fact]
+    public async Task An_unreadable_barcode_is_model_fallback_on_the_wire_with_its_reason()
+    {
+        var reader = new FakeKeyReader(BarcodeKeyResult.Unreadable(BarcodeReasons.PageTooLarge));
+        await using var host = await StartWithReaderAsync(reader);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        var key = json["outcome"]!["key"]!;
+        Assert.Equal("model_fallback", (string?)key["key_source"]);
+        Assert.Equal(AccessKey, (string?)key["model_access_key"]);
+        Assert.Equal("unreadable", (string?)key["barcode"]!["status"]);
+        Assert.Null(key["barcode"]!["access_key"]);
+        Assert.Null(key["barcode"]!["dpi"]);
+        Assert.Equal("page_too_large", (string?)key["barcode"]!["reason"]);
+    }
+
+    [Fact]
+    public async Task A_replay_mode_host_decodes_the_same_way_once_per_request()
+    {
+        var directory = Directory.CreateTempSubdirectory("carimbo-barcode-replay-");
+        try
+        {
+            var reader = new FakeKeyReader(BarcodeKeyResult.Unreadable(BarcodeReasons.NoSymbol));
+            var config = new Dictionary<string, string?>
+            {
+                ["Llm:Replay"] = "true",
+                ["Llm:Cache:Directory"] = directory.FullName,
+                ["CARIMBO_ANTHROPIC_API_KEY"] = "replay-test-not-a-provider-key",
+                ["ANTHROPIC_API_KEY"] = "replay-test-not-a-provider-key",
+            };
+            await using var host = await TestHost.StartAsync(
+                "Development",
+                Key,
+                gateway: null,
+                config,
+                services => services.AddSingleton<IAccessKeyBarcodeReader>(reader));
+
+            var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+            Assert.True((bool?)json["effective"]!["access_key_barcode"]);
+            Assert.Equal("no_symbol", (string?)json["outcome"]!["key"]!["barcode"]!["reason"]);
+            Assert.Equal(1, reader.Calls);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    internal sealed class FakeKeyReader(BarcodeKeyResult result) : IAccessKeyBarcodeReader
+    {
+        private int calls;
+
+        public int Calls => Volatile.Read(ref calls);
+
+        public BarcodeKeyResult Read(ReadOnlyMemory<byte> pdf)
+        {
+            Interlocked.Increment(ref calls);
+            return result;
+        }
     }
 
     internal sealed class Counter
