@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Carimbo.Extraction/Carimbo.Extraction.csproj" />
+    <ProjectReference Include="../../src/Carimbo.GroundTruth/Carimbo.GroundTruth.csproj" />
   </ItemGroup>
 
 </Project>
