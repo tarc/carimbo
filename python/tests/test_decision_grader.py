@@ -133,7 +133,7 @@ def record(
         }
     )
     response = {
-        "contract_version": "decision-1",
+        "contract_version": "decision-2",
         "case_id": case_id,
         "trace_id": "0" * 31 + "1",
         "effective": {

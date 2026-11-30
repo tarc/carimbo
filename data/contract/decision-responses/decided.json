@@ -1,5 +1,5 @@
 {
-  "contract_version": "decision-1",
+  "contract_version": "decision-2",
   "case_id": "dc-001",
   "trace_id": "7c1d3e5f9a2b4c6d8e0f1a2b3c4d5e6f",
   "effective": {
@@ -58,6 +58,34 @@
         "arguments": {
           "case_id": "dc-001"
         },
+        "source": "guard",
+        "outcome": "ok",
+        "error_kind": null,
+        "error_message": null,
+        "latency_ms": 0
+      }
+    },
+    "recipient_guard": {
+      "recipient_tax_id": "CARIMBO0000177",
+      "buyer_cnpj": "CARIMBO0000177",
+      "matched": true,
+      "overridden": false,
+      "invoice_call": {
+        "id": null,
+        "name": "get_invoice",
+        "arguments": {
+          "case_id": "dc-001"
+        },
+        "source": "guard",
+        "outcome": "ok",
+        "error_kind": null,
+        "error_message": null,
+        "latency_ms": 0
+      },
+      "policy_call": {
+        "id": null,
+        "name": "get_policy",
+        "arguments": {},
         "source": "guard",
         "outcome": "ok",
         "error_kind": null,

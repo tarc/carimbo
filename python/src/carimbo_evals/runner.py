@@ -33,7 +33,7 @@ MANIFEST_NAME = "manifest.json"
 EVAL_PATH = "/eval/extractions"
 DECISION_PATH = "/eval/decisions"
 DECISION_RECORD_VERSION = 1
-DECISION_CONTRACT_VERSION = "decision-1"
+DECISION_CONTRACT_VERSION = "decision-2"
 DEFAULT_MAX_COST_USD = Decimal("1.00")
 DEFAULT_RESERVE_USD = Decimal("0.25")
 STOPPED_COST_CAP = "cost_cap"
@@ -262,7 +262,7 @@ def discover_decision_cases(cases_dir: Path) -> list[DecisionCaseRef]:
 
 
 def build_decision_payload(case_id: str, overrides: Mapping[str, Any] | None) -> dict[str, Any]:
-    """The request body of eval contract decision-1 for one case (D-36).
+    """The request body of eval contract decision-2 for one case (D-36).
 
     ``overrides`` is omitted when ``None`` or empty. There is no document and no reference date:
     the endpoint loads the case itself.

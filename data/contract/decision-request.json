@@ -1,5 +1,5 @@
 {
-  "contract_version": "decision-1",
+  "contract_version": "decision-2",
   "case_id": "dc-001",
   "overrides": {
     "model": "claude-sonnet-5-5",

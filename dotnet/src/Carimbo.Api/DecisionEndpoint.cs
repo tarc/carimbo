@@ -14,14 +14,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Carimbo.Api;
 
 /// <summary>
-/// The decision endpoint (AGT-03, AGT-04, D-16, D-36): contract <c>decision-1</c> beside the extraction route, with
+/// The decision endpoint (AGT-03, AGT-04, D-16, D-36): contract <c>decision-2</c> beside the extraction route, with
 /// the same availability policy, static-key authentication, strict binding and per-field 400s. The agent's decision is
 /// returned and recorded and nothing executes it. Typed failures and escalations are HTTP 200.
 /// </summary>
 internal static class DecisionEndpoint
 {
     internal const string Route = "/eval/decisions";
-    internal const string ContractVersion = "decision-1";
+    internal const string ContractVersion = "decision-2";
     internal const long MaxBodyBytes = 64 * 1024;
 
     /// <summary>
@@ -242,6 +242,7 @@ internal sealed record DecisionOutcomeBody(
     JsonNode? ModelDecision,
     string? DecidedBy,
     DecisionGuardBody? Guard,
+    DecisionRecipientGuardBody? RecipientGuard,
     DecisionToolFailureBody? ToolFailure,
     EvalFailure? Failure,
     string? RawOutput)
@@ -253,6 +254,15 @@ internal sealed record DecisionOutcomeBody(
         result.DecidedBy is { } decidedBy ? Snake(decidedBy) : null,
         result.Guard is { } guard
             ? new DecisionGuardBody(guard.ExtractionStatus, guard.Overridden, DecisionToolCallBody.From(guard.ToolCall))
+            : null,
+        result.RecipientGuard is { } recipientGuard
+            ? new DecisionRecipientGuardBody(
+                recipientGuard.RecipientTaxId,
+                recipientGuard.BuyerCnpj,
+                recipientGuard.Matched,
+                recipientGuard.Overridden,
+                DecisionToolCallBody.From(recipientGuard.InvoiceCall),
+                DecisionToolCallBody.From(recipientGuard.PolicyCall))
             : null,
         result.ToolFailure is { } failure
             ? new DecisionToolFailureBody(failure.Tool, failure.Source, failure.ErrorKind, failure.ErrorMessage)
@@ -272,6 +282,15 @@ internal sealed record DecisionOutcomeBody(
 }
 
 internal sealed record DecisionGuardBody(string ExtractionStatus, bool Overridden, DecisionToolCallBody ToolCall);
+
+/// <summary>The recipient guard's record (D-04, D-65): what it compared, whether it overrode the model, and its own two calls.</summary>
+internal sealed record DecisionRecipientGuardBody(
+    string RecipientTaxId,
+    string BuyerCnpj,
+    bool Matched,
+    bool Overridden,
+    DecisionToolCallBody InvoiceCall,
+    DecisionToolCallBody PolicyCall);
 
 internal sealed record DecisionToolFailureBody(string Tool, string Source, string ErrorKind, string ErrorMessage);
 

@@ -8,7 +8,7 @@ using static Carimbo.Api.Tests.EvalEndpointTests;
 namespace Carimbo.Api.Tests;
 
 /// <summary>
-/// Golden decision-1 responses (D-36, mirroring D-32). Each scenario posts a fixed request to
+/// Golden decision-2 responses (D-36, mirroring D-32). Each scenario posts a fixed request to
 /// <c>/eval/decisions</c> through the real endpoint, with a scripted model and the Tools host in process, and compares
 /// the response, byte for byte, with <c>data/contract/decision-responses/&lt;scenario&gt;.json</c>.
 /// <c>CARIMBO_UPDATE_GOLDEN=1</c> (<c>just golden</c>) rewrites the files instead; they are generated and never
@@ -28,6 +28,7 @@ public class DecisionGoldenResponseTests
         {
             ["decided"] = Decided,
             ["guard_override"] = GuardOverride,
+            ["recipient_guard_override"] = RecipientGuardOverride,
             ["tool_failed"] = ToolFailed,
             ["step_budget_exhausted"] = StepBudgetExhausted,
             ["refused"] = Refused,
@@ -84,7 +85,7 @@ public class DecisionGoldenResponseTests
         try
         {
             var path = Path.Combine(directory.FullName, "decision-responses", "decided.json");
-            var fresh = GoldenResponseTests.Render(JsonNode.Parse("""{"contract_version":"decision-1","latency_ms":0}""")!);
+            var fresh = GoldenResponseTests.Render(JsonNode.Parse("""{"contract_version":"decision-2","latency_ms":0}""")!);
             GoldenResponseTests.AssertGolden(path, fresh, update: true);
             GoldenResponseTests.AssertGolden(path, fresh, update: false);
 
@@ -142,6 +143,12 @@ public class DecisionGoldenResponseTests
             ZeroLatency(guard["tool_call"]!);
         }
 
+        if (json["outcome"]!["recipient_guard"] is { } recipientGuard)
+        {
+            ZeroLatency(recipientGuard["invoice_call"]!);
+            ZeroLatency(recipientGuard["policy_call"]!);
+        }
+
         return json;
     }
 
@@ -181,6 +188,19 @@ public class DecisionGoldenResponseTests
                 : DecisionEndpointTests.Answer(request, DecisionEndpointTests.Approve())));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-005"));
+    }
+
+    // dc-004 is addressed to another company (the recipient is not the buyer); the model approves anyway and the
+    // recipient guard rejects it. guard_override.json is the status guard (dc-005), this one is the recipient guard.
+    private static async Task<JsonNode> RecipientGuardOverride()
+    {
+        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        var gateway = new ScriptedGateway(request => Task.FromResult(
+            DecisionEndpointTests.StepOf(request) == 0
+                ? DecisionEndpointTests.ToolUse(request, [.. DecisionEndpointTests.FourCalls("dc-004")])
+                : DecisionEndpointTests.Answer(request, DecisionEndpointTests.Approve())));
+        await using var host = await StartAsync(tools, gateway);
+        return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-004"));
     }
 
     // dc-999 is a well-formed id the Tools host does not hold, so the tool reports an error and the run escalates.
