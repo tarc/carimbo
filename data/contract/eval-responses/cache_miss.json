@@ -1,5 +1,5 @@
 {
-  "contract_version": "3",
+  "contract_version": "4",
   "case_id": "golden-cache-miss",
   "trace_id": "0af7651916cd43dd8448eb211c80319c",
   "effective": {
@@ -13,7 +13,8 @@
     "pricing_version": "anthropic-2026-11-12",
     "reference_date": "2026-10-01",
     "cache_mode": "read_only",
-    "replicate_salt": null
+    "replicate_salt": null,
+    "access_key_barcode": true
   },
   "outcome": {
     "status": "infrastructure_failure",
@@ -25,7 +26,17 @@
       "request_id": null,
       "message": "No cache entry for key ea605e8f08220717a31b94e9b764fb8e6de52eefe464e6c1d0428907f8b57947; read_only makes no provider call."
     },
-    "raw_output": null
+    "raw_output": null,
+    "key": {
+      "key_source": null,
+      "model_access_key": null,
+      "barcode": {
+        "status": "unreadable",
+        "access_key": null,
+        "dpi": null,
+        "reason": "pdf_unreadable"
+      }
+    }
   },
   "attempts": [
     {

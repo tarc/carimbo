@@ -1,0 +1,180 @@
+{
+  "contract_version": "4",
+  "case_id": "golden-barcode-corrected",
+  "trace_id": "0af7651916cd43dd8448eb211c80319c",
+  "effective": {
+    "model": "claude-haiku-4-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": "repair-001",
+    "max_repairs": 2,
+    "effort": null,
+    "max_tokens": 16000,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "pricing_version": "anthropic-2026-11-12",
+    "reference_date": "2026-10-01",
+    "cache_mode": "off",
+    "replicate_salt": null,
+    "access_key_barcode": true
+  },
+  "outcome": {
+    "status": "success",
+    "invoice": {
+      "access_key": "43260515252998000199550030009360721683853218",
+      "number": 936072,
+      "series": 3,
+      "issue_date": "2026-05-03",
+      "operation_nature": "VENDA DE MERCADORIA",
+      "issuer": {
+        "cnpj": "15252998000199",
+        "name": "Lopes COMÉRCIO SINTETICA LTDA",
+        "ie": "365430451599",
+        "uf": "RS"
+      },
+      "recipient": {
+        "tax_id": "29640992437",
+        "tax_id_kind": "cpf",
+        "name": "Júlia Pinto SINTETICA",
+        "ie": null,
+        "uf": "SP"
+      },
+      "items": [
+        {
+          "code": "D00186",
+          "description": "FITA ADESIVA TRANSPARENTE",
+          "ncm": "39191010",
+          "cst_csosn": "000",
+          "cfop": "6101",
+          "unit": "UN",
+          "quantity": "49.8679",
+          "unit_price": "127.3997",
+          "total": "6353.16",
+          "icms_base": "6353.16",
+          "icms_rate": "18.00",
+          "icms_amount": "1143.57",
+          "ipi_rate": "0.00",
+          "ipi_amount": "0.00"
+        }
+      ],
+      "totals": {
+        "icms_base": "6353.16",
+        "icms_amount": "1143.57",
+        "icms_st_base": "0.00",
+        "icms_st_amount": "0.00",
+        "products_total": "6353.16",
+        "freight": "0.00",
+        "insurance": "0.00",
+        "discount": "0.00",
+        "other_expenses": "0.00",
+        "ipi_amount": "0.00",
+        "invoice_total": "6353.16"
+      },
+      "installments": []
+    },
+    "findings": [],
+    "failure": null,
+    "raw_output": "{\"access_key\":\"34260515252998000199550030009360721683853218\",\"number\":936072,\"series\":3,\"issue_date\":\"2026-05-03\",\"operation_nature\":\"VENDA DE MERCADORIA\",\"issuer\":{\"cnpj\":\"15252998000199\",\"name\":\"Lopes COM\\u00C9RCIO SINTETICA LTDA\",\"ie\":\"365430451599\",\"uf\":\"RS\"},\"recipient\":{\"tax_id\":\"29640992437\",\"tax_id_kind\":\"cpf\",\"name\":\"J\\u00FAlia Pinto SINTETICA\",\"ie\":null,\"uf\":\"SP\"},\"items\":[{\"code\":\"D00186\",\"description\":\"FITA ADESIVA TRANSPARENTE\",\"ncm\":\"39191010\",\"cst_csosn\":\"000\",\"cfop\":\"6101\",\"unit\":\"UN\",\"quantity\":\"49.8679\",\"unit_price\":\"127.3997\",\"total\":\"6353.16\",\"icms_base\":\"6353.16\",\"icms_rate\":\"18.00\",\"icms_amount\":\"1143.57\",\"ipi_rate\":\"0.00\",\"ipi_amount\":\"0.00\"}],\"totals\":{\"icms_base\":\"6353.16\",\"icms_amount\":\"1143.57\",\"icms_st_base\":\"0.00\",\"icms_st_amount\":\"0.00\",\"products_total\":\"6353.16\",\"freight\":\"0.00\",\"insurance\":\"0.00\",\"discount\":\"0.00\",\"other_expenses\":\"0.00\",\"ipi_amount\":\"0.00\",\"invoice_total\":\"6353.16\"},\"installments\":[]}",
+    "key": {
+      "key_source": "barcode_corrected",
+      "model_access_key": "34260515252998000199550030009360721683853218",
+      "barcode": {
+        "status": "decoded",
+        "access_key": "43260515252998000199550030009360721683853218",
+        "dpi": 220,
+        "reason": null
+      }
+    }
+  },
+  "attempts": [
+    {
+      "index": 0,
+      "kind": "initial",
+      "prompt_version": "extract-003",
+      "status": "success",
+      "raw_output": "{\"access_key\":\"34260515252998000199550030009360721683853218\",\"number\":936072,\"series\":3,\"issue_date\":\"2026-05-03\",\"operation_nature\":\"VENDA DE MERCADORIA\",\"issuer\":{\"cnpj\":\"15252998000199\",\"name\":\"Lopes COM\\u00C9RCIO SINTETICA LTDA\",\"ie\":\"365430451599\",\"uf\":\"RS\"},\"recipient\":{\"tax_id\":\"29640992437\",\"tax_id_kind\":\"cpf\",\"name\":\"J\\u00FAlia Pinto SINTETICA\",\"ie\":null,\"uf\":\"SP\"},\"items\":[{\"code\":\"D00186\",\"description\":\"FITA ADESIVA TRANSPARENTE\",\"ncm\":\"39191010\",\"cst_csosn\":\"000\",\"cfop\":\"6101\",\"unit\":\"UN\",\"quantity\":\"49.8679\",\"unit_price\":\"127.3997\",\"total\":\"6353.16\",\"icms_base\":\"6353.16\",\"icms_rate\":\"18.00\",\"icms_amount\":\"1143.57\",\"ipi_rate\":\"0.00\",\"ipi_amount\":\"0.00\"}],\"totals\":{\"icms_base\":\"6353.16\",\"icms_amount\":\"1143.57\",\"icms_st_base\":\"0.00\",\"icms_st_amount\":\"0.00\",\"products_total\":\"6353.16\",\"freight\":\"0.00\",\"insurance\":\"0.00\",\"discount\":\"0.00\",\"other_expenses\":\"0.00\",\"ipi_amount\":\"0.00\",\"invoice_total\":\"6353.16\"},\"installments\":[]}",
+      "invoice": {
+        "access_key": "43260515252998000199550030009360721683853218",
+        "number": 936072,
+        "series": 3,
+        "issue_date": "2026-05-03",
+        "operation_nature": "VENDA DE MERCADORIA",
+        "issuer": {
+          "cnpj": "15252998000199",
+          "name": "Lopes COMÉRCIO SINTETICA LTDA",
+          "ie": "365430451599",
+          "uf": "RS"
+        },
+        "recipient": {
+          "tax_id": "29640992437",
+          "tax_id_kind": "cpf",
+          "name": "Júlia Pinto SINTETICA",
+          "ie": null,
+          "uf": "SP"
+        },
+        "items": [
+          {
+            "code": "D00186",
+            "description": "FITA ADESIVA TRANSPARENTE",
+            "ncm": "39191010",
+            "cst_csosn": "000",
+            "cfop": "6101",
+            "unit": "UN",
+            "quantity": "49.8679",
+            "unit_price": "127.3997",
+            "total": "6353.16",
+            "icms_base": "6353.16",
+            "icms_rate": "18.00",
+            "icms_amount": "1143.57",
+            "ipi_rate": "0.00",
+            "ipi_amount": "0.00"
+          }
+        ],
+        "totals": {
+          "icms_base": "6353.16",
+          "icms_amount": "1143.57",
+          "icms_st_base": "0.00",
+          "icms_st_amount": "0.00",
+          "products_total": "6353.16",
+          "freight": "0.00",
+          "insurance": "0.00",
+          "discount": "0.00",
+          "other_expenses": "0.00",
+          "ipi_amount": "0.00",
+          "invoice_total": "6353.16"
+        },
+        "installments": []
+      },
+      "findings": [],
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 20,
+        "cache_read_tokens": 0,
+        "cache_write_5m_tokens": 0,
+        "cache_write_1h_tokens": 0
+      },
+      "cost_usd": "0.00011000",
+      "cost_warning": null,
+      "latency_ms": 5,
+      "stop_reason": "end_turn",
+      "model_returned": "claude-haiku-4-5",
+      "provider_message_id": "msg_1",
+      "http_attempts": 1,
+      "failure": null,
+      "cache": null,
+      "incurred_cost_usd": "0.00011000"
+    }
+  ],
+  "usage": {
+    "input_tokens": 10,
+    "output_tokens": 20,
+    "cache_read_tokens": 0,
+    "cache_write_5m_tokens": 0,
+    "cache_write_1h_tokens": 0
+  },
+  "cost_usd": "0.00011000",
+  "cost_warning": null,
+  "latency_ms": 0,
+  "stop_reason": "end_turn",
+  "model_returned": "claude-haiku-4-5",
+  "provider_message_id": "msg_1",
+  "incurred_cost_usd": "0.00011000"
+}

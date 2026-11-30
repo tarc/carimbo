@@ -28,7 +28,7 @@ import httpx2
 from carimbo_evals.money import parse_cost
 
 RECORD_VERSION = 3
-CONTRACT_VERSION = "3"
+CONTRACT_VERSION = "4"
 MANIFEST_NAME = "manifest.json"
 EVAL_PATH = "/eval/extractions"
 DECISION_PATH = "/eval/decisions"
@@ -212,7 +212,7 @@ def build_payload(
     reference_date: str | None,
     overrides: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """The request body of eval contract 3 for one case.
+    """The request body of eval contract 4 for one case.
 
     ``reference_date`` and ``overrides`` are omitted when ``None`` (``overrides`` also when empty),
     so the host defaults apply. ``data/contract/eval-request.json`` is checked against this builder

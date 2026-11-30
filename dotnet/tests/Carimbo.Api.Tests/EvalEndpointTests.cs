@@ -161,7 +161,7 @@ public class EvalEndpointTests
         var json = await ReadJsonAsync(response);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("3", (string?)json["contract_version"]);
+        Assert.Equal("4", (string?)json["contract_version"]);
         Assert.Equal("case-042", (string?)json["case_id"]);
         Assert.Equal("success", (string?)json["outcome"]!["status"]);
         Assert.Equal(AccessKey, (string?)json["outcome"]!["invoice"]!["access_key"]);
@@ -2163,7 +2163,7 @@ public class EvalEndpointTests
     {
         var body = new JsonObject
         {
-            ["contract_version"] = "3",
+            ["contract_version"] = "4",
             ["case_id"] = caseId,
             ["reference_date"] = ReferenceDate,
             ["document"] = new JsonObject

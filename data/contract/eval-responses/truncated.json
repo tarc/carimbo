@@ -1,5 +1,5 @@
 {
-  "contract_version": "3",
+  "contract_version": "4",
   "case_id": "golden-truncated",
   "trace_id": "0af7651916cd43dd8448eb211c80319c",
   "effective": {
@@ -13,7 +13,8 @@
     "pricing_version": "anthropic-2026-11-12",
     "reference_date": "2026-10-01",
     "cache_mode": "off",
-    "replicate_salt": null
+    "replicate_salt": null,
+    "access_key_barcode": true
   },
   "outcome": {
     "status": "truncated",
@@ -25,7 +26,17 @@
       "request_id": null,
       "message": "The model hit the output token cap."
     },
-    "raw_output": "{\"access_key\":\"35260311222333000181550010000001231000012346\",\"number\":123,\"series\":1,\"issue_date\":\"2026-03-15\",\"operation_nature\":\"VENDA DE MERCADORIA\",\"issuer\":{\"cnpj\":\"11222333000181\",\"name\":\"EMITENTE SINTETICA LTDA\",\"ie\":\"123456789012\",\"uf\":\"SP\"},\"recipient\":{\"tax_id\":\"12ABC34501DE35\",\"tax_id_kind\":\"cnpj\",\"name\":\"DESTINATARIA SINTETICA SA\",\"ie\":null,\"uf\":\"SP\"},\"items\":[{\"code\":\"P00112\",\"description\":\"PARAFUSO SEXTAVADO ACO ZINCADO\",\"ncm\":\"73181500\",\"cst_csosn\":\"000\",\"cfop\":\"5102\",\"unit\":\"UN\",\"quantity\":\"2.0000\",\"unit_price\":\"50.0000\",\"total\":\"100.00\",\"icms_base\":\"100.00\",\"icms_rate\":\"18.00\",\"icms_amount\":\"18.00\",\"ipi_rate\":\"10.00\",\"ipi_amount\":\"10.0"
+    "raw_output": "{\"access_key\":\"35260311222333000181550010000001231000012346\",\"number\":123,\"series\":1,\"issue_date\":\"2026-03-15\",\"operation_nature\":\"VENDA DE MERCADORIA\",\"issuer\":{\"cnpj\":\"11222333000181\",\"name\":\"EMITENTE SINTETICA LTDA\",\"ie\":\"123456789012\",\"uf\":\"SP\"},\"recipient\":{\"tax_id\":\"12ABC34501DE35\",\"tax_id_kind\":\"cnpj\",\"name\":\"DESTINATARIA SINTETICA SA\",\"ie\":null,\"uf\":\"SP\"},\"items\":[{\"code\":\"P00112\",\"description\":\"PARAFUSO SEXTAVADO ACO ZINCADO\",\"ncm\":\"73181500\",\"cst_csosn\":\"000\",\"cfop\":\"5102\",\"unit\":\"UN\",\"quantity\":\"2.0000\",\"unit_price\":\"50.0000\",\"total\":\"100.00\",\"icms_base\":\"100.00\",\"icms_rate\":\"18.00\",\"icms_amount\":\"18.00\",\"ipi_rate\":\"10.00\",\"ipi_amount\":\"10.0",
+    "key": {
+      "key_source": null,
+      "model_access_key": null,
+      "barcode": {
+        "status": "unreadable",
+        "access_key": null,
+        "dpi": null,
+        "reason": "pdf_unreadable"
+      }
+    }
   },
   "attempts": [
     {
