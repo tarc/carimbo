@@ -111,6 +111,12 @@ def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[s
     ``run.json`` are filled from the summary's single-valued config lists. A needed list with more
     than one value is refused, and so is a model found nowhere: replaying with the host's default
     model would not be the recorded run.
+
+    ``access_key_barcode`` (D-64) is rebuilt the same way from ``config.access_key_barcodes``: a
+    report graded before Phase 7 has no such entry and was produced with no barcode check, so it
+    replays with the switch off (the host's default is on, which would change the request and miss
+    every fixture). A single ``"true"`` or ``"false"`` is sent as that boolean; more than one
+    value, or any other value, is refused.
     """
     recorded = run_json.get("overrides")
     overrides = dict(recorded) if isinstance(recorded, dict) else {}
@@ -146,8 +152,30 @@ def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[s
                 ) from None
         else:
             overrides[key] = values[0]
+    if overrides.get("access_key_barcode") is None:
+        overrides["access_key_barcode"] = _recorded_barcode_switch(summary)
     overrides["cache_mode"] = "read_only"
     return overrides
+
+
+def _recorded_barcode_switch(summary: dict[str, Any]) -> bool:
+    """The barcode switch the published run was graded with (D-64): absent means it was off."""
+    values = _single(summary, "access_key_barcodes")
+    if len(values) > 1:
+        raise ReplayRefusal(
+            f"summary config access_key_barcodes holds {len(values)} values "
+            f"({', '.join(str(value) for value in values)}): cannot rebuild "
+            "overrides.access_key_barcode"
+        )
+    if not values:
+        return False
+    if values[0] == "true":
+        return True
+    if values[0] == "false":
+        return False
+    raise ReplayRefusal(
+        f'summary config access_key_barcodes value {values[0]!r} is neither "true" nor "false"'
+    )
 
 
 def select_case_ids(

@@ -73,6 +73,7 @@ def test_overrides_keep_the_recorded_ones_minus_the_cache_mode_and_force_read_on
         "model": "claude-haiku-5-5",
         "effort": "medium",
         "replicate_salt": "r1",
+        "access_key_barcode": False,
         "cache_mode": "read_only",
     }
 
@@ -90,6 +91,7 @@ def test_missing_overrides_are_filled_from_single_valued_config_lists() -> None:
         "prompt_version": "extract-003",
         "max_repairs": 2,
         "effort": "high",
+        "access_key_barcode": False,
         "cache_mode": "read_only",
     }
     assert type(overrides["max_repairs"]) is int
@@ -99,6 +101,7 @@ def test_empty_optional_config_lists_leave_the_member_out_so_the_host_default_ap
     summary = _summary(models_requested=["claude-haiku-4-5"], efforts=[], prompt_versions=[])
     assert build_overrides({"overrides": None}, summary) == {
         "model": "claude-haiku-4-5",
+        "access_key_barcode": False,
         "cache_mode": "read_only",
     }
 
@@ -130,6 +133,80 @@ def test_a_config_list_is_not_consulted_when_run_json_already_has_the_override()
     summary = _summary(models_requested=["a", "b"], efforts=["low", "high"])
     run_json = {"overrides": {"model": "claude-haiku-5-5", "effort": "low"}}
     assert build_overrides(run_json, summary)["model"] == "claude-haiku-5-5"
+
+
+# --- the barcode switch (D-64) ------------------------------------------------------------
+
+
+def test_a_phase_6_summary_without_access_key_barcodes_replays_with_the_barcode_off() -> None:
+    summary = _summary(models_requested=["claude-haiku-5-5"])
+    assert build_overrides({"overrides": {}}, summary)["access_key_barcode"] is False
+
+
+def test_an_empty_access_key_barcodes_list_replays_with_the_barcode_off() -> None:
+    summary = _summary(models_requested=["claude-haiku-5-5"], access_key_barcodes=[])
+    assert build_overrides({"overrides": {}}, summary)["access_key_barcode"] is False
+
+
+@pytest.mark.parametrize(("value", "expected"), [("true", True), ("false", False)])
+def test_a_single_valued_access_key_barcodes_entry_is_sent_as_that_boolean(
+    value: str, expected: bool
+) -> None:
+    summary = _summary(models_requested=["claude-haiku-5-5"], access_key_barcodes=[value])
+    overrides = build_overrides({"overrides": {}}, summary)
+    assert overrides["access_key_barcode"] is expected
+
+
+@pytest.mark.parametrize("values", [["true", "false"], ["yes"], ["True"]])
+def test_an_access_key_barcodes_entry_with_two_values_or_another_value_is_refused(
+    values: list[str],
+) -> None:
+    summary = _summary(models_requested=["claude-haiku-5-5"], access_key_barcodes=values)
+    with pytest.raises(ReplayRefusal, match="access_key_barcode"):
+        build_overrides({"overrides": {}}, summary)
+
+
+def test_a_recorded_access_key_barcode_override_is_kept() -> None:
+    summary = _summary(models_requested=["claude-haiku-5-5"], access_key_barcodes=["false"])
+    run_json = {"overrides": {"access_key_barcode": True}}
+    assert build_overrides(run_json, summary)["access_key_barcode"] is True
+
+
+def test_the_gate_baseline_replay_sends_the_same_barcode_value_as_the_report_replay(
+    tmp_path: Path,
+) -> None:
+    ids = _split_ids("dev", 2)
+    report = _published(tmp_path, ids)
+    fixtures = _fixtures(tmp_path)
+    by_report, by_baseline = MockHost(), MockHost()
+    replay_report(
+        report,
+        fixtures,
+        cases_dir=CASES_DIR,
+        base_url=BASE_URL,
+        api_key=API_KEY,
+        out_dir=tmp_path / "out-report",
+        transport=by_report.transport,
+    )
+    replay.replay_baseline(
+        {
+            "source": str(report),
+            "fixtures": str(fixtures),
+            "declared_exclusions": [],
+            "cases": ids,
+        },
+        cases_dir=CASES_DIR,
+        base_url=BASE_URL,
+        api_key=API_KEY,
+        out_dir=tmp_path / "out-baseline",
+        transport=by_baseline.transport,
+    )
+    sent_by_report = {post["overrides"]["access_key_barcode"] for post in by_report.posts}
+    sent_by_baseline = {post["overrides"]["access_key_barcode"] for post in by_baseline.posts}
+    published = json.loads((report / "summary.json").read_text(encoding="utf-8"))
+    recorded = {value == "true" for value in published["config"]["access_key_barcodes"]}
+    assert sent_by_report == sent_by_baseline == recorded
+    assert len(recorded) == 1
 
 
 # --- the selection -------------------------------------------------------------------------
