@@ -496,3 +496,73 @@ def test_key_source_block_round_trips_through_rewrite(tmp_path: Path) -> None:
 
     assert written != text
     assert results.block_problems(written, root) == []
+
+
+# --- Phase 7: the repair_effect table ----------------------------------------------------------
+
+
+def _repair_summary() -> dict[str, Any]:
+    """A copy of the committed dev summary with a repair_effect block (the grader's shape)."""
+
+    def row(correct: int) -> dict[str, Any]:
+        return {
+            "cases": 40,
+            "invoices": 38,
+            "excluded": 0,
+            "correct": correct,
+            "rate": correct / 40,
+            "ci95": [0.25, 0.75],
+        }
+
+    summary = copy.deepcopy(load(LIVE))
+    summary["repair_effect"] = {
+        "dev": {
+            "definition": "first_pass is attempt 0 ... not an independent run (D-66)",
+            "first_pass": row(10),
+            "final": row(18),
+            "left_out": 0,
+            "repaired_cases": 31,
+            "repair_fixed": 9,
+            "repair_damaged_cases": 2,
+            "repair_fixed_values": 14,
+            "repair_damaged_values": 3,
+            "fixed_fields": {"issuer.cnpj": 5},
+            "damaged_fields": {"items[].quantity": 3},
+        }
+    }
+    return summary
+
+
+def test_repair_effect_block_labels_the_first_pass_as_the_same_answers_not_a_second_run(
+    tmp_path: Path,
+) -> None:
+    summary = _repair_summary()
+    summary["config"]["max_repairs"] = [2]
+    root, source = _key_root(tmp_path, summary)
+
+    block = results.render_block("repair_effect", {"source": source, "scope": "dev"}, root)
+
+    lines = block.splitlines()
+    assert cells(lines[0]) == ["row", "cases", "invoices", "correct", "rate", "95% CI"]
+    first = row_line(block, "first pass (repair budget 0 on the same answers)")
+    assert cells(first)[1:] == ["40", "38", "10", "25.0%", "[25.0%, 75.0%]"]
+    final = row_line(block, "final (repair budget 2)")
+    assert cells(final)[1:] == ["40", "38", "18", "45.0%", "[25.0%, 75.0%]"]
+    assert "Repaired cases: 31." in block
+    assert "Fixed: 9 cases, 14 values." in block
+    assert "Damaged: 2 cases, 3 values." in block
+    assert "not an independent repair-0 run" in block
+
+
+def test_repair_effect_refuses_a_summary_without_the_block_naming_it() -> None:
+    with pytest.raises(results.ResultsError, match="repair_effect"):
+        results.render_block("repair_effect", {"source": LIVE, "scope": "dev"}, REPO_ROOT)
+
+
+def test_repair_effect_refuses_a_malformed_block(tmp_path: Path) -> None:
+    summary = _repair_summary()
+    del summary["repair_effect"]["dev"]["final"]["rate"]
+    root, source = _key_root(tmp_path, summary)
+
+    with pytest.raises(results.ResultsError, match="repair_effect"):
+        results.render_block("repair_effect", {"source": source, "scope": "dev"}, root)

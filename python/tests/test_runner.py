@@ -1164,6 +1164,23 @@ def test_cli_sends_only_the_override_flags_that_were_given(
     assert [p["overrides"] for p in payloads] == [expected] * 4
 
 
+def test_the_last_max_repairs_flag_wins_so_a_trailing_zero_runs_repair_budget_0(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    """The recipe fixes ``--max-repairs 2`` before the trailing flags; ``--max-repairs 0`` after it
+    must win, so the optional repair-0 run needs no recipe change (DECISIONS D-66)."""
+    payloads: list[dict[str, Any]] = []
+    transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
+    result = cli_env(transport, "--max-repairs", "2", "--max-repairs", "0")
+    assert result.exit_code == 0, result.output
+    assert [p["overrides"] for p in payloads] == [{"max_repairs": 0}] * 4
+    assert all(
+        r["request"]["overrides"] == {"max_repairs": 0} for r in _records(tmp_path / "out")
+    )
+    run_json = json.loads((tmp_path / "out" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["overrides"] == {"max_repairs": 0}
+
+
 def test_cli_sends_the_effort_as_an_override(cli_env: Callable[..., Any], tmp_path: Path) -> None:
     payloads: list[dict[str, Any]] = []
     transport, _ = _transport("0.01", on_request=lambda r: payloads.append(json.loads(r.content)))
