@@ -1437,6 +1437,113 @@ replayed.
 
 ---
 
+## D-64 Barcode-first access key at intake (refines D-05)
+**Phase:** 7
+
+**Context:** DGEN-01. The Phase 6 dev evidence shows the baseline models already read the access key well (Haiku 5.5 dev: `access_key` 54/54 correct, `issuer.cnpj` 53/54, one `KEY_ISSUER_CNPJ_MISMATCH` and one `CNPJ_CHECK_DIGIT` finding). The DANFE carries the same key as a Code 128 barcode, which code can read without a model. Phase 7 context decisions D-01, D-02, D-03 and D-11 ask for the key to be decoded at intake, to replace the model's reading when the decode is a valid key, and for every case to record where its key came from. This record freezes the design before any Phase 7 paid step and before any Phase 7 contact with test fixtures (D-08, D-10 of the Phase 7 context).
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-30 on the Phase 7 branch, before any Phase 7 paid step or test-fixture contact.
+- Decode once per request, from page 1 only (page index 0), with PDFtoImage 5.4.0 and ZXingCpp 0.5.3 (D-05). The DPI ladder is 220 then 300, frozen here: the decode is tried at 220 DPI first and at 300 DPI only if 220 yields no valid key. Only Code 128 is read, with the library's default TryHarder, TryRotate and TryDownscale. A decoded string counts only if `Identifiers.IsValidAccessKey` accepts it (44 digits and the check digit).
+- Outcome. At the first DPI that yields valid strings, exactly one distinct key is `decoded`; more than one distinct key is unreadable with reason `ambiguous`. Otherwise the barcode is unreadable. The five unreadable reasons are `no_symbol` (no Code 128 symbol was read), `invalid_key` (a Code 128 symbol was read but none is a valid key), `ambiguous`, `pdf_unreadable` (PDFtoImage raised a `PdfException`) and `page_too_large` (the page's pixel count at a ladder DPI exceeds the 25,000,000-pixel budget, checked before rendering).
+- Substitution. After each answered attempt and before strict parsing, a decoded key replaces the answer's `access_key` in a JSON copy of the answer text. The attempt's `raw_output`, the follow-up assistant turn of a repair and every request byte stay as the model sent them, so every first attempt stays a cache hit against the Phase 6 fixtures and the repair requests are re-keyed only by feedback text that the new key changed.
+- `key_source` is defined on the attempt whose outcome the result reports (the final candidate): `barcode_agreed` (decoded, and the model's `access_key` equal to it), `barcode_corrected` (decoded, and the model's key different, missing or not a string) and `model_fallback` (the barcode is unreadable and the model's key stands). It is null when that attempt's text is not a JSON object (refused, truncated, infrastructure failure, unparseable). The model's own reading is kept as `model_access_key`.
+- The issuer CNPJ is not overwritten (Phase 7 context D-02). The existing `KEY_ISSUER_CNPJ_MISMATCH` rule, now measured against the barcode key, feeds the unchanged repair loop and repair prompt `repair-001`. A repair whose feedback text changed is a new cache key, an accepted paid miss.
+- Switch (user decision of 2026-11-30). Host setting `Extraction:AccessKeyBarcode` (default true). Request override `overrides.access_key_barcode` (JSON true or false; null means absent), echoed as `effective.access_key_barcode`. `carimbo-evals replay` sends false for a published report whose summary config has no `access_key_barcodes` entry, so every Phase 6 report (dev and test) keeps replaying on the new code. The run option `--test-split-barcode-off` sends false with every selected test-split case and sends nothing with any other case (see the hygiene rule below).
+- Eval contract 4. `effective.access_key_barcode` and `outcome.key` (null when the switch is off; otherwise `key_source`, `model_access_key` and `barcode` with `status`, `access_key`, `dpi` and `reason`). `schema/*.json`, `Invoice` and the model-facing schema are unchanged.
+- Summary, additive only. Per case: `key_source`, `model_access_key_correct`, `access_key_barcode` and `barcode_status`. Config: the list `access_key_barcodes`. Per scope: a `key_source` block with a row per source (the correct-invoice rate with a Wilson interval over distinct invoices), an unassigned count and a cross-tab against the manifest `barcode_readable` flag. `summary_version` stays 4, and grades, headline rows, slices and `grader-003` do not change (D-51 precedent), so `compare` keeps accepting the Phase 6 summaries. `schema_valid_jsonschema` keeps grading the model's raw text.
+- Gate. After the Phase 7 dev re-run is published, `evals/gate/ci-subset.json` is rebuilt from it (`carimbo-evals gate init`, then `just replay-gate update`) so the PR gate replays the barcode path. The gate identity keys stay as they are, because replay derives the switch from the source summary.
+- Trust assumption. The barcode is trusted over the model's reading; the `KEY_*` cross-checks flag a document whose printed fields disagree with it.
+- Test-split hygiene before the freeze, scoped to the Phase 7 .NET reader and the key substitution. No Phase 7 reader result for a test-split PDF is read before FREEZE_SHA (D-67) or can change this design. No gate run before FREEZE_SHA runs the Phase 7 .NET reader or the substitution on a test-split PDF, and no gate outcome before FREEZE_SHA depends on either. The scripted full-dataset e2e is the one test that sends test-split PDFs to the real pipeline: every run of it that selects test-split cases passes `--test-split-barcode-off`, so each such request carries `overrides.access_key_barcode` false, its decode never runs, and the response echoes `effective.access_key_barcode` false with `outcome.key` null. Dev and skeleton cases keep the barcode on, and barcode outcomes are asserted on them only.
+- Two pre-existing Phase 4 label checks also decode test-split PDFs, and Phase 7 leaves both unchanged: `python/tests/test_dataset_scans.py::test_barcode_flag_equals_a_decode_of_the_committed_bytes`, which `just py-check` runs over all 154 manifest cases with the Python zxing-cpp at 220 DPI, and `just dataset-check`, whose regeneration decodes every PDF to set the manifest `barcode_readable` flag (`carimbo_datagen.dataset`). Each reduces a decode to one boolean per case (a Code 128 equal to the XML key, or not) and compares it with the committed manifest flag. Neither prints a decoded string or key, neither uses the Phase 7 reader, its ladder or the substitution, and neither result feeds the Phase 7 design.
+- The replay of a Phase 6 test report sends false as well (the switch above), and `just count-misses` runs on a test report only after FREEZE_SHA. No test-split outcome may change the ladder, the reasons, the pixel budget or the substitution: a failure on a test case is recorded as a deviation, and the design stays as recorded here.
+- Expectation stated before any look. On Haiku 5.5 dev the model already read `access_key` 54/54, so the expected correctness gain on the baseline models is small. The `key_source` table is the main deliverable: it says how often the barcode agreed, corrected or was unreadable.
+
+**Rationale:** A key printed as a barcode is a deterministic second reading of the same document, and the 44-digit check digit makes a wrong decode detectable. Overriding after each answer and before strict parsing keeps the extraction prompt, schema and every first-attempt request byte-identical, so the Phase 6 fixtures stay valid and the paired comparison isolates the code change. The explicit switch lets the Phase 6 reports keep replaying and keeps the test-split PDFs out of the new reader until the design is frozen.
+
+**Rejected:**
+- An override after strict parsing: a wrong-length model key is a terminal `schema_invalid` before the override could run.
+- Editing the raw text: it would re-key every repair request.
+- A new member in `Invoice`: it would re-key every fixture and change the model-facing schema.
+- A `summary_version` bump: `compare` would refuse the Phase 6 reports, whose raw JSONL is not committed.
+- A 340 DPI third ladder step: it adds only two `barcode_damaged` renderings built to be unreadable.
+
+---
+
+## D-65 Recipient guard on the agent (refines D-35)
+**Phase:** 7
+
+**Context:** AGT-07. The Phase 3.1 Haiku 4.5 decision runs approved dc-004, an invoice whose recipient is not the buyer, against labelling rule 2 (D-34). D-35 already runs a status guard in code around the model; Phase 7 context D-04 to D-07 add a second guard of the same kind.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-30 on the Phase 7 branch, before any Phase 7 paid step or test-fixture contact.
+- Approve answers only, after the status guard. Only when the extraction status is success and the model approved, code reads `get_invoice` and `get_policy` itself (tool calls with source `guard` that never reach the model) and compares `invoice.recipient.tax_id` with `buyer_cnpj` using `string.Equals(..., StringComparison.Ordinal)`, the comparison `DecisionRules.Label` uses.
+- On a difference the final decision becomes reject with cause none (rule 2), `decided_by` becomes `recipient_guard`, and the model's own decision is kept as `model_decision`. A model reject or escalate stands. The status guard keeps precedence.
+- A failed call or an unreadable result escalates as `tool_failed` with `decided_by` `tool_failure`, never an approve.
+- Acceptance case dc-004 (clarified by the user on 2026-11-30): it is never approved. A model approve becomes reject; a model reject or escalate stands (Phase 7 context D-05).
+- Wire. The record `recipient_guard` (`recipient_tax_id`, `buyer_cnpj`, `matched`, `overridden`, `invoice_call`, `policy_call`) is on the wire in decision contract `decision-2`. Labels, decision cases, the decision schema and the agent prompt are unchanged, so every model request stays cache-identical.
+- Measurement. One capped live run of the 8 cases on `claude-haiku-5-5` (Phase 7 context D-06), published under `evals/reports` with its fixtures. `publish` and keyless `replay` are extended to decision reports and `just decisions` takes a model argument. The same answers give both views: `model_decision` (the model alone) and the final decision (with the guard).
+- Limit (Phase 7 context D-07). A recipient misread as exactly the buyer's id passes the guard. README and RESULTS state it.
+
+**Rationale:** A fixed rule about who may receive an approved invoice is a check, not a judgment, so code enforces it. Overriding only approvals leaves escalate, which already sends the case to a human, alone, and keeps the guard's effect separable from the model's.
+
+**Rejected:**
+- Overriding every non-reject answer: it would turn a safe escalate into a reject and hide what the model did.
+- Changing the agent prompt or the labels: it would re-key every decision request and move the measured baseline.
+- Letting a failed guard call fall through to the model's decision: an unreadable recipient must never produce an approve.
+
+---
+
+## D-66 MEAS-01 on the Phase 7 pipeline: first pass against final (corrects Phase 7 context D-12)
+**Phase:** 7
+
+**Context:** MEAS-01 asks for the effect of the repair budget on the `dev` split. Phase 7 context D-12 assumed that a repair-0 run would be served from the cache of the repair-2 run at about US$0, because "`MaxRepairs` isn't in the cache key". That assumption is wrong, and this record corrects it before any run.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-30 on the Phase 7 branch, before any Phase 7 paid step or test-fixture contact.
+- Correction. `InvoiceExtractor` sets `CacheDocument = maxRepairs > 0`, and `cache_document` is a keyed property of `LlmCacheKey`. A request with repair budget 0 therefore never hits an entry written with budget 2. A literal repair-0 dev run costs about US$0.23 on Haiku 5.5 (the 54 initial entries of the Phase 6 dev fixtures) and is a fresh sample, not paired with the repair-2 run. The derivation of `CacheDocument` is not changed: doing so would re-key every repair-0 entry.
+- The MEAS-01 deliverable is the first-pass view of the repair-2 Phase 7 dev re-run. Per case, `first_pass` grades `attempts[0]` exactly as the final candidate is graded (status, correct, wrong paths).
+- Definitions. `first_pass` is the grade of the first attempt. `repair_fixed` is a case wrong at first pass and correct at the end. `repair_damaged` is a value correct at first pass and wrong at the end (counted per value, and as `repair_damaged_cases` per case).
+- Summary block `repair_effect`. Per scope: the first-pass correct-invoice rate (what repair budget 0 yields on the same first answers) and the final rate, both with Wilson intervals; the repaired cases; `repair_fixed`; `repair_damaged_cases`; fixed and damaged value counts; and per field counts with item and installment indexes collapsed. It is additive, as the `key_source` block is (D-64).
+- The literal `--max-repairs 0` dev run on Haiku 5.5 is optional, behind its own approval checkpoint, with a cap of about US$0.25 (user decision of 2026-11-30). If it is run, it is published, compared with `compare`, and stated as a fresh sample, not a paired one.
+
+**Rationale:** The first-pass grade of a repair-2 run is a measurement of what budget 0 would have returned on those same first answers, at no extra spend, and it is paired by construction. A fresh repair-0 run adds model variance, which the live tier already showed (4 of 20 cases changed between runs), so it is offered as an extra, not as the method.
+
+**Rejected:**
+- Relying on the repair-2 cache for a repair-0 run: the keys differ, so the run would be a paid fresh sample presented as free.
+- Dropping `cache_document` from the key or deriving it differently: it re-keys every existing repair-0 entry and every fixture.
+- Making the repair-0 run mandatory: the first-pass view already answers MEAS-01 and the cap is tight.
+
+---
+
+## D-67 The Phase 7 test look (executes D-52; refines D-50 and D-61)
+**Phase:** 7
+
+**Context:** D-52 pre-declared exactly one more look at the `test` split, for a change designed from `dev` evidence only. Phase 7 context D-08, D-09 and D-10 settle its form and its cost rules. This record fixes the procedure before it runs, so nothing about the measurement can be fitted to its result.
+
+**Decision:**
+- Reading guide: "D-nn" is this file. Recorded 2026-11-30 on the Phase 7 branch, before any Phase 7 paid step or test-fixture contact.
+- One look per model: `claude-haiku-5-5` and `claude-sonnet-5-5`, effort medium, prompt `extract-003`, repair budget 2, `max_tokens` 32000 (the Phase 6 configuration), through `just eval-run ... --split test` with the D-49 flag typed by the person running it, after a recorded human approval (D-48, D-49, D-53).
+- Cache seed. Before each paid run `.cache/llm` is seeded with the 64-hex `*.json` entries (never MANIFEST.json) of `evals/fixtures/claude-haiku-5-5-test-20261129t163716z` and `evals/fixtures/claude-sonnet-5-5-test-20261129t181259z`, so unchanged requests are free hits and only requests the change altered reach the model.
+- Freeze. The barcode design (D-64's ladder, reasons, pixel budget, substitution and key block) is frozen at a recorded commit, FREEZE_SHA, before any miss is counted.
+- Miss count. `just count-misses REPORT` is keyless (a replay-mode Api with the barcode on) and prints counts only: cases, cases with a miss, first-miss attempt counts and new attempts at most. It never prints a grade or a per-case line.
+- Cap rule (D-10). Per-step cap = new attempts at most, times 3, times that model's Phase 6 test mean notional cost per attempt (summary `totals` and `attempts` only: Haiku 5.5 about US$0.50 over 132 attempts, Sonnet 5.5 about US$6.63 over 150 attempts), plus the typed reserve. Stop and ask if Phase 7 spend so far plus the caps would pass US$5. The human sets each cap at its approval checkpoint.
+- Comparison. `carimbo-evals compare` against the Phase 6 report of the same model, with the exact McNemar verdict on the test text row. For image rows, compare's descriptive improved, regressed and field-delta lists only: the image renderings are of five invoices and are not independent, so no new statistic is applied.
+- The look is taken and published whatever the dev re-run shows (Phase 7 context D-09). A measured "no significant change", with its exact p and the flipped cases, is a result.
+- Later changes. A change to the extraction pipeline that alters behaviour fails `just replay-all` on the Phase 7 test reports and needs a new decision.
+- Spend is counted per answered attempt (D-61) and by the attempt-level rule of D-62.
+- This record was written without opening any Phase 6 test case data.
+
+**Rationale:** Reusing the Phase 6 answers through the cache makes the paired comparison isolate the code change from run-to-run drift. Recording the freeze, the cap derivation and the comparison before the first test-fixture contact is what makes the look a pre-declared one and not a fitted one.
+
+**Rejected:**
+- A fresh test run without the cache seed: the McNemar diff would mix model drift with the code change, at a cost of about US$7 for the two models.
+- Choosing the cap after the miss counts are known: the multiplier is recorded here, and the human decides each cap at its checkpoint.
+- A new statistic for the image rows: five invoices rendered many times are not independent samples.
+- Skipping the look if dev moves nothing: it was pre-declared, and a null result is publishable.
+
+---
+
 ## Open questions (resolve in discuss phases)
 
 - **Local services:** devenv services, docker-compose, or .NET Aspire.
