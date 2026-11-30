@@ -309,7 +309,7 @@ def test_tracer_one_decision_case_travels_over_two_processes_and_grades_correct(
     assert record["status"] == "completed"
     assert record["http"]["status"] == 200
     response = record["response"]
-    assert response["contract_version"] == "decision-1"
+    assert response["contract_version"] == "decision-2"
     outcome = response["outcome"]
     assert outcome["status"] == "decided", outcome
     assert outcome["decision"]["outcome"] == "approve"
@@ -429,6 +429,24 @@ def test_all_eight_cases_are_decided_correctly_and_a_read_only_rerun_is_free(
     for case_id in CASE_IDS:
         expected_by = "guard" if case_id in ("dc-005", "dc-008") else "model"
         assert graded[case_id]["decided_by"] == expected_by, case_id
+    # The recipient guard (D-04) reads the invoice of an approve that stands: dc-001 and dc-007
+    # (dc-008's approve was already replaced by the status guard). Their recipient is the buyer.
+    assert [
+        c["case_id"] for c in summary["cases"] if c["recipient_guard_overridden"] is not None
+    ] == [
+        "dc-001",
+        "dc-007",
+    ]
+    assert [c["case_id"] for c in summary["cases"] if c["recipient_guard_overridden"]] == []
+    assert summary["recipient_guard"] == {"checked": 2, "overridden": 0}
+    for case_id in CASE_IDS:
+        record_guard = run_a[case_id]["response"]["outcome"]["recipient_guard"]
+        if case_id in ("dc-001", "dc-007"):
+            assert record_guard is not None, case_id
+            assert (record_guard["matched"], record_guard["overridden"]) == (True, False), case_id
+            assert record_guard["recipient_tax_id"] == record_guard["buyer_cnpj"], case_id
+        else:
+            assert record_guard is None, case_id
 
     # Every case read the case through the Tools host, then answered: two steps, cache misses that
     # were paid for in full on the recording run.
@@ -486,6 +504,46 @@ def test_all_eight_cases_are_decided_correctly_and_a_read_only_rerun_is_free(
     assert (replayed["accuracy"]["n"], replayed["accuracy"]["correct"]) == (8, 8)
     assert replayed["config"]["cache_modes"] == ["read_only"]
     assert api_key not in (replay_dir / "cases.jsonl").read_text(encoding="utf-8")
+
+
+def test_a_model_approve_of_the_invoice_for_another_company_is_rejected_by_the_recipient_guard(
+    tmp_path: Path, tools_mcp_url: str
+) -> None:
+    """dc-004 is addressed to another company; the scripted model approves it (D-04, D-06)."""
+    responses = tmp_path / "responses"
+    responses.mkdir()
+    _write_script(responses, "dc-004", [_read_case_step("dc-004"), _answer_step("approve", "none")])
+    run_dir = tmp_path / "runs" / "run-recipient"
+
+    with _scripted_api(tmp_path, responses, tools_mcp_url) as (base_url, api_key):
+        run = _decisions_run(base_url, api_key, run_dir, "--case", "dc-004")
+    assert run.returncode == 0, f"{run.stdout}\n{run.stderr}"
+
+    outcome = _run_records(run_dir)["dc-004"]["response"]["outcome"]
+    assert outcome["status"] == "decided", outcome
+    assert (outcome["decision"]["outcome"], outcome["decision"]["cause"]) == ("reject", "none")
+    assert outcome["model_decision"]["outcome"] == "approve"
+    assert outcome["decided_by"] == "recipient_guard"
+    guard = outcome["recipient_guard"]
+    assert guard["recipient_tax_id"] == "69979991000100"
+    assert guard["buyer_cnpj"] == _buyer_cnpj() == "CARIMBO0000177"
+    assert (guard["matched"], guard["overridden"]) == (False, True)
+    assert [guard["invoice_call"]["source"], guard["policy_call"]["source"]] == ["guard", "guard"]
+    assert outcome["guard"]["overridden"] is False
+
+    summary = _grade(run_dir)
+    graded = summary["cases"][0]
+    assert graded["case_id"] == "dc-004"
+    assert graded["decision_correct"] is True
+    assert graded["model_decision_correct"] is False
+    assert graded["decided_by"] == "recipient_guard"
+    assert graded["recipient_guard_overridden"] is True
+    assert graded["guard_tool_calls"] == 3
+    assert summary["recipient_guard"] == {"checked": 1, "overridden": 1}
+    assert summary["guard"] == {"checked": 1, "overridden": 0}
+    assert summary["accuracy"] == {"n": 1, "correct": 1, "rate": 1.0}
+    assert summary["model_accuracy"] == {"n": 1, "correct": 0, "rate": 0.0}
+    assert api_key not in (run_dir / "cases.jsonl").read_text(encoding="utf-8")
 
 
 def _budget_script(case_id: str) -> list[dict[str, Any]]:
@@ -628,7 +686,7 @@ class TestFaultsAndEdges:
         posted = httpx2.post(
             f"{base_url}/eval/decisions",
             headers={"X-Api-Key": api_key},
-            json={"contract_version": "decision-1", "case_id": "dc-999"},
+            json={"contract_version": "decision-2", "case_id": "dc-999"},
             timeout=60.0,
         )
         assert posted.status_code == 200, posted.text
@@ -651,7 +709,7 @@ def test_a_closed_tools_host_is_a_tool_failure_with_no_model_call(
         posted = httpx2.post(
             f"{base_url}/eval/decisions",
             headers={"X-Api-Key": api_key},
-            json={"contract_version": "decision-1", "case_id": "dc-001"},
+            json={"contract_version": "decision-2", "case_id": "dc-001"},
             timeout=120.0,
         )
     assert posted.status_code == 200, posted.text
