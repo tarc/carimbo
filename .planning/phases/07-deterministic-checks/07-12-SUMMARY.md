@@ -53,7 +53,15 @@ count-misses claude-haiku-5-5-test-20261129t163716z: cases=100 with_miss=1 first
 
 ## Look approval
 
-Pending. To be filled with the human's reply, CAP, RESERVE and its UTC time.
+- Human reply (verbatim): `approve-look 0.10 0.03`
+- Decision: approve-look
+- CAP: US$0.10
+- RESERVE: US$0.03
+- Recorded at (UTC): 2026-12-03T15:07:12Z
+- Verify commands against FREEZE_SHA `1fa2eafcee7f407cfbfbd4dc05f51646a872f298`, both passed: `git diff --quiet FREEZE_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
+- Phase 7 spend so far: US$0.00822860; spend plus this cap: US$0.10822860 (with the provisional Sonnet planning figure of US$2.00: US$2.10822860, at most the Phase 7 cap of US$5).
+- Workspace limit and month-to-date spend (D-61): not stated in the approval reply (not stated at 07-10 or 07-11 either).
+- The look runs and is published whatever the dev evidence showed (D-09); the human types the D-49 flag.
 
 ## Phase 7 spend
 
