@@ -413,6 +413,8 @@ def test_empty_array_expansions_in_the_decision_and_replay_recipes_are_set_u_saf
     for name, array in (
         ("_decisions-run", "model_args"),
         ("_decisions-run", "replay_env"),
+        ("_skeleton-run", "replay_env"),
+        ("_dev-split-run", "replay_env"),
         ("_with-replay-api", "tools_env"),
     ):
         body = "\n".join(recipes[name])
