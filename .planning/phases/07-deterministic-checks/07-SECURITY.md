@@ -123,3 +123,13 @@ created: "2026-12-03"
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-12-03
+
+## Security Audit 2026-12-03
+
+| Metric | Count |
+|---|---|
+| Threats found | 49 |
+| Closed | 49 |
+| Open | 0 |
+
+Re-checked at L1 after the eight code review fixes, at 3047776: the pixel budget still runs before `Render` in PdfiumZxingKeyReader (T-07-03), a failed gray conversion now returns `no_symbol` (IN-05), and a recipient guard tool failure is still a fail-closed `tool_failed` escalate that now keeps the status guard record (WR-02, T-07-16/17). Register unchanged.
