@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "5d7c263e8f8b449d206496cbddbd11a24a4ba87fa944580d9cc0030e0a56207c",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "cdb59eb84e50bb2ec099ec52336c6aea01e2e47fb23304827929148a7284270a",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:10.223Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002235260946924020000150550080009464681190468807\u0022,\u0022number\u0022:946468,\u0022series\u0022:8,\u0022issue_date\u0022:\u00222026-09-11\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002246924020000150\u0022,\u0022name\u0022:\u0022Pacheco CONSTRU\u00C7\u00D5ES SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022353748806164\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002204811135091\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Luana Porto SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022MG\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00122\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002244.4600\u0022,\u0022unit_price\u0022:\u0022158.3600\u0022,\u0022total\u0022:\u00227040.69\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00234\u0022,\u0022description\u0022:\u0022BATERIA ALCALINA AA\u0022,\u0022ncm\u0022:\u002285061010\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u00224.0880\u0022,\u0022unit_price\u0022:\u0022225.6400\u0022,\u0022total\u0022:\u0022922.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00352\u0022,\u0022description\u0022:\u0022PEN DRIVE 32GB\u0022,\u0022ncm\u0022:\u002285234920\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002228.1192\u0022,\u0022unit_price\u0022:\u0022339.2718\u0022,\u0022total\u0022:\u00229540.05\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00450\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002258.9913\u0022,\u0022unit_price\u0022:\u002250.3511\u0022,\u0022total\u0022:\u00222970.28\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00588\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002248.4800\u0022,\u0022unit_price\u0022:\u0022411.2900\u0022,\u0022total\u0022:\u002219939.34\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002240412.78\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002240412.78\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002235260946924020000150550080009464681190468807\u0022,\u0022number\u0022:946468,\u0022series\u0022:8,\u0022issue_date\u0022:\u00222026-09-11\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002246924020000150\u0022,\u0022name\u0022:\u0022Pacheco CONSTRU\u00C7\u00D5ES SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022353748806164\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002204811135091\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Luana Porto SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022MG\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00122\u0022,\u0022description\u0022:\u0022ARRUELA LISA ACO 1/4\u0022,\u0022ncm\u0022:\u002273182200\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002244.4600\u0022,\u0022unit_price\u0022:\u0022158.3600\u0022,\u0022total\u0022:\u00227040.69\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00234\u0022,\u0022description\u0022:\u0022BATERIA ALCALINA AA\u0022,\u0022ncm\u0022:\u002285061010\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u00224.0880\u0022,\u0022unit_price\u0022:\u0022225.6400\u0022,\u0022total\u0022:\u0022922.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00352\u0022,\u0022description\u0022:\u0022PEN DRIVE 32GB\u0022,\u0022ncm\u0022:\u002285234920\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002228.1192\u0022,\u0022unit_price\u0022:\u0022339.2718\u0022,\u0022total\u0022:\u00229540.05\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00450\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002258.9913\u0022,\u0022unit_price\u0022:\u002250.3511\u0022,\u0022total\u0022:\u00222970.28\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00588\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002248.4800\u0022,\u0022unit_price\u0022:\u0022411.2900\u0022,\u0022total\u0022:\u002219939.34\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002240412.78\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002240412.78\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 1079,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7803,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg7DDqnjmdm7VXDEGkn",
+    "latency_ms": 6237.1527,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03307150",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

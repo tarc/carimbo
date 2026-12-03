@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "845aabe781dd405879d847aa0eff7bac7a0b96d9838f9c58bf01febd23f4ff23",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "ff2ead8f59e5162d52b97a583b560e8aaf27e5372f8e86984873b55a202cfb07",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:41.399Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u0022312607ZMTX5NZT000191550010002507581657340340\u0022,\u0022number\u0022:250758,\u0022series\u0022:1,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022ZMTX5NZT000191\u0022,\u0022name\u0022:\u0022Cardoso COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022571694091064\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002260285072000154\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Ramos COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022986337031487\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00195\u0022,\u0022description\u0022:\u0022TOMADA 2P\u002BT 20A\u0022,\u0022ncm\u0022:\u002285366910\u0022,\u0022cst_csosn\u0022:\u00220101\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002254.2289\u0022,\u0022unit_price\u0022:\u0022195.0222\u0022,\u0022total\u0022:\u002210575.84\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00280\u0022,\u0022description\u0022:\u0022PAPEL TOALHA INTERFOLHADO\u0022,\u0022ncm\u0022:\u002248182000\u0022,\u0022cst_csosn\u0022:\u00220101\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022PCT\u0022,\u0022quantity\u0022:\u002215.1300\u0022,\u0022unit_price\u0022:\u002251.5879\u0022,\u0022total\u0022:\u0022780.52\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002211356.36\u0022,\u0022freight\u0022:\u0022192.58\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002269.36\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002211479.58\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-03\u0022,\u0022amount\u0022:\u00225739.79\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-09-02\u0022,\u0022amount\u0022:\u00225739.79\u0022}]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u0022312607ZMTX5NZT000191550010002507581657340340\u0022,\u0022number\u0022:250758,\u0022series\u0022:1,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022ZMTX5NZT000191\u0022,\u0022name\u0022:\u0022Cardoso COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022571694091064\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002260285072000154\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Ramos COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022986337031487\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00195\u0022,\u0022description\u0022:\u0022TOMADA 2P\u002BT 20A\u0022,\u0022ncm\u0022:\u002285366910\u0022,\u0022cst_csosn\u0022:\u00220101\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002254.2289\u0022,\u0022unit_price\u0022:\u0022195.0222\u0022,\u0022total\u0022:\u002210575.84\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00280\u0022,\u0022description\u0022:\u0022PAPEL TOALHA INTERFOLHADO\u0022,\u0022ncm\u0022:\u002248182000\u0022,\u0022cst_csosn\u0022:\u00220101\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022PCT\u0022,\u0022quantity\u0022:\u002215.1300\u0022,\u0022unit_price\u0022:\u002251.5879\u0022,\u0022total\u0022:\u0022780.52\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002211356.36\u0022,\u0022freight\u0022:\u0022192.58\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002269.36\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002211479.58\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-03\u0022,\u0022amount\u0022:\u00225739.79\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-09-02\u0022,\u0022amount\u0022:\u00225739.79\u0022}]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 714,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7739,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg9df5bsUDypnc9WZZj",
+    "latency_ms": 4524.1997,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.02926150",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

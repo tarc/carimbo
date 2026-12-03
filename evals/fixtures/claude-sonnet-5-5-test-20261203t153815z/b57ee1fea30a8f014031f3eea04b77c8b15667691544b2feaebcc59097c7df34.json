@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "b57ee1fea30a8f014031f3eea04b77c8b15667691544b2feaebcc59097c7df34",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": "repair-001",
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "a8969abd29dd1a5ba66ee84a7a31d8c78779c14fead6cc67bda917640c592daa",
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:24:56.789Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002235260682693441000180550040000435261921942160\u0022,\u0022number\u0022:43526,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-06-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002282693441000180\u0022,\u0022name\u0022:\u0022da Costa SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022531525766649\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002261762403000162\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Duarte IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022007179518711\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00142\u0022,\u0022description\u0022:\u0022CADEIRA ESCRITORIO GIRATORIA\u0022,\u0022ncm\u0022:\u002294013090\u0022,\u0022cst_csosn\u0022:\u00220300\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002232.8100\u0022,\u0022unit_price\u0022:\u002287.0858\u0022,\u0022total\u0022:\u00222857.29\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222857.29\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222857.29\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS\u002BAoKEAgUGAI4AUIIdGhpbmtpbmcSDHUhbWQ/rMqlnZLSVBoMY3mhjJQHw\u002BmUpMDAIjAdVp0pInrfPpdTbri2S5cdGvzaWwbYor6nq6GuBEZQKog6p7gI8sRStthaG\u002BHkWGYqlQrzkvU8OT5jZnFWwTt4Px92V0CuQ1S3uKE2H9KJ6LvtFNC6gExqub8Xe2qyryOcVv9nLB8QilgrN7gd0eZIvlGno7bPCvS/mbnx\u002BI8eongRFNu7nFCZw5EONrZTkYgFs/JS3XWRklb\u002BluxB8IyMfqgsqxH43nGmk82\u002BwmGRgh/kpZSqsxtDR\u002Bq5HJsHVtclOTJJBW7r2fwtDzuuR7L5zFa1Uxmi0qtomefQDnM6QrerxTxcDIsbshCZPyIEQHt4LGtYEBhONYJaxR5mO0LD9INS\u002BE8xKGBqMzsxMCFn37oYQMU2j8h4u2rHwJ3\u002B84yk1ygGRbdh09w/osx1BDsCSnjAyBGjJuOQq9KGzhyNRt17YDT2pvBv6qLaAp4ocP/3DvTTQWoNAGKFuGx2oojMibOBKWTnveN13zkKyEF/Kq1RnWWe1iokFND6OhBWmo1PVIFJmYIsyamMPSlwthoTajPaPyqEN54F22ebjwErg/yYuUzcoWo9enGzWl/os0iw\u002BGvvigNq6Me//cSVsFcE/nLlFw8VG7zIYEnOXL5C5VttVM7ByyKLd8dFYC7cG2h9eWB0Zxb9aXF61Oqm3Ooyhm0leBSJgEDwDopxeGZC6CGarF/n\u002BWiVm9l\u002BCi6pgQzohyyDVhJTJKdaWAto1S3Mf4IOQxef6XN0\u002BDLqen3byKSwRE81msq/dKDfjUm6XIMTkO13psjvfdSC/DihoX5UFkQhyIJOMIAourcxQq8yQQqlhgUh\u002BmhJbT8NOTMurMmaRD8LizhLLCBAdXCwhbGD6AApWY2ta3HNThkoB\u002B0\u002B2gHELBqEi7jhPxjNvDTXxq7AqAbKGfr1LOL9XCMgMWlCHW4ed2Eh/jmQOsxpne7JbDI3vsMYPfJD/Mdui/pKSwsa5mI9zWPDKOC8uD0l2PJ3WiesUphIsWgarVji\u002BDYwPso9BrcZJdryPIeJ5LkAjis575i8KIy1zG/xIxc37Y7pbxVKSpQxszr6xA9oD7OgKiL4VXsdIGZhqrVgdeg//C\u002BS9P9Rjtus1TA4Mghz6818aLnaoZ6G7D4bWNw142EFejU\u002B\u002BjloBzrpGu2mmL6bA7DFgbdSywh8Wxj43BMvLMLE/vZV2vTxYMRw39\u002BzpaoSLt1\u002B8a7q84YV8pXO/CvGF2HtVCkQu1GN8PHLYhClUPjEC6k5T4wQCrQGyQD7zmFPC6mnAN\u002B1wwYJnkVhy7Hw1Ywp\u002BL2CY8DG8y45Yd02n0sk5KNeYZhBxUXkhiDjCzWcbIsNRbpyTEIzF4oT6PGPlvsmhzePU05DXlbUApGcASdi0eCzmcUniPzrcdQnBpVm7yxWf2zERL/9th4DayvOc4Lo2OylKFMJAJzNKVkWzN5oY2Te/DEvPRGbxSxva2U6XtAIDPbnVnmfKiBFGhqWSUyTWB3xiGVNJwheHNgkgLLdJYtFkntne9D/kBaEF5JwmpdvMqQpoSlxxCco2Ug3okFi3G7Lt9//bPRs3oogXl/hGTf9FykOOd5xO/14gVTAVioFVi/sD5LxZWuNeh8emOyewK/SrwE87YtINON9BUaX4YCOPwJH1dpFN2yI716ETfp8lKK0\u002BRCKBFNr9GJSTtGDUz4TfcuSKVZemXL5drh4xT4QrJxZpVZ1TiBsHr/cBL0NPRqmewDIrTJ4CNSukODV4ll0GrMurBh9Fjyovg0AYhZMIcxm8mSDnqcP1xCoiRjJnbxAz8e82Uuc5prYcR4Cm7SuM7twGhgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002235260682693441000180550040000435261921942160\u0022,\u0022number\u0022:43526,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-06-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002282693441000180\u0022,\u0022name\u0022:\u0022da Costa SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022531525766649\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002261762403000162\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Duarte IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022007179518711\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00142\u0022,\u0022description\u0022:\u0022CADEIRA ESCRITORIO GIRATORIA\u0022,\u0022ncm\u0022:\u002294013090\u0022,\u0022cst_csosn\u0022:\u00220300\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002232.8100\u0022,\u0022unit_price\u0022:\u002287.0858\u0022,\u0022total\u0022:\u00222857.29\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222857.29\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222857.29\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 2194,
+      "output_tokens": 896,
+      "cache_read_tokens": 5861,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXgrUHAGE3LX4ngv1Us5",
+    "latency_ms": 5925.7959,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.01393410",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}
