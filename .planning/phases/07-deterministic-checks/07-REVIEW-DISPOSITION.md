@@ -5,8 +5,20 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: fixed
-    title: "`model_access_key_correct` is false for cases where the model gave no key at all, which biases `key_source.model_key_correct`"
+    disposition: open
+    title: "README still says Phase 7 \"is in progress\" in two places, contradicting the Status row set to Complete in the same commit"
+  - id: IN-01
+    severity: info
+    disposition: open
+    title: "IN-04 closed the injection for MODEL and RESERVE only; `max_cost` and `cache_mode` are still pasted into the same scripts before any check"
+  - id: IN-02
+    severity: info
+    disposition: open
+    title: "`_key_evidence` docstring still says the three outcome-derived members are `None` only without `outcome.key`"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "The portable-array test pins three arrays but not the two other `replay_env` sites IN-04 changed"
   - id: WR-02
     severity: warning
     disposition: fixed
@@ -15,18 +27,6 @@ findings:
     severity: warning
     disposition: fixed
     title: "The gate's replay identity does not include the barcode switch"
-  - id: IN-01
-    severity: info
-    disposition: fixed
-    title: "README still names the decision contract `decision-1`"
-  - id: IN-02
-    severity: info
-    disposition: fixed
-    title: "`count-misses` can print case ids on refusal, contrary to the \"no case id\" promise"
-  - id: IN-03
-    severity: info
-    disposition: fixed
-    title: "`count_misses` refuses a mixed-switch report although it overwrites the switch"
   - id: IN-04
     severity: info
     disposition: fixed
@@ -35,23 +35,23 @@ findings:
     severity: info
     disposition: fixed
     title: "`PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the \"never throws for document content\" contract"
-open: 0
+open: 4
 total: 8
-recorded: 2026-12-03T20:16:55.724Z
+recorded: 2026-12-03T21:00:57.775Z
 ---
 
 # Phase 07: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 07-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 07-REVIEW-FIX.md |
-| WR-03 | warning | fixed | 07-REVIEW-FIX.md |
-| IN-01 | info | fixed | 07-REVIEW-FIX.md |
-| IN-02 | info | fixed | 07-REVIEW-FIX.md |
-| IN-03 | info | fixed | 07-REVIEW-FIX.md |
-| IN-04 | info | fixed | 07-REVIEW-FIX.md |
-| IN-05 | info | fixed | 07-REVIEW-FIX.md |
+| WR-01 | warning | open | - |
+| IN-01 | info | open | - |
+| IN-02 | info | open | - |
+| IN-03 | info | open | - |
+| WR-02 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| WR-03 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| IN-04 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| IN-05 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
