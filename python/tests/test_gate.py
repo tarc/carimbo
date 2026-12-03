@@ -341,6 +341,25 @@ def test_a_config_difference_fails_naming_the_key(sources: dict[str, Path], key:
     assert any(key in line for line in violations), violations
 
 
+@pytest.mark.parametrize(
+    ("baseline_switch", "replay_switch"),
+    [(["false"], ["true"]), (["true"], ["false"]), ([], ["true"]), (["true"], [])],
+)
+def test_a_barcode_switch_that_differs_is_an_identity_violation_naming_the_key(
+    sources: dict[str, Path], baseline_switch: list[str], replay_switch: list[str]
+) -> None:
+    recorded = _summary()
+    recorded["config"]["access_key_barcodes"] = baseline_switch
+    baseline = update_baseline(_init(sources, recorded), recorded)
+    replayed = copy.deepcopy(recorded)
+    replayed["config"]["access_key_barcodes"] = replay_switch
+
+    violations = check_baseline(baseline, replayed)
+
+    assert any("access_key_barcodes" in line for line in violations), violations
+    assert check_baseline(baseline, recorded) == []
+
+
 def test_a_replay_at_another_max_tokens_is_an_identity_violation_naming_max_tokens(
     sources: dict[str, Path],
 ) -> None:

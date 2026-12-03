@@ -26,6 +26,9 @@
   "fixtures": "evals/fixtures/claude-haiku-5-5-dev-20261203t123038z",
   "identity": {
     "config": {
+      "access_key_barcodes": [
+        "true"
+      ],
       "efforts": [
         "medium"
       ],

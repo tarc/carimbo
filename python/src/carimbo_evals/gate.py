@@ -43,6 +43,7 @@ IDENTITY_CONFIG_KEYS = (
     "max_tokens",
     "schema_sha256s",
     "replicate_salts",
+    "access_key_barcodes",
 )
 RE_RECORD = (
     "re-record the answers: run the cases with just eval-run, publish the run with "
