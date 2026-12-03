@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 07
 status: completed
 stopped_at: Phase 07 complete — all phases complete
-last_updated: "2026-12-03T21:40:42.372Z"
+last_updated: "2026-12-03T22:47:26.342Z"
 last_activity: 2026-12-03
-last_activity_desc: "Phase 07 shipped as PR #14"
-state_head: 7ba817ab958fbac430ecc34ac94f74f501acdf0d
+last_activity_desc: "Completed quick task 261203-vbz: mark seven fixed review findings in the phase 1 to 4 ledgers"
+state_head: 5f08e58332f462751895652ea365f1ad7e29d159
 progress:
   total_phases: 8
   completed_phases: 8
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 Phase: 07
 Plan: Not started
 Status: All phases complete
-Last activity: 2026-12-03 -- Phase 07 shipped as PR #14
+Last activity: 2026-12-03 - Completed quick task 261203-vbz: Mark seven fixed review findings in the phase 1 to 4 disposition ledgers
 
 Progress: [██████████] 100%
 
@@ -400,6 +400,8 @@ None yet.
 | 11 | Phase 7 bookkeeping: requirements, roadmap checklist and README Status row | 2026-11-06 | 9b0cc3c | — |
 | 12 | Align README Not measured yet with the Phase 5 results and name Phase 7 in Phase 6 D-03 | 2026-11-06 | 7a17821 | — |
 | 13 | ROADMAP leftovers: Phase 7 description, overview sentence, decided model pair | 2026-11-06 | 05ef311 | — |
+| 261203-upp | Fix five open review warnings (04 WR-01, 01 WR-04, 03 WR-01, 03 WR-05, 02 WR-06) and the usd8 zero format | 2026-12-03 | 01b2511 | [261203-upp-fix-five-open-review-warnings-and-the-us](./quick/261203-upp-fix-five-open-review-warnings-and-the-us/) |
+| 261203-vbz | Mark seven fixed review findings in the phase 1 to 4 disposition ledgers | 2026-12-03 | 5f08e58 | [261203-vbz-mark-seven-fixed-review-findings-in-the-](./quick/261203-vbz-mark-seven-fixed-review-findings-in-the-/) |
 
 ### Roadmap Evolution
 

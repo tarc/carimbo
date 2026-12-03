@@ -125,19 +125,62 @@ def _compare_directories(fresh_dir: Path, directory: Path) -> list[str]:
     return differing
 
 
+def _existing_cases(manifest_path: Path, header: dict[str, Any]) -> list[dict[str, Any]]:
+    """The cases of an existing manifest a subset build must keep, or refuse (``ValueError``)."""
+    try:
+        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"{manifest_path} is not valid JSON: {error}") from error
+    cases = existing.get("cases") if isinstance(existing, dict) else None
+    if not isinstance(cases, list) or not all(
+        isinstance(entry, dict) and isinstance(entry.get("case_id"), str) for entry in cases
+    ):
+        raise ValueError(f"{manifest_path} does not hold a list of cases with a case_id")
+    for key in sorted(existing.keys() | header.keys()):
+        if key != "cases" and existing.get(key) != header.get(key):
+            raise ValueError(
+                f"{manifest_path} differs from this build in {key!r}; run build without --case "
+                "to rebuild every case"
+            )
+    return cases
+
+
 def build_dataset(seed: int, out_dir: Path, case_ids: Sequence[str]) -> dict[str, Any]:
-    """Write each case's XML+PDF pair and ``manifest.json`` to ``out_dir``; return the manifest."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    cases: list[dict[str, Any]] = []
-    for case_id in sorted(case_ids):
+    """Write each case's XML+PDF pair and ``manifest.json`` to ``out_dir``; return the manifest.
+
+    A subset of the cases is merged into the manifest already in ``out_dir``, so the other cases
+    stay listed; a manifest with another header or a malformed case list is refused before any
+    write. The full set replaces the manifest.
+    """
+    selected = sorted(set(case_ids))
+    for case_id in selected:
         if case_id not in _TAGS:
             raise ValueError(f"unknown case {case_id!r}; known cases: {', '.join(CASE_IDS)}")
+    header: dict[str, Any] = {
+        "dataset": DATASET,
+        "dataset_version": DATASET_VERSION,
+        "as_of_date": AS_OF_DATE,
+        "master_seed": seed,
+        "python": _PYTHON_MAJOR_MINOR,
+        "generator": {name: version(name) for name in _GENERATOR_PACKAGES},
+    }
+    manifest_path = out_dir / MANIFEST_NAME
+    kept: list[dict[str, Any]] = []
+    if set(selected) != set(CASE_IDS) and manifest_path.is_file():
+        kept = [
+            entry
+            for entry in _existing_cases(manifest_path, header)
+            if entry["case_id"] not in selected
+        ]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    built: list[dict[str, Any]] = []
+    for case_id in selected:
         spec = build_case_spec(seed, case_id)
         xml = build_nfe_xml(spec)
         xml_name, pdf_name = f"{case_id}.xml", f"{case_id}.pdf"
         _write_atomic(out_dir / xml_name, xml)
         pages = _render_pdf_atomic(xml, out_dir / pdf_name)
-        cases.append(
+        built.append(
             {
                 "case_id": case_id,
                 "xml": xml_name,
@@ -149,18 +192,11 @@ def build_dataset(seed: int, out_dir: Path, case_ids: Sequence[str]) -> dict[str
                 "expected": _expected(spec),
             }
         )
-    manifest: dict[str, Any] = {
-        "dataset": DATASET,
-        "dataset_version": DATASET_VERSION,
-        "as_of_date": AS_OF_DATE,
-        "master_seed": seed,
-        "python": _PYTHON_MAJOR_MINOR,
-        "generator": {name: version(name) for name in _GENERATOR_PACKAGES},
-        "cases": cases,
-    }
+    cases = sorted(kept + built, key=lambda entry: str(entry["case_id"]))
+    manifest: dict[str, Any] = {**header, "cases": cases}
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    _write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
-    return manifest
+    _write_atomic(manifest_path, text.encode("utf-8"))
+    return {**header, "cases": built}
 
 
 @app.command()

@@ -988,6 +988,94 @@ public class CachingGatewayTests
         });
     }
 
+    // ---------------------------------------------------------------- required strings that are JSON null (03 WR-01)
+
+    public static TheoryData<string> NullRequiredStrings() => new()
+    {
+        "key_fields.model",
+        "key_fields.schema_sha256",
+        "key_fields.replicate_salt",
+        "recorded_at",
+        "response.text",
+        "response.model_requested",
+    };
+
+    private static async Task<(LlmRequest Request, string Path)> SeedEditableAsync(string dir)
+    {
+        var request = Request();
+        await Gateway(dir, new CountingGateway(_ => Answer()), LlmCacheMode.ReadWrite).CompleteAsync(request, Ct);
+        return (request, Assert.Single(EntryFiles(dir)));
+    }
+
+    private static void EditEntry(string path, Action<System.Text.Json.Nodes.JsonObject> edit)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        edit(root);
+        File.WriteAllText(path, root.ToJsonString());
+    }
+
+    private static async Task AssertMissAsync(string dir, LlmRequest request)
+    {
+        Assert.False(new LlmCacheStore(dir).TryRead(LlmCacheKey.Compute(request), out _));
+        var inner = new CountingGateway(_ => Answer());
+
+        var thrown = await Assert.ThrowsAsync<LlmGatewayException>(() => Gateway(dir, inner).CompleteAsync(request, Ct));
+
+        Assert.Equal(LlmFailureKind.CacheMiss, thrown.Kind);
+        Assert.Equal(0, inner.Calls);
+    }
+
+    [Theory]
+    [MemberData(nameof(NullRequiredStrings))]
+    public async Task A_required_string_that_is_json_null_is_a_miss(string field)
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var (request, path) = await SeedEditableAsync(dir);
+            EditEntry(path, root =>
+            {
+                var parts = field.Split('.');
+                var holder = parts.Length == 1 ? root : root[parts[0]]!.AsObject();
+                holder[parts[^1]] = null;
+            });
+
+            await AssertMissAsync(dir, request);
+        });
+    }
+
+    [Fact]
+    public async Task A_cost_whose_pricing_version_is_json_null_is_a_miss()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var (request, path) = await SeedEditableAsync(dir);
+            EditEntry(path, root => root["response"]!.AsObject()["cost"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["amount_usd"] = "0.01",
+                ["pricing_version"] = null,
+            });
+
+            await AssertMissAsync(dir, request);
+        });
+    }
+
+    [Fact]
+    public async Task A_cost_with_a_pricing_version_is_still_a_hit()
+    {
+        await WithTempDirectory(async dir =>
+        {
+            var (request, path) = await SeedEditableAsync(dir);
+            EditEntry(path, root => root["response"]!.AsObject()["cost"] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["amount_usd"] = "0.01",
+                ["pricing_version"] = "test-pricing",
+            });
+
+            Assert.True(new LlmCacheStore(dir).TryRead(LlmCacheKey.Compute(request), out var entry));
+            Assert.Equal("test-pricing", entry.Response.Cost!.PricingVersion);
+        });
+    }
+
     [Theory]
     [InlineData("../escape")]
     [InlineData("")]

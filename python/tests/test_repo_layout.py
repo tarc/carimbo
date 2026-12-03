@@ -170,7 +170,13 @@ def test_schema_check_regenerates_before_it_diffs() -> None:
     regenerate = next(i for i, line in enumerate(body) if re.search(r"\bschema\s*$", line))
     diff = next(i for i, line in enumerate(body) if "git diff --exit-code" in line)
     assert regenerate < diff
-    assert "git diff --exit-code -- schema python/src/carimbo_models" in body[diff]
+    assert "git diff --exit-code HEAD -- schema python/src/carimbo_models" in body[diff]
+    untracked = next(
+        i
+        for i, line in enumerate(body)
+        if "git ls-files --others --exclude-standard -- schema python/src/carimbo_models" in line
+    )
+    assert regenerate < untracked
 
 
 def test_ci_workflow_is_fork_safe_and_unfiltered() -> None:

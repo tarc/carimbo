@@ -35,10 +35,11 @@ schema:
     uv run --project python {{ codegen }}
     uv run --project python {{ codegen_decision }}
 
-# Fail when a committed schema or generated model differs from a fresh regeneration (DOM-08).
+# Fail when a regeneration differs from the last commit, staged or not, or leaves an untracked artifact (DOM-08).
 schema-check:
     "{{ just_executable() }}" --justfile "{{ justfile() }}" schema
-    git diff --exit-code -- schema python/src/carimbo_models
+    git diff --exit-code HEAD -- schema python/src/carimbo_models
+    untracked="$(git ls-files --others --exclude-standard -- schema python/src/carimbo_models)"; if [ -n "$untracked" ]; then echo "schema-check: the regeneration left untracked files:" >&2; echo "$untracked" >&2; exit 1; fi
 
 # Regenerate data/contract/eval-responses/*.json and data/contract/decision-responses/*.json from the .NET tests (API-04, D-32, D-36).
 golden:

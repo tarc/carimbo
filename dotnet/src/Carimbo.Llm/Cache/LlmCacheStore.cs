@@ -340,18 +340,18 @@ public sealed class LlmCacheStore(string directory)
 
         var fields = root.GetProperty("key_fields");
         var keyFields = new LlmCacheKeyFields(
-            fields.GetProperty("model").GetString()!,
+            RequiredString(fields, "model"),
             OptionalString(fields, "prompt_version"),
             OptionalString(fields, "repair_prompt_version"),
-            fields.GetProperty("schema_sha256").GetString()!,
+            RequiredString(fields, "schema_sha256"),
             OptionalString(fields, "document_sha256"),
-            fields.GetProperty("replicate_salt").GetString()!,
+            RequiredString(fields, "replicate_salt"),
             fields.GetProperty("follow_up_count").GetInt32(),
             fields.TryGetProperty("tool_count", out var toolCount) ? toolCount.GetInt32() : 0,
             entryVersion == EntryVersion ? OptionalString(fields, "effort") : null);
 
         var recordedAt = DateTimeOffset.Parse(
-            root.GetProperty("recorded_at").GetString()!,
+            RequiredString(root, "recorded_at"),
             CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
@@ -370,12 +370,12 @@ public sealed class LlmCacheStore(string directory)
             var amount = OptionalString(costElement, "amount_usd");
             cost = new LlmCost(
                 amount is null ? null : decimal.Parse(amount, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
-                costElement.GetProperty("pricing_version").GetString()!,
+                RequiredString(costElement, "pricing_version"),
                 OptionalString(costElement, "warning"));
         }
 
         var response = new LlmResponse(
-            r.GetProperty("text").GetString()!,
+            RequiredString(r, "text"),
             StopReasonFromWire(r.GetProperty("stop_reason").GetString()),
             OptionalString(r, "stop_detail"),
             new LlmUsage(
@@ -384,7 +384,7 @@ public sealed class LlmCacheStore(string directory)
                 usage.GetProperty("cache_read_tokens").GetInt64(),
                 usage.GetProperty("cache_write_5m_tokens").GetInt64(),
                 usage.GetProperty("cache_write_1h_tokens").GetInt64()),
-            r.GetProperty("model_requested").GetString()!,
+            RequiredString(r, "model_requested"),
             OptionalString(r, "model_returned"),
             OptionalString(r, "provider_message_id"),
             TimeSpan.FromTicks(checked((long)(r.GetProperty("latency_ms").GetDecimal() * TimeSpan.TicksPerMillisecond))),
@@ -395,6 +395,13 @@ public sealed class LlmCacheStore(string directory)
         };
 
         return new LlmCacheEntry(key!, keyFields, recordedAt, response);
+    }
+
+    private static string RequiredString(JsonElement element, string name)
+    {
+        var value = element.GetProperty(name);
+        return (value.ValueKind == JsonValueKind.String ? value.GetString() : null)
+            ?? throw new FormatException($"cache entry field '{name}' is not a string");
     }
 
     private static string? OptionalString(JsonElement element, string name) =>

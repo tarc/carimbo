@@ -1214,6 +1214,17 @@ def test_an_unknown_incurred_cost_is_counted_and_never_summed_as_zero() -> None:
     summary = build_summary(grades, {"run_id": "r", "tolerance": TOLERANCE}, None)
     assert summary["totals"]["incurred_cost_usd"] == "0.1"
     assert summary["totals"]["unpriced_incurred_cases"] == 1  # the harness error is not counted
+    cost_line = next(
+        line for line in render_markdown(summary).splitlines() if line.startswith("- cost:")
+    )
+    assert cost_line.endswith(", 1 with unknown incurred cost")
+
+
+def test_the_cost_line_is_unchanged_when_every_incurred_cost_is_known() -> None:
+    markdown = render_markdown(_replay_summary())
+    cost_line = next(line for line in markdown.splitlines() if line.startswith("- cost:"))
+    assert cost_line == "- cost: US$0.00000000 incurred, US$0.50 notional, 1 unpriced (notional)"
+    assert "unknown incurred" not in markdown
 
 
 def test_replay_markdown_shows_incurred_and_notional_cost_the_hit_line_and_the_hits_column() -> (
