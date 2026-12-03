@@ -231,6 +231,21 @@ def test_replay_itself_still_refuses_a_mixed_barcode_switch(tmp_path: Path) -> N
         replay.build_overrides(run_json, summary)
 
 
+def test_a_graded_case_without_case_files_is_refused_with_a_count_and_no_id(
+    tmp_path: Path,
+) -> None:
+    ids = _test_ids(2)
+    missing = ["nfe-missing-held-out-1", "nfe-missing-held-out-2"]
+    host = MissHost()
+    with pytest.raises(ReplayRefusal) as raised:
+        _count(tmp_path, _report(tmp_path, [*ids, *missing]), host)
+    message = str(raised.value)
+    assert "2 graded case(s) have no case files" in message
+    for case_id in [*ids, *missing]:
+        assert case_id not in message
+    assert host.posts == []
+
+
 @pytest.mark.parametrize("mode", ["live", None], ids=["live-host", "host-without-mode-route"])
 def test_a_host_that_does_not_answer_replay_is_refused_before_any_case_is_sent(
     tmp_path: Path, mode: str | None
@@ -337,6 +352,20 @@ def test_a_live_host_exits_2_with_no_request(tmp_path: Path, count_cli: Callable
     assert result.exit_code == 2, result.output
     assert host.posts == []
     assert "count-misses demo" not in result.output
+
+
+def test_a_refusal_for_missing_case_files_exits_2_and_prints_no_case_id(
+    tmp_path: Path, count_cli: Callable[..., Any]
+) -> None:
+    ids = _test_ids(2)
+    missing = ["nfe-missing-held-out-1"]
+    host = MissHost()
+    result = count_cli(host, _report(tmp_path, [*ids, *missing]), _fixtures(tmp_path))
+    assert result.exit_code == 2, result.output
+    assert "1 graded case(s) have no case files" in result.output
+    for case_id in [*ids, *missing]:
+        assert case_id not in result.output
+    assert host.posts == []
 
 
 def test_a_harness_error_exits_4_and_prints_no_per_case_line(

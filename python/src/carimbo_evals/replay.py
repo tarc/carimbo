@@ -58,6 +58,18 @@ class ReplayRefusal(ValueError):
     """A replay the tool refuses to start: nothing was sent and nothing was written to --out."""
 
 
+class CaseFilesRefusal(ReplayRefusal):
+    """A refusal because the case files do not cover the selection.
+
+    ``missing`` is how many selected cases have no files, or ``None`` when the directory itself is
+    unreadable as a case set. The message names ids; ``count_misses`` re-raises it without them.
+    """
+
+    def __init__(self, message: str, *, missing: int | None = None) -> None:
+        super().__init__(message)
+        self.missing = missing
+
+
 @dataclass(frozen=True)
 class ReplayResult:
     """One replay: the run report, the new summary and how it differs from the published one."""
@@ -433,10 +445,12 @@ def _send(
     try:
         available = {case.case_id: case for case in discovered(cases_dir)}
     except ValueError as exc:
-        raise ReplayRefusal(str(exc)) from exc
+        raise CaseFilesRefusal(str(exc)) from exc
     missing = [case_id for case_id in selected_ids if case_id not in available]
     if missing:
-        raise ReplayRefusal(f"no case files in {cases_dir} for: {', '.join(missing)}")
+        raise CaseFilesRefusal(
+            f"no case files in {cases_dir} for: {', '.join(missing)}", missing=len(missing)
+        )
     check_replay_host(base_url, transport=_sync_view(transport))
 
     reference_date = run_json.get("reference_date")
@@ -836,18 +850,29 @@ def count_misses(
     budget = max_repairs if isinstance(max_repairs, int) else DEFAULT_MAX_REPAIRS
     selected_ids = select_case_ids(summary, cases_dir)
     out_dir = work_dir / "count"
-    sent = _send(
-        run_json,
-        overrides,
-        selected_ids,
-        cases_dir=cases_dir,
-        base_url=base_url,
-        api_key=api_key,
-        out_dir=out_dir,
-        concurrency=concurrency,
-        transport=transport,
-        on_record=None,
-    )
+    try:
+        sent = _send(
+            run_json,
+            overrides,
+            selected_ids,
+            cases_dir=cases_dir,
+            base_url=base_url,
+            api_key=api_key,
+            out_dir=out_dir,
+            concurrency=concurrency,
+            transport=transport,
+            on_record=None,
+        )
+    except CaseFilesRefusal as exc:
+        # The ordinary refusal names the case ids; a count-misses refusal must not (D-67), so it
+        # says how many cases lack files and nothing about which.
+        if exc.missing is None:
+            raise ReplayRefusal(
+                f"the case files in {cases_dir} are not a readable case set"
+            ) from None
+        raise ReplayRefusal(
+            f"{exc.missing} graded case(s) have no case files in {cases_dir}"
+        ) from None
     if sent.harness_errors or sent.stopped_reason is not None:
         raise MissCountIncomplete(
             "the replay did not finish cleanly (harness errors or a cost stop): no count"
