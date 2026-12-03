@@ -46,7 +46,13 @@ Not taken. 07-10-SUMMARY.md records that the human approved its spend (`approve-
 
 ## Spend approval
 
-Pending. Awaiting the human reply (`approve-spend CAP RESERVE` or `skip`).
+- Human reply, verbatim: `approve-spend 0.40 0.03`
+- **CAP:** US$0.40. **RESERVE:** US$0.03 (below the cap; the recipe forwards it as `--reserve-usd`). The cap is above the executor's proposed US$0.25, which was only about 9% over the roughly US$0.23 estimate, because a cap stop cannot be rerun.
+- Approved at: 2026-12-03T17:38:14Z
+- Verify commands, both against CHECK_SHA `1b47e72ff24dd33d5d2dc1926373dd69f2df481a`: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
+- Phase 7 spend so far US$0.47476431; spend plus cap US$0.87476431, within the US$5 Phase 7 cap.
+- Workspace limit and month-to-date spend (D-61): not stated in the approval reply; not stated at any earlier Phase 7 approval either.
+- Next: Task 2, the human runs `just eval-run claude-haiku-5-5 medium 0.40 0.03 --split dev --max-repairs 0` through `secretspec run --`. Claude does not run it (D-50). `status` stays `blocked` until the run is recorded.
 
 ## Self-Check
 
