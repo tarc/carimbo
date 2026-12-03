@@ -3,7 +3,7 @@ phase: 07-deterministic-checks
 plan: 12
 subsystem: eval-test-look
 tags: [test-look, haiku-5-5, approval-gate, freeze, count-misses, paid-step]
-status: blocked
+status: in-progress
 requires:
   - phase: 07-deterministic-checks
     provides: the barcode design of D-64, the count-misses and replay recipes, the dev evidence (07-10), the decision run (07-11)
@@ -63,9 +63,22 @@ count-misses claude-haiku-5-5-test-20261129t163716z: cases=100 with_miss=1 first
 - Workspace limit and month-to-date spend (D-61): not stated in the approval reply (not stated at 07-10 or 07-11 either).
 - The look runs and is published whatever the dev evidence showed (D-09); the human types the D-49 flag.
 
+## Look run (Task 2, human-run)
+
+- Tree check (human, immediately before): printed `tree-unchanged` against FREEZE_SHA `1fa2eafcee7f407cfbfbd4dc05f51646a872f298`. Re-checked by the agent on resume: `git diff --quiet FREEZE_SHA HEAD -- . ':(exclude).planning'` exit 0, and no untracked or modified file outside `.planning`.
+- Note: an earlier attempt typed through Claude's `!` prefix was refused by secretspec (`require_reason` policy) before anything ran. Nothing was spent.
+- Command run by the human, who typed the D-49 flag: `secretspec run -- just eval-run claude-haiku-5-5 medium 0.10 0.03 --split test --allow-test-split` (dataset-check ok).
+- Final line: `run 20261203T151033Z-981b2f: completed=100 harness_errors=0 skipped=0 spent=0.01543561 notional=0.49751533 assumed=0 unpriced=0 stopped_reason=None  -> evals/runs/claude-haiku-5-5-20261203T151033Z`
+- HT7_RUN: `claude-haiku-5-5-20261203T151033Z`.
+- Verified by the agent on disk: the directory holds cases.jsonl, run.json, summary.json and summary.md; run.json `spent_usd` 0.01543561 is at most CAP 0.10; 100 records, all `completed`, all case ids in the manifest's test split; every completed record has model claude-haiku-5-5, effort medium, prompt extract-003, max_repairs 2, max_tokens 32000, cache_mode read_write, access_key_barcode true (T-07-33) and contract_version 4; run.json `stopped_reason` null, `harness_errors` 0.
+- The cache served 128 of 130 answered attempts. The only case that incurred cost was nfe-0081 (incurred US$0.01543561, 1 of 3 attempts hit), which matches TEST_MISSES_HAIKU (with_miss=1, new_attempts_at_most=2).
+- D-61 workspace limit and month-to-date spend: not stated by the human at this step either.
+
 ## Phase 7 spend
 
-Phase 7 spend so far: US$0.00822860 (07-10 carried US$0, 07-11 spent US$0.00822860). This plan has spent nothing yet.
+- Before this plan: US$0.00822860 (07-10 carried US$0, 07-11 spent US$0.00822860).
+- This plan (Haiku 5.5 test look, HT7_RUN): US$0.01543561 incurred (notional US$0.49751533).
+- Running Phase 7 total: US$0.02366421 of the US$5 cap.
 
 ## Deviations from Plan
 
