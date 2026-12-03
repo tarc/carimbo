@@ -57,3 +57,24 @@ Treated by Task 2's "stopped" path: nothing spent, return to Task 1 after a fres
 - Human decision (AskUserQuestion answer, verbatim): `Add reserve arg (Recommended)`: add a reserve argument to `just decisions` so `--reserve-usd` is passed, with a test and doc rows; then `just check`, record the new commit, and the human re-approves and reruns at 0.20 / 0.03.
 - Decision recorded at (UTC): 2026-12-03T13:23:59Z.
 - Phase 7 spend after attempt 1: unchanged, US$0.
+
+## Deviations from Plan
+
+### Auto-fixed Issues
+
+**1. [Rule 3 - Blocking] `just decisions` had no reserve argument (human-decided)**
+- **Found during:** Task 2 attempt 1 (the human's run; see `## Task 2 attempt 1`)
+- **Issue:** `_decisions-run` never passed `--reserve-usd`, so a cap below the runner's default reserve (US$0.25) stopped the run before the first case with nothing spent, and the approved reserve US$0.03 could not take effect.
+- **Fix (human decision "Add reserve arg (Recommended)", 2026-12-03T13:23:59Z):** `decisions max_cost cache_mode model reserve` and `_decisions-run` take `reserve` (default 0.25, so existing invocations keep working) and always pass `--reserve-usd "${reserve}"`. MODEL and RESERVE are forwarded quoted, so an empty MODEL keeps RESERVE in its place. The recipe refuses, with exit 2 and before any host is built, a reserve that is not a plain decimal or is above the cap (the failure of attempt 1 now stops early with a message instead of a silent zero-spend cap stop). `carimbo-evals decisions` still validates both amounts. Paid modes stay on `_with-provider-key`; `read_only` stays keyless.
+- **Tests:** `python/tests/test_repo_layout.py` (signatures, `--reserve-usd` passed once, quoted forwarding, `just --dry-run` argument order with and without MODEL, refusal of a reserve above the cap, non-decimal and negative reserves). `test_e2e_recipe_replay.py -k decisions` (the read_only recipe over HTTP) passes.
+- **Docs:** the `just decisions` rows of AGENTS.md and README.md and a new row for `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
+- **Files modified:** justfile, python/tests/test_repo_layout.py, README.md, AGENTS.md
+- **Commit:** 38dc9aa
+- **Not changed (reported only):** `just skeleton` and `just dev-split` also call the runner without `--reserve-usd` (default 0.25). Their default caps (US$1.00, US$2.50) are above it, so only a typed cap below US$0.25 would hit the same stop. The read_only paths of `decisions` replay over a cache and are not affected at the default cap of 1.00.
+
+## Offline gate (attempt 2)
+
+- `devenv shell -- just check` at HEAD after the fix: passed (rc 0; schema, datagen, dataset and decision-case staleness checks, py-check, dotnet-check, 40 e2e passed, `docs ok`, `secrets ok`). `git status --porcelain` was empty after the check.
+- CHECK_SHA (new): `38dc9aa21ad6052b4c368ba53f178d4d5725a519` (replaces `eed77e437c8c4081f5e8aa5224096efa554a970e`, which is superseded: the tree outside .planning changed).
+- Recorded at (UTC): 2026-12-03T13:32:08Z. No provider key is set in the agent's shell (checked by presence only).
+- A new `approve-spend` is required against this CHECK_SHA; the earlier one (`approve-spend 0.20 0.03`, 2026-12-03T13:17:15Z) is consumed.
