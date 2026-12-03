@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "README still says Phase 7 \"is in progress\" in two places, contradicting the Status row set to Complete in the same commit"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "IN-04 closed the injection for MODEL and RESERVE only; `max_cost` and `cache_mode` are still pasted into the same scripts before any check"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`_key_evidence` docstring still says the three outcome-derived members are `None` only without `outcome.key`"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The portable-array test pins three arrays but not the two other `replay_env` sites IN-04 changed"
   - id: WR-02
     severity: warning
@@ -35,19 +35,19 @@ findings:
     severity: info
     disposition: fixed
     title: "`PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the \"never throws for document content\" contract"
-open: 4
+open: 0
 total: 8
-recorded: 2026-12-03T21:00:57.775Z
+recorded: 2026-12-03T21:06:53.679Z
 ---
 
 # Phase 07: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
+| WR-01 | warning | fixed | 07-REVIEW-FIX.md |
+| IN-01 | info | fixed | 07-REVIEW-FIX.md |
+| IN-02 | info | fixed | 07-REVIEW-FIX.md |
+| IN-03 | info | fixed | 07-REVIEW-FIX.md |
 | WR-02 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
 | WR-03 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
 | IN-04 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
