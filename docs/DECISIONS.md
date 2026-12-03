@@ -1338,6 +1338,7 @@ replayed.
 ---
 
 ## D-60 Phase 6 published results and the gate baseline (refines D-50 and D-55)
+**Refined by:** D-68 (2026-12-03)
 **Phase:** 6
 
 **Decision:**
@@ -1438,6 +1439,7 @@ replayed.
 ---
 
 ## D-64 Barcode-first access key at intake (refines D-05)
+**Refined by:** D-68 (2026-12-03)
 **Phase:** 7
 
 **Context:** DGEN-01. The Phase 6 dev evidence shows the baseline models already read the access key well (Haiku 5.5 dev: `access_key` 54/54 correct, `issuer.cnpj` 53/54, one `KEY_ISSUER_CNPJ_MISMATCH` and one `CNPJ_CHECK_DIGIT` finding). The DANFE carries the same key as a Code 128 barcode, which code can read without a model. Phase 7 context decisions D-01, D-02, D-03 and D-11 ask for the key to be decoded at intake, to replace the model's reading when the decode is a valid key, and for every case to record where its key came from. This record freezes the design before any Phase 7 paid step and before any Phase 7 contact with test fixtures (D-08, D-10 of the Phase 7 context).
@@ -1541,6 +1543,46 @@ replayed.
 - Choosing the cap after the miss counts are known: the multiplier is recorded here, and the human decides each cap at its checkpoint.
 - A new statistic for the image rows: five invoices rendered many times are not independent samples.
 - Skipping the look if dev moves nothing: it was pre-declared, and a null result is publishable.
+
+---
+
+## D-68 Phase 7 published results and the gate baseline (refines D-60 and D-64)
+**Phase:** 7
+
+**Context:** DGEN-01, AGT-07, MEAS-01. D-64 to D-67 fixed the barcode key, the recipient guard, the first-pass measurement and the test look before any Phase 7 paid step. This record states what was run and published, what each step cost, and what the comparisons showed, so the README and `docs/RESULTS.md` cite one place for the Phase 7 outcome.
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `.planning/phases/07-deterministic-checks/07-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-12-03 on the Phase 7 branch after the last paid step (plan 07-14), in plan 07-15, from the plan summaries 07-10 to 07-14 and the committed run files.
+- Published reports (`evals/reports/<run>/`, with fixtures in `evals/fixtures/<run>/`; every extraction run: dataset `dataset-001`, grader `grader-003`, prompt `extract-003`, effort `medium`, `max_tokens` 32000, pricing `anthropic-2026-11-12`, barcode on; the decision run: dataset `decision-001`, grader `decision-grader-002`, prompt `agent-001`):
+
+  | Report | Model | Scope | Cases | Repair budget | Fixtures | `spent_usd` | Approved cap and reserve |
+  |---|---|---|---|---|---|---|---|
+  | `claude-haiku-5-5-dev-20261203t123038z` | `claude-haiku-5-5` | dev | 54 | 2 | 75 | 0.00000000, notional 0.29505769 (all 75 answered attempts from the Phase 6 cache) | US$0.10, US$0.03 |
+  | `decisions-claude-haiku-5-5-20261203t144003z` | `claude-haiku-5-5` | 8 decision cases | 8 | not applicable | 16 | 0.00822860 | US$0.20, US$0.03 |
+  | `claude-haiku-5-5-test-20261203t151033z` | `claude-haiku-5-5` | test | 100 | 2 | 130 | 0.01543561, notional 0.49751533 (128 of 130 answered attempts from the cache) | US$0.10, US$0.03 |
+  | `claude-sonnet-5-5-test-20261203t153815z` | `claude-sonnet-5-5` | test | 100 | 2 | 141 | 0.45110010, notional 6.49530400 (133 of 141 answered attempts from the cache) | US$2.04, US$0.18 |
+  | `claude-haiku-5-5-dev-repair0-20261203t174116z` | `claude-haiku-5-5` | dev | 54 | 0 | 54 | 0.21909890, notional 0.21909890 (no cache hit) | US$0.40, US$0.03 |
+
+  All five are complete (`stopped_reason` none) and replay keyless (`just replay REPORT`, `just replay-all`).
+- Phase 7 spend: US$0.69386321 of the US$5 phase cap (US$4.30613679 under it), the sum of the `spent_usd` column: US$0 for the dev re-run, US$0.00822860 for the decision run, US$0.01543561 for the Haiku 5.5 test look, US$0.45110010 for the Sonnet 5.5 test look and US$0.21909890 for the repair-0 run (attempt-level accounting of D-61 and D-62). The first attempt at the decision run spent US$0: it stopped at the cost cap before its first case because `just decisions` did not forward the approved reserve to the runner (`38dc9aa`, a human-decided fix recorded in 07-11); that run is not published. The provider workspace limit and month-to-date spend (D-61) were not stated at any Phase 7 approval, so no workspace figure is cited.
+- Test verdicts, as `carimbo-evals compare` recorded them against the Phase 6 report of the same model (exact McNemar on the correct-invoice flag, row `test text`, 60 cases, alpha 0.05; the scope is case sampling only, not run-to-run model variation):
+  - Haiku 5.5: b 0, c 1, n 1, exact p 1, verdict **inconclusive** ("p is not below alpha"). Text row 57 of 60 against 56 of 60. The one flipped case is nfe-0081, which became correct on a new third attempt in `items[5].unit_price`, a field the barcode does not touch, so the flip is not attributed to the barcode.
+  - Sonnet 5.5: b 0, c 0, n 0, exact p 1, verdict **no change** ("no case is correct in one run only"). Text row 60 of 60 in both runs, no case changed correctness or status.
+  - Image rows are reported by `compare`'s descriptive lists only (CONTEXT D-09, D-67), not by a test: on Haiku 5.5 the image row is 6 of 40 in both runs and the improved list holds no image case; on Sonnet 5.5 it is 23 of 40 in both runs and every list is empty. Both looks are null results, published as measured; neither shows a gain.
+- Both looks were taken, so no deviation from CONTEXT D-09 or from ROADMAP Phase 7 success criterion 4 is recorded, the gate was rebuilt (below), and the decision run was taken, so no deviation from CONTEXT D-06 is recorded either.
+- Dev `key_source` outcome (Haiku 5.5, 54 cases): 38 cases `barcode_agreed` (29 correct) and 16 `model_fallback` (3 correct, the barcode unreadable), and none `barcode_corrected`, because the model's own access key was already correct in 54 of 54 cases. The dev re-run moved no case against the Phase 6 dev report (compare: no field changed, none flipped, exact p 1, verdict no change). On the test split the barcode corrected the model's key in 2 cases on Haiku 5.5 and 8 on Sonnet 5.5, with the same final grades, so its effect shows in attempts used (130 against 132 on Haiku 5.5, 141 against 150 on Sonnet 5.5), not in correct invoices.
+- MEAS-01 first-pass result (D-66, Haiku 5.5 dev, the same answers graded at attempt 0 and at the end): first pass 30 of 54 correct, final 32 of 54; 12 cases were repaired, 2 were fixed (wrong at first pass, correct at the end) and 1 was damaged (correct at first pass, wrong at the end). The literal repair-0 run is an independent sample (30 of 54 correct, compare against the repair-2 dev report b 2, c 1, p 1, inconclusive), so it is not paired with the repair-2 run and does not confirm the first-pass view case by case.
+- Recipient guard on the live decision run (Haiku 5.5, 8 cases): final-decision accuracy 8 of 8 and model-alone accuracy 8 of 8; the guard checked the 2 model approvals (dc-001 and dc-007) and overrode none. The model itself rejected dc-004, so dc-004 took the D-65 branch "a model reject stands": the live run does not show the override of a model approve to reject, which only the scripted dc-004 e2e and the golden responses of 07-07 show. One run, no replicates. The limit (CONTEXT D-07): a recipient misread as exactly the buyer's id passes the guard.
+- `schema_valid_jsonschema` and `schema_valid_pydantic` grade the model's raw text, which the barcode substitution never edits (D-64), so a case that ends `success` after its key was substituted can show schema_valid false.
+- Gate baseline (D-55, D-64): `evals/gate/ci-subset.json` was rebuilt from the Phase 7 dev report `claude-haiku-5-5-dev-20261203t123038z` and its fixtures (`carimbo-evals gate init`, then `just replay-gate update`): 0 declared exclusions, 20 cases. Only `fixtures` and `source` changed; `identity` and `metrics` equal the Phase 6 baseline's, because no CI-subset case moved. The gate now replays the barcode path.
+- The `test` split has been looked at twice per model in total, once in Phase 6 (D-50) and once in Phase 7 (D-67). No further look is declared, and no Phase 7 test result is a tuning input (D-52).
+
+**Rationale:** The results are the product, so what was run, what it cost and what it showed are written once, from the plan summaries and the committed `run.json` files, after the last paid step. A null result is stated as a null result with its exact p and the flipped case, and the live decision run's dc-004 branch is stated as what it was, so neither the barcode nor the guard is credited with a gain the runs did not show.
+
+**Rejected:**
+- Citing the larger of two spend figures or the workspace console: the project cites the recorded `spent_usd` of each published run and the plan summaries, and the workspace figures were not stated.
+- Reporting the image rows with a new statistic: five invoices rendered many times are not independent samples (D-67).
+- Reading the repair-0 run as the paired repair effect: it is a fresh sample, and the paired view is the first-pass grade of the repair-2 run (D-66).
 
 ---
 

@@ -349,7 +349,7 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just decision-cases-check` | Fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | Regenerate the golden eval and decision responses from the .NET tests; the compare-mode test fails `just dotnet-check` when they are stale |
 | `just e2e` | Committed cases over real HTTP to a graded summary, against a scripted model |
-| `just docs-check` | Fail unless decision records D-18 to D-67, the gateway spike recommendation and the schema-probe and agent-probe results exist |
+| `just docs-check` | Fail unless decision records D-18 to D-68, the gateway spike recommendation and the schema-probe and agent-probe results exist |
 | `just secrets-check` | Fail when a tracked file holds a provider-key-shaped string |
 | `just check` | All of the above, offline |
 | `just skeleton` | Live: extract the three skeleton cases with Claude and grade them (paid, capped at US$1.00 per run) |
@@ -432,7 +432,7 @@ data/vectors/      validator-vectors.json (shared oracle) and the shared valid-i
 data/contract/     golden extraction and decision responses (generated) and the two hand-written request examples
 evals/runs/        run output (git-ignored)
 evals/results/     committed copies of the live runs the README cites
-evals/reports/     the Phase 6 published runs: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
+evals/reports/     the published extraction and decision runs of Phases 6 and 7: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
 evals/fixtures/    each published run's cache entries and MANIFEST.json, for keyless replay
 evals/gate/        ci-subset.json, the exact baseline of the PR gate
 docs/              DECISIONS.md, RESULTS.md, DANFE-MAPPING.md and the spike records

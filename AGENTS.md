@@ -35,7 +35,7 @@ data/decision/        generated decision cases, policy, manifest and expected la
 data/contract/        golden extraction and decision responses (generated) and the two hand-written request examples
 evals/runs/           run output, git-ignored
 evals/results/        committed copies of the live runs the README cites (verbatim)
-evals/reports/        published runs of Phase 6: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
+evals/reports/        the published extraction and decision runs of Phases 6 and 7: summary.json, summary.md, run.json and scores.csv (no raw JSONL)
 evals/fixtures/       each published run's cache entries, verbatim, and MANIFEST.json, for keyless replay
 evals/gate/           ci-subset.json, the exact baseline of the PR gate
 docs/                 DECISIONS.md (decision records), RESULTS.md (the results tables and failure analysis, rendered by carimbo-evals results) and docs/spikes/
@@ -61,7 +61,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-67, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-68, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
