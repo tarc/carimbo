@@ -351,7 +351,8 @@ or one-shot: `devenv shell -- just dotnet-check py-check`. The shell provides th
 | `just skeleton` | Live: extract the three skeleton cases with Claude and grade them (paid, capped at US$1.00 per run) |
 | `just skeleton 1.00 0` | Same with repair disabled (`Extraction:MaxRepairs` 0); the default budget is 2 |
 | `just skeleton 1.00 2 read_only` | Replay the last recorded skeleton answers from `.cache/llm`: zero model calls, US$0 incurred |
-| `just decisions` | Live: decide the eight decision cases with Claude through the agent loop and grade them (paid, capped at US$1.00 per run; starts the Tools host and the Api; the optional third argument is the model id sent with every request) |
+| `just decisions` | Live: decide the eight decision cases with Claude through the agent loop and grade them (paid, capped at US$1.00 per run; starts the Tools host and the Api; the optional third argument is the model id sent with every request, the optional fourth the reserve in US$, default 0.25) |
+| `just decisions 0.20 read_write claude-haiku-5-5 0.03` | Live with a small cap: the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below 0.25 needs a smaller reserve; a reserve above the cap is refused before anything starts |
 | `just decisions 1.00 read_only` | Replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred |
 | `CARIMBO_REPLAY_CACHE_DIR=evals/fixtures/NAME just decisions 1.00 read_only MODEL` | Replay a published decision run's fixtures through the recipe, keyless, with the model it was recorded with |
 | `just dev-split` | Live: extract the 54 `dev` cases of `data/dataset` with Claude and grade them (paid, capped at US$2.50 per run; this recipe only) |

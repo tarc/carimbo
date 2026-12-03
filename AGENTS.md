@@ -70,7 +70,8 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just spike-live` | live paid gateway spike (cap US$1.00); rewrites `docs/spikes/01-llm-gateway.md` |
 | `just schema-probe` | live paid schema probe (cap US$0.25); rewrites `docs/spikes/02-schema-probe.md` |
 | `just agent-probe` | live paid probe of tools plus structured output on the agent conversation (cap US$0.10); rewrites `docs/spikes/03-agent-probe.md` |
-| `just decisions` | live paid run of the eight decision cases: starts the Tools host and the Api, runs `carimbo-evals decisions`, then grades (cap US$1.00 per run; second argument is the cache mode, the optional third the model id sent with every request) |
+| `just decisions` | live paid run of the eight decision cases: starts the Tools host and the Api, runs `carimbo-evals decisions`, then grades (cap US$1.00 per run; second argument is the cache mode, the optional third the model id sent with every request, the optional fourth the reserve in US$, default 0.25, always passed to the runner as `--reserve-usd`) |
+| `just decisions 0.20 read_write claude-haiku-5-5 0.03` | a live paid run with a small cap: the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the default 0.25 reserve needs a smaller reserve typed here; the recipe refuses a reserve above the cap before starting anything |
 | `just decisions 1.00 read_only` | replay the last recorded decision answers from `.cache/llm`: zero model calls, US$0 incurred, and no provider key needed (replay-only Api with both key variables unset; the Tools host still runs) |
 | `CARIMBO_REPLAY_CACHE_DIR=evals/fixtures/NAME just decisions 1.00 read_only MODEL` | replay a published decision run's fixtures through the recipe, keyless, with the model it was recorded with |
 | `just dev-split` | live paid run of the 54 `dev` cases of `data/dataset`, then grade (cap US$2.50 per run; second argument is the cache mode) |

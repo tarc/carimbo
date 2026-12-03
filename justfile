@@ -816,23 +816,40 @@ replay-gate mode="check":
 # still runs, because tool definitions and results are cache-key inputs), refresh calls the model again and records the
 # new answers, off bypasses the cache for this run. The optional third argument is the model id sent with every request
 # (default: the host's); `CARIMBO_REPLAY_CACHE_DIR=evals/fixtures/NAME just decisions 1.00 read_only MODEL` replays a published decision run.
-decisions max_cost="1.00" cache_mode="read_write" model="":
+# The optional fourth argument is the reserve in USD, the assumed cost of the next case before any has been seen (default 0.25,
+# the runner's own): the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the
+# reserve stops before the first case, and a small cap needs a small reserve, e.g. `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
+# MODEL and RESERVE are passed quoted so an empty MODEL keeps RESERVE in its place.
+decisions max_cost="1.00" cache_mode="read_write" model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}
+      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"
 
 # The decisions steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
 # MODEL has a default because an empty interpolated argument disappears from the command line; when it is given, `--model` carries it.
-_decisions-run max_cost cache_mode model="":
+# RESERVE always reaches the runner as `--reserve-usd`, so the approved reserve is the one in force (no silent default).
+_decisions-run max_cost cache_mode model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     api_url="http://127.0.0.1:5080"
     tools_url="http://127.0.0.1:5090"
+
+    # 0a. The reserve is a plain decimal amount no larger than the cap: the runner would otherwise stop before the first
+    #     case (a cap stop that spent nothing), and the hosts would already be built and running.
+    reserve="{{ reserve }}"
+    if ! [[ "${reserve}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+      echo "reserve ${reserve} is not a decimal amount (for example 0.03)" >&2
+      exit 2
+    fi
+    if ! awk -v reserve="${reserve}" -v cap="{{ max_cost }}" 'BEGIN { exit !(reserve + 0 <= cap + 0) }'; then
+      echo "reserve ${reserve} is above the cost cap {{ max_cost }}: the run would stop before the first case; lower the reserve or raise the cap" >&2
+      exit 2
+    fi
 
     # 0. An optional model id for every request (it must be priced by the endpoint); a replay passes the recorded one.
     model="{{ model }}"
@@ -935,7 +952,7 @@ _decisions-run max_cost cache_mode model="":
     run_dir="evals/runs/decisions-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} "${model_args[@]}" || run_rc=$?
+      --max-cost-usd {{ max_cost }} --reserve-usd "${reserve}" --cache-mode {{ cache_mode }} "${model_args[@]}" || run_rc=$?
     stop_hosts
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision

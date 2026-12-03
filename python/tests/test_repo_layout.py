@@ -7,8 +7,12 @@ readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them 
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -342,8 +346,8 @@ def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
 
 def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host() -> None:
     justfile = _read("justfile")
-    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write" model="":'
-    run = r'^_decisions-run max_cost cache_mode model="":'
+    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write" model="" reserve="0\.25":'
+    run = r'^_decisions-run max_cost cache_mode model="" reserve="0\.25":'
 
     assert re.search(decisions, justfile, flags=re.MULTILINE)
     assert re.search(run, justfile, flags=re.MULTILINE)
@@ -352,6 +356,8 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     body = "\n".join(recipes["_decisions-run"])
     assert body.count("--max-cost-usd {{ max_cost }}") == 1
     assert body.count("--cache-mode {{ cache_mode }}") == 1
+    # The reserve always reaches the runner: the approved one is in force, never the 0.25 default.
+    assert body.count('--reserve-usd "${reserve}"') == 1
     # The model is optional: `--model` is passed only when one is given (D-65).
     assert body.count('model_args=(--model "${model}")') == 1
     assert body.count('"${model_args[@]}"') == 1
@@ -363,6 +369,61 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     assert "carimbo-evals grade-decisions" in body
     for name in ("README.md", "AGENTS.md"):
         assert "just decisions 1.00 read_only" in _read(name), f"{name} lacks the replay command"
+        assert "just decisions 0.20 read_write claude-haiku-5-5 0.03" in _read(name), name
+
+
+def test_decisions_recipe_forwards_the_reserve_after_an_optional_model() -> None:
+    # An empty MODEL must not shift RESERVE into its place: the public recipe passes both quoted.
+    public = "\n".join(_recipes()["decisions"])
+    forwarded = '_decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"'
+    assert public.count(forwarded) == 2, (
+        "both the read_only and the keyed call forward MODEL and RESERVE quoted"
+    )
+    assert "_decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}" not in public
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+def test_just_decisions_passes_the_reserve_in_the_order_given() -> None:
+    def dry_run(*args: str) -> str:
+        done = subprocess.run(
+            ["just", "--dry-run", "decisions", *args],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stderr
+
+    assert '_decisions-run 0.20 read_write "claude-haiku-5-5" "0.03"' in dry_run(
+        "0.20", "read_write", "claude-haiku-5-5", "0.03"
+    )
+    assert '_decisions-run 0.20 read_write "" "0.03"' in dry_run("0.20", "read_write", "", "0.03")
+    assert '_decisions-run 1.00 read_write "" "0.25"' in dry_run()
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (("0.20", "read_only", "", "0.30"), "above the cost cap"),
+        (("1.00", "read_only", "", "abc"), "is not a decimal amount"),
+        (("1.00", "read_only", "", "-0.03"), "is not a decimal amount"),
+    ],
+)
+def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
+    args: tuple[str, ...], message: str
+) -> None:
+    # The refusal comes before the hosts are built, so this test starts nothing and reads no key.
+    done = subprocess.run(
+        ["just", "decisions", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
+    assert message in done.stderr
 
 
 def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host_behind_it() -> (
@@ -599,7 +660,9 @@ def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the
     )
     assert re.search(r'^dev-split max_cost="2\.50" cache_mode="read_write":$', justfile, re.M)
     assert re.search(
-        r'^decisions max_cost="1\.00" cache_mode="read_write" model="":$', justfile, re.M
+        r'^decisions max_cost="1\.00" cache_mode="read_write" model="" reserve="0\.25":$',
+        justfile,
+        re.M,
     )
     assert _test_split_leaks(justfile) == []
 
