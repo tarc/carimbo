@@ -376,7 +376,7 @@ Plans:
   4. The change is designed from dev evidence only. The one test run pre-declared in Phase 6 D-03, on the same model(s) as the baseline, is compared with the Phase 6 baseline using `compare` and McNemar, and the result is published.
   5. If budget allows, a repair budget 0 vs 2 ablation on the dev split is published.
 
-**Plans:** 9/15 plans executed
+**Plans:** 10/15 plans executed
 
 Plans:
 **Wave 1**
@@ -399,7 +399,7 @@ Plans:
 - [x] 07-08-PLAN.md — Decision reports: publish, keyless replay, `just decisions` model argument, replay-all coverage (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 07-10-PLAN.md — Paid dev re-run with the barcode on after approval, published; dev evidence; gate rebuilt from it (wave 6)
+- [x] 07-10-PLAN.md — Paid dev re-run with the barcode on after approval, published; dev evidence; gate rebuilt from it (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 07-11-PLAN.md — Paid Haiku 5.5 decision run with the guard after approval, published and replayed keyless (wave 7)
@@ -449,4 +449,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
-| 7. Deterministic checks | 9/15 | In Progress | - |
+| 7. Deterministic checks | 10/15 | In Progress | - |
