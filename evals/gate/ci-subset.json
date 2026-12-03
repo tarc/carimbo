@@ -23,7 +23,7 @@
     "nfe-0146"
   ],
   "declared_exclusions": [],
-  "fixtures": "evals/fixtures/claude-haiku-5-5-dev-20261129t032614z",
+  "fixtures": "evals/fixtures/claude-haiku-5-5-dev-20261203t123038z",
   "identity": {
     "config": {
       "efforts": [
@@ -435,5 +435,5 @@
       }
     }
   },
-  "source": "evals/reports/claude-haiku-5-5-dev-20261129t032614z"
+  "source": "evals/reports/claude-haiku-5-5-dev-20261203t123038z"
 }

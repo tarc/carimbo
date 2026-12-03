@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "45cf5047de7ad93d1eae50ccf4e983b288562b2b160a0548978fb4cc5e7adffd",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "5477571159efc8893a59714ba68c1ca417747ded6f404ed481f2b398266afc90",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T03:26:21.362Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002243260515252998000199550030009360721683853218\u0022,\u0022number\u0022:936072,\u0022series\u0022:3,\u0022issue_date\u0022:\u00222026-05-03\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002215252998000199\u0022,\u0022name\u0022:\u0022Lopes COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022365430451599\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002229640992437\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022J\u00FAlia Pinto\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00186\u0022,\u0022description\u0022:\u0022FITA ADESIVA TRANSPARENTE\u0022,\u0022ncm\u0022:\u002239191010\u0022,\u0022cst_csosn\u0022:\u0022000\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002249.8679\u0022,\u0022unit_price\u0022:\u0022127.3997\u0022,\u0022total\u0022:\u00226353.16\u0022,\u0022icms_base\u0022:\u00226353.16\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00221143.57\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00226353.16\u0022,\u0022icms_amount\u0022:\u00221143.57\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00226353.16\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00226353.16\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSjxMKEAgUGAI4AUIIdGhpbmtpbmcSDOAM95pZLFHRZeCNGxoM7puQmtX0aNRP\u002BM\u002BqIjD35KcjEP6MZUWwFXp4X2lvuiW4xNF8uXoSjU2K25kufqPYnQABqPFebT6pxrG7eukqrBLMwDuGpSh5XpRk/9g/DqVxKtRe9Auql727drQRm4KTwPay9KYQhE9SSA3K7KiUrakNMpaC2cLigW7h/kkxN\u002Bia2m3qCR0tb8E\u002BkP6RfHBGcZQYuKcKVHd4pXPsuliHMjfyNkfzEvHCjuAAgNRyiAmuF7hVZ8IIo/SBxeahvuvzwoFrC\u002B4SynVuP3zovDFp5hqkN1QJC\u002BM1\u002BxYXgKwgUxgcm0SQh5WhDUtzd51DmBK\u002BcyGOjPPciOOZeKB/P7rcoMk6NTl9V\u002BxtDbfWE\u002BjmFEbI69lerl8z/GqngAMdL050FPZZ8wBKTpT6uvsQoKZK6O\u002BrQ8dl\u002BF77Luds8mXeNV9IMPDBCoMtSgso5aagBWL3YgnpSwHtJYrYN8omJdZBlmofi1TbuTkRLZNueVyvPJevdVLZWKaJsCOU8UpNId74TmoIAC\u002Bat\u002BbSYCZfQDsDNNMlYrB84uDxhiM6DotCpR6zUtC/iUip5eMe2POvQvW5ULabgbRAknlDlcvmmAWuHHSXtEaXAOvQUmSa4EAvYn/zFI3R4Mot1cZdi8s2/fqXPl03j4g3zLR5ohafUgQ4skIl/dRC6bTHia6crHLLOOOz/tzkdrrZ\u002BiM4noCCglOW/hTfoCNY1yS\u002BI0uoibhnesQrIs3PIGOsZRv9MgeFhvkA02eejXUSemskEv\u002BsjxGOgpw5nsy5YEIzRwIftHCRousCzJS6XbpGgRiN7bzf0JNmXKMZh8f5SMwPZQ5jn8yzErAJkfO4IF/oz/g4Mah0Wp3J1JBnMS80zMZOZjTDx9YafEUG54F0P2Uzqta4FgXNdCIOAN3gfAiwryxRcfIai0mQf/hBgmyOEAkveUEJFsK7ZulBQ12MOCMiByzw1Q2Zqav2t7XLtaUQmVtrQdpcOXHBGEHxwrnRRIgtLfOsY06o/\u002BicTAEQdjCM5zkqSqSaoslK7Fqucd0ZUOAFG6IoLLSzxGaeT\u002BgUz/NeTVHh4kgGKTgyV8DXRyw28Ysj2kgypy/SUjyLNuiZXB5wy6EDW1rL\u002B5HbqVo7Xd1nyvvl0h0UVHMdhKo\u002B4nnWqh\u002BV89Lz34itmPSGOUHG8hI\u002BzyrT2IHSnzPX/nqawsTpXUxsJu0DHPpMm/b/mVhgXkHHIJRsZVYqerP3Xfpzh25K2DUEaQpOpqfUeg3p/rT8kLxKSlfN\u002BIvI9q0IEfkZXYvPrAQJj6q2EM60\u002BkJxRxdnxRxShOKPce0NcIOzO5BOdiDSBj5dJ8H3ddS9pHRDq0J8\u002BlRZ3hwCAK9DaYotju3MA1W4sGBhj66vR3L\u002B1yc5f1Nt7\u002BCszvh/PdC2xOQM7oPc8wXCksIZ/c0aky1l4ccO21UP1etLLTJaIf0k3j8lng/23FZ3dejd6HKQHLDu8iAPHSjnSp1pg0rbQX1jqGrolgt3wYiMyPUOV4hi1r5HxFeavIi5zY7l8gPXACYf8mPt4VmMY3oG6fnKac2D8E\u002Bg\u002BA8JjgmfHgkWUri\u002ByjjH/2b6p1Oq1Vq3PneHr3\u002Bk9CNS8RcXdre1lnU214ThMaPM8VBqv6kBfuzYSjsX5te49kphAAM/vMMlbLve1B7IzsI9SY0xBMAnyacRxmc\u002BgtTZQd9FnnGU/55j\u002BWa8BdyuL1TeSQiWfSsMYKBezWNX1DQPsORXK2JsVFj3cA56KqOyEx5UbRdS4lrA90BPK4fZ5PQRSkKOmt2/CTiCJpP\u002BRhUYZs7\u002BtoLxfviQEpHNzBP346guXP1ZdYQuaQLprEzH4gXfZun3BHmZISKXSpjZ5775vFV0mEtcKl4itAWKxUGI8U8ZF5RpCOXXFfLKeLcbYGU54QBRrp\u002BFHFLzTo4L\u002BPfRtIdWnLtPp1v1w48GPlbxUBkIewfexsgRkUsXpMaUgENse2mqeYL3IWqQW1nepu/R7BzXaNnpmMaB0saHECslfS4D8md2JbwnoLe6lv4MC0zhc1DW/Uya3bFp2fc8Inh00lnUr4Vqc9cSCxoaamVUvsywXDpRPVbK5vCwK7BW0hc7xXISr8PrKlHVn8dsP/6xI\u002BNSoLYkt1Ez1g505\u002BBmHV8JMfo4v8AoowJe0zLowtHGaiXH\u002BfugAvp4WTYVElYK2OY921xk6vfUIu7vnaHk7pS5cMTjP/l7gZDK\u002BCNMxBGcyLV7q\u002B\u002BEC4CkISaIpFd9M0eVjaNBwYhNrH/GecOBRGIUUBXXXTyA3IstG5pOXfZ1wLB8tp4bQcXZAmLhkw6ytLez0ztKHhsYtGB7t/EvsBIiPThPkjuO6BA4DHu\u002B4vsr8tHWnB2QyCskY\u002BHDpf0Fuw5jY8\u002BbA73hNXGOoXRkyq0sshAQDLUo6D8ZwOk3eQuv3S6K54tpBvtdPKTTzXq74/LfEemEdQ4IZIl6oQiPCVabDD15l\u002BS42JgBboBJNn/WfckLu0F3saH2SqUp2cExvhh255HgTdDaP9dlQfagkJggKRvK/LIEifuKjG4lDpMaWMJYu9lJtVH8usix5dPosfTFtXOKftN7ghSpXf8kE3WZwn0H0F8j4422kf3sVcqRmd6JhQzAvBDVfxoXWzpEQhEHf634v6ixeuZfxp8t6juARI8K5PCTE9nJW/Y/9vdGN5cDWHYDL2A3/9mmWLCmcOv0fj9DU4YndA4Yhp09oDsLImeY8peVMrBEXiavYTgr3UkYppP7YVgXjFu8VsACuIR22\u002BJ27QEbo3w7GDLIJvsZvWBF2FBHhdktf98UvhkHXdWsWa3gOvjx1Bl86TT\u002B1cP6a2hu53YrunMPqsCA/abUE9WuEsvw6aNLCZY7Mnf0Nby6zsYIfjXZ2X6IgjeqA0kT9Yt0CTIjRb3IpfbmsOUiNz14yVhRCtK69btgAopqHDodz\u002B9OVtgBnyIdVg3Vm8jccl9dKWkyoCD4XMSZjrl1mo9RCbIdDwJtTZIE9r3RtoF3QOXmG4nWojqxn3V8lq8hdiYbvGcMyle1USzwBJomlseQiqB\u002BiIHbo8w1sNZAVoGCFjfsR\u002BkTMQV8MVgZT/djC4hvvh49alhXMPX8vBX7nCwpapwjHeA/1SG6UlvevAEPB9ARZpxHCnpKKmnlDkgek39\u002BcJFCXOp0clnd9KPMWMHZrc3BngcyojcPC8SB9iZSqdhyXLEwEqcmu7i4cNm166TIe\u002BKBN1UB7AhqcxgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002243260515252998000199550030009360721683853218\u0022,\u0022number\u0022:936072,\u0022series\u0022:3,\u0022issue_date\u0022:\u00222026-05-03\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002215252998000199\u0022,\u0022name\u0022:\u0022Lopes COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022365430451599\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002229640992437\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022J\u00FAlia Pinto\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00186\u0022,\u0022description\u0022:\u0022FITA ADESIVA TRANSPARENTE\u0022,\u0022ncm\u0022:\u002239191010\u0022,\u0022cst_csosn\u0022:\u0022000\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002249.8679\u0022,\u0022unit_price\u0022:\u0022127.3997\u0022,\u0022total\u0022:\u00226353.16\u0022,\u0022icms_base\u0022:\u00226353.16\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00221143.57\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00226353.16\u0022,\u0022icms_amount\u0022:\u00221143.57\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00226353.16\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00226353.16\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 1359,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7516,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChWWLQCqxjGmFkUWZoS9j",
+    "latency_ms": 6146.5599,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00175770",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

@@ -278,6 +278,10 @@ Phase 6: US$8.10559960<!--unmeasured--> billed, against the one-time US$12 cap o
 - Phase 1: verification passed with 4/5 criteria verified automatically ([`01-VERIFICATION.md`](.planning/phases/01-walking-skeleton/01-VERIFICATION.md)). The fifth (fresh clone, non-Nix path, both agent runtimes, CI on the first PR) was confirmed by UAT, 3 of 3 passed.
 - Open review warnings WR-02 to WR-06 are tracked in [`02-REVIEW-DISPOSITION.md`](.planning/phases/02-validated-extraction/02-REVIEW-DISPOSITION.md). For example, an export recipient's UF `EX` is flagged `UF_UNKNOWN`.
 
+### Phase 7 published runs
+
+- [`claude-haiku-5-5-dev-20261203t123038z`](evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.md): the 54 dev cases on Haiku 5.5 with the barcode on (D-64), Phase 6 answers reused through the cache.
+
 ### Not measured yet
 
 - The Phase 6 results are one run per model: Haiku 5.5 and Sonnet 5.5 at effort medium, on the 100 `test` cases. There are no replicates and no noise floor (MEAS-02), so the paired test and `compare` cover case sampling only, not run-to-run model variation. The earlier results above used `claude-haiku-4-5` and older prompts, so they are not like for like with these.
