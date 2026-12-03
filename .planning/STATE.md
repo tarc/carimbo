@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 07
 status: completed
 stopped_at: Phase 07 complete — all phases complete
-last_updated: "2026-12-03T22:47:26.342Z"
+last_updated: "2026-12-03T23:33:24.687Z"
 last_activity: 2026-12-03
-last_activity_desc: "Completed quick task 261203-vbz: mark seven fixed review findings in the phase 1 to 4 ledgers"
-state_head: 5f08e58332f462751895652ea365f1ad7e29d159
+last_activity_desc: "Completed quick task 261203-wao: capture the open review findings as todos"
+state_head: 82a47074d3584d317cbdb580360163cd9fdf1a85
 progress:
   total_phases: 8
   completed_phases: 8
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 Phase: 07
 Plan: Not started
 Status: All phases complete
-Last activity: 2026-12-03 - Completed quick task 261203-vbz: Mark seven fixed review findings in the phase 1 to 4 disposition ledgers
+Last activity: 2026-12-03 - Completed quick task 261203-wao: Capture the 57 open review findings of phases 1 to 4 and 3.1 as 16 todos; resolve the Phase 7 usd8 deferred item
 
 Progress: [██████████] 100%
 
@@ -362,9 +362,22 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
-- [Phase 03]: Response cache (D-27) keyed on everything that changes the answer; read_only replay makes zero model calls and reports original cost with http_attempts 0. One retry owner, SDK MaxRetries 2 (D-28). Eval contract 3 adds per-request overrides and incurred vs notional cost (D-29).
-- [Phase 03]: Each model call is one costed `chat <model>` span exported OTLP to local Jaeger, with no content (D-31); repair calls also carry carimbo.llm.repair_prompt_version (D-33). UAT confirmed both on a free replay.
+- [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
+- [2026-12-03] [general] Phase 1 WR-06: grader schema verdict is more lenient than .NET for newlines and dates — [todo file](.planning/todos/pending/2026-12-03-phase-1-wr-06-grader-schema-verdict-is-more-lenient-than-net.md)
+- [2026-12-03] [general] Phase 2 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-2-open-review-info-findings-in-01-to-in-08.md)
+- [2026-12-03] [testing] Phase 2 WR-01: two totals-label assertions cannot fail — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-01-two-totals-label-assertions-cannot-fail.md)
+- [2026-12-03] [general] Phase 2 WR-02: recipient-name rule truncates names that contain a spaced hyphen — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-02-recipient-name-rule-truncates-names-that-conta.md)
+- [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
+- [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
+- [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
+- [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
+- [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
+- [2026-12-03] [testing] Phase 3 WR-03: compose loopback test checks only quoted short-syntax ports — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-03-compose-loopback-test-checks-only-quoted-short.md)
+- [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
+- [2026-12-03] [general] Phase 4 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-4-open-review-info-findings-in-01-to-in-08.md)
+- [2026-12-03] [testing] Phase 4 WR-02: text-equals-XML test does not prove every graded string is printed — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-02-text-equals-xml-test-does-not-prove-every-grad.md)
+- [2026-12-03] [general] Phase 4 WR-03: cli.py docstring claims a lazy import that does not happen — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-03-cli-py-docstring-claims-a-lazy-import-that-doe.md)
+- [2026-12-03] [general] Phase 4 WR-04: twin tags inherit barcode_unreadable from the base — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-04-twin-tags-inherit-barcode-unreadable-from-the.md)
 
 ### Blockers/Concerns
 
@@ -402,6 +415,7 @@ None yet.
 | 13 | ROADMAP leftovers: Phase 7 description, overview sentence, decided model pair | 2026-11-06 | 05ef311 | — |
 | 261203-upp | Fix five open review warnings (04 WR-01, 01 WR-04, 03 WR-01, 03 WR-05, 02 WR-06) and the usd8 zero format | 2026-12-03 | 01b2511 | [261203-upp-fix-five-open-review-warnings-and-the-us](./quick/261203-upp-fix-five-open-review-warnings-and-the-us/) |
 | 261203-vbz | Mark seven fixed review findings in the phase 1 to 4 disposition ledgers | 2026-12-03 | 5f08e58 | [261203-vbz-mark-seven-fixed-review-findings-in-the-](./quick/261203-vbz-mark-seven-fixed-review-findings-in-the-/) |
+| 261203-wao | Capture the 57 open review findings of phases 1 to 4 and 3.1 as 16 todos; resolve the Phase 7 usd8 deferred item | 2026-12-03 | 82a4707 | [261203-wao-capture-the-57-open-review-findings-of-p](./quick/261203-wao-capture-the-57-open-review-findings-of-p/) |
 
 ### Roadmap Evolution
 
