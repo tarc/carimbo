@@ -20,7 +20,7 @@ metrics:
 
 # Phase 7 Plan 11: the recipient guard measured on a live Haiku 5.5 decision run
 
-Status: blocked at Task 1 (blocking-human approval gate). Nothing is spent. Task 2 (the human-run paid decision run) and Task 3 (verify, publish, replay) have not started.
+Status: blocked at Task 2 (blocking-human human-action: the human runs the paid decision run). Task 1 approval is recorded. Nothing is spent. Task 3 (verify, publish, replay) has not started.
 
 ## Offline gate
 
@@ -31,8 +31,15 @@ Status: blocked at Task 1 (blocking-human approval gate). Nothing is spent. Task
 
 ## Spend approval
 
-Pending. The human has not replied yet. Proposed: CAP US$0.10, RESERVE US$0.02.
+- Reply (verbatim, typed by the human): `approve-spend 0.20 0.03`
+- Decision: `approve-spend`
+- CAP: US$0.20
+- RESERVE: US$0.03
+- Approved at (UTC): 2026-12-03T13:17:15Z
+- The executor proposed CAP US$0.10 / RESERVE US$0.02; the orchestrator recommended US$0.20 / US$0.03 (a cap stop cannot be rerun, and 0.10 left only about 60% headroom over the Phase 3.1 Haiku 4.5 cost of US$0.062), and the human approved that.
+- Verify commands against CHECK_SHA `eed77e437c8c4081f5e8aa5224096efa554a970e`: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
+- Workspace limit and month-to-date spend (D-61): not stated in the approval reply (also not stated at 07-10).
 
 ## Phase 7 spend
 
-Phase 7 spend so far: US$0 (from 07-10-SUMMARY.md `## Phase 7 spend`; the 07-10 dev run was served entirely from the cache, US$0.29505769 notional). Spend so far plus the proposed cap is US$0.10, at most the Phase 7 cap of US$5. Workspace limit and month-to-date spend (D-61): not yet stated by the human.
+Phase 7 spend so far: US$0 (from 07-10-SUMMARY.md `## Phase 7 spend`; the 07-10 dev run was served entirely from the cache, US$0.29505769 notional). Spend so far plus the approved cap is US$0.20, at most the Phase 7 cap of US$5. Workspace limit and month-to-date spend (D-61): not stated in the approval reply (also not stated at 07-10).
