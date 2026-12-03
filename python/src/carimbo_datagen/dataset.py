@@ -153,8 +153,67 @@ def build_case_files(seed: int, case_ids: Sequence[str], out_dir: Path) -> None:
             raise ValueError(f"unknown case id {case_id!r}")
 
 
+def _owned_files(out_dir: Path) -> frozenset[str]:
+    """The XML and PDF names ``out_dir``'s previous dataset manifest listed, or refuse the build.
+
+    Raises ``ValueError`` when the directory holds XML or PDF files this generator cannot account
+    for: no manifest, a manifest of another dataset (the skeleton, for example), or one that lists
+    a name that is not a bare ``.xml`` or ``.pdf`` file name.
+    """
+    if not out_dir.is_dir():
+        return frozenset()
+    manifest_path = out_dir / MANIFEST_NAME
+    if not manifest_path.is_file():
+        if any(path.suffix in (".xml", ".pdf") for path in out_dir.iterdir()):
+            raise ValueError(
+                f"{out_dir} holds XML or PDF files but no {MANIFEST_NAME}, so the build cannot "
+                "tell which files it owns; empty the directory or choose another one"
+            )
+        return frozenset()
+    try:
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"{manifest_path} is not valid JSON: {error}") from error
+    found = previous.get("dataset") if isinstance(previous, dict) else None
+    if found != DATASET:
+        raise ValueError(
+            f"{manifest_path} is for dataset {found!r}, not {DATASET!r}; "
+            "refusing to build into a directory this dataset does not own"
+        )
+    cases = previous.get("cases")
+    if not isinstance(cases, list):
+        raise ValueError(f"{manifest_path} has no list of cases")
+    names: set[str] = set()
+    for entry in cases:
+        for key, suffix in (("xml", ".xml"), ("pdf", ".pdf")):
+            name = entry.get(key) if isinstance(entry, dict) else None
+            if (
+                not isinstance(name, str)
+                or name in ("", ".", "..")
+                or Path(name).name != name
+                or not name.endswith(suffix)
+            ):
+                raise ValueError(
+                    f"{manifest_path} lists {name!r} as a {key} file, which is not a bare "
+                    f"{suffix} file name"
+                )
+            names.add(name)
+    return frozenset(names)
+
+
+def _remove_stale_files(out_dir: Path, previous: frozenset[str], listed: set[str]) -> None:
+    """Delete the files the previous manifest listed and the new one does not; nothing else."""
+    for name in sorted(previous - listed):
+        (out_dir / name).unlink(missing_ok=True)
+
+
 def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
-    """Write every case's XML and PDF and ``manifest.json`` to ``out_dir``; return the manifest."""
+    """Write every case's XML and PDF and ``manifest.json`` to ``out_dir``; return the manifest.
+
+    Refuses (``ValueError``, before any write) a directory it does not own, and afterwards removes
+    only the files its previous manifest listed and the new one does not.
+    """
+    previous = _owned_files(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     plan = plan_cases()
     splits = assign_splits(plan, seed)
@@ -219,9 +278,7 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
     _write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
 
     listed = {name for entry in cases for name in (entry["xml"], entry["pdf"])}
-    for path in sorted(out_dir.iterdir()):
-        if path.suffix in (".xml", ".pdf") and path.name not in listed:
-            path.unlink()
+    _remove_stale_files(out_dir, previous, listed)
     return manifest
 
 
