@@ -17,27 +17,27 @@ findings:
     title: "The gate's replay identity does not include the barcode switch"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "README still names the decision contract `decision-1`"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`count-misses` can print case ids on refusal, contrary to the \"no case id\" promise"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`count_misses` refuses a mixed-switch report although it overwrites the switch"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`justfile` empty-array expansions under `set -u` fail on bash older than 4.4, and the model regex runs after interpolation"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the \"never throws for document content\" contract"
-open: 5
+open: 0
 total: 8
-recorded: 2026-12-03T19:50:30.878Z
+recorded: 2026-12-03T20:16:55.724Z
 ---
 
 # Phase 07: Code Review Disposition
@@ -47,11 +47,11 @@ recorded: 2026-12-03T19:50:30.878Z
 | WR-01 | warning | fixed | 07-REVIEW-FIX.md |
 | WR-02 | warning | fixed | 07-REVIEW-FIX.md |
 | WR-03 | warning | fixed | 07-REVIEW-FIX.md |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
+| IN-01 | info | fixed | 07-REVIEW-FIX.md |
+| IN-02 | info | fixed | 07-REVIEW-FIX.md |
+| IN-03 | info | fixed | 07-REVIEW-FIX.md |
+| IN-04 | info | fixed | 07-REVIEW-FIX.md |
+| IN-05 | info | fixed | 07-REVIEW-FIX.md |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
