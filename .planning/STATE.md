@@ -2,7 +2,7 @@
 gsd_state_version: "1.0"
 current_phase: 07
 status: completed
-stopped_at: Phase 07 complete — all phases complete
+stopped_at: Phase 7 complete — last phase of the roadmap; next: /gsd-ship 07
 last_updated: "2026-12-03T19:15:46.513Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 07 complete
@@ -19,19 +19,19 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-29)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 07 — Deterministic checks
+**Current focus:** Phase 07 complete — last phase of the roadmap; next: /gsd-ship 07
 
 ## Current Position
 
-Phase: 07
+Phase: 07 (last phase of the roadmap)
 Plan: Not started
-Status: All phases complete
+Status: All phases complete; next: /gsd-ship 07
 Last activity: 2026-12-03 — Phase 07 complete
 
-Progress: [██████████] 100%
+Progress: [████████████████████] 100%
 
 ## Performance Metrics
 
@@ -358,6 +358,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-13: Sonnet 5.5 test look taken once and published as measured: no change versus Phase 6 (exact McNemar b=0, c=0, p=1); barcode shows in fewer attempts (141 vs 150), not in correct invoices (D-09, D-52)
 - [Phase 07]: 07-14: the repair-0 dev run is published as an independent sample, labelled per D-66 (compare inconclusive, p 1)
 - [Phase 07]: D-68 records the Phase 7 outcome as null results; Phase 7 spend US$0.69386321 of the US$5 cap
+- [Phase 07]: Phase 7 measured outcomes: both test looks null (Haiku text 57/60 vs 56/60, inconclusive; Sonnet 60/60, no change); barcode corrected 2 Haiku and 8 Sonnet test keys; MEAS-01 first pass 30/54 vs final 32/54
 
 ### Pending Todos
 
@@ -371,12 +372,16 @@ None yet.
 - [Phase 2]: Code review warnings WR-02 to WR-06 and info items IN-01 to IN-08 stay open (02-REVIEW-DISPOSITION.md); none blocked verification. WR-02 (recipient UF "EX" for exports flagged UF_UNKNOWN) and WR-06 (schema-check cannot see new or staged artifacts) are the ones most likely to matter later.
 - [Phase 2]: The 02-13 re-review (02-REVIEW.md, now scoped to the 02-13 delta) adds WR-01 (test_danfe_labels totals-label substring checks cannot fail for VALOR DO ICMS, BASE DE CÁLCULO DO ICMS, DESCONTO) and WR-02 (the recipient-name rule truncates a name containing " - "). Also: RepairFeedback REGIME_CODE_MISMATCH still says "CST column" (a fix needs a new repair-prompt version), and extract-003 is unmeasured live until the next paid run.
 - [Phase 03]: Code review warnings WR-01 to WR-05 and info items IN-01 to IN-03 stay open (03-REVIEW-DISPOSITION.md); none blocked verification.
-- [Phase 03.1]: Code review info items IN-01 to IN-18 stay open (03.1-REVIEW-DISPOSITION.md); all 11 warnings were fixed. The live dc-004 miss (model approved an invoice addressed to another company while citing both ids) is an open, undecided question: a deterministic recipient check or a stronger model comparison. The thinking-block echo is unverified against the live API (D-38); the default claude-haiku-4-5 does not think.
+- [Phase 03.1]: Code review info items IN-01 to IN-18 stay open (03.1-REVIEW-DISPOSITION.md); all 11 warnings were fixed. The live dc-004 miss (model approved an invoice addressed to another company while citing both ids) was resolved in Phase 7 by the deterministic recipient guard (D-65). The thinking-block echo is unverified against the live API (D-38); the default claude-haiku-4-5 does not think.
 - [Phase 04]: Code review warnings WR-01 to WR-04 and info items IN-01 to IN-08 stay open (04-REVIEW-DISPOSITION.md); none blocked verification. WR-01 (`dataset-build --out DIR` deletes unlisted .xml and .pdf files in DIR) and WR-04 (twin `barcode_unreadable` tag inherited from the base can contradict the twin's own flag) are the ones most likely to matter for Phase 5 grading.
 - [Phase 04]: The blur severe/mild contrast is thin (IN-07): one reader transcribed sigma 1.8 and 1.2 equally well. data/dataset is 19,562,414 bytes, 437,586 below the 20,000,000 cap, so any new twin or rendering needs a size decision first (CONTEXT D-12).
 - [Phase 05]: Code review CR-01, WR-01 to WR-04 and IN-01 to IN-06 and IN-08 are fixed; IN-07 was skipped by choice, because the tag list is frozen (05-REVIEW-DISPOSITION.md). D-49 records the follow-ups, including the `--allow-test-split` barrier that Phase 6 must pass deliberately for its first `test` run.
 - [Phase 05]: Found while fixing the flaky toolbox test (quick 261106-5r4): under heavy load, one connect timeout at origin/main surfaced as `protocol_error` rather than `timeout`, so `McpAgentToolbox.Map` can misclassify it. Seen once in 120 runs, cause not investigated, not fixed.
 - [Phase 05]: The dev run stopped at the US$2.50 cap at 51 of 54 cases, against a US$1.2 to 2.2 estimate, because 35 of 51 cases used all three attempts. Phase 6 budgets for a paid full-dataset run should start from US$0.045 per case on this model, not from the skeleton estimate.
+
+- [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 stay open (07-REVIEW-DISPOSITION.md); none blocked verification. WR-01: `model_access_key_correct` is false when the model gave no key, which biases `key_source.model_key_correct`. WR-02: a recipient-guard tool failure drops the status guard's record, so the guard counts undercount. WR-03: the gate's replay identity does not include the barcode switch.
+- [Phase 7]: `usd8` in `python/src/carimbo_evals/results.py` prints a zero as `0E-8`; fix with `format(value, "f")` and a zero test when the results tool is next touched (deferred-items.md).
+- [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 
 ### Quick Tasks Completed
 
@@ -412,6 +417,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T18:45:38.151Z
-Stopped at: Phase 07 complete — all phases complete
+Last session: 2026-12-03T19:30:00.000Z
+Stopped at: Phase 7 complete — last phase of the roadmap; next: /gsd-ship 07
 Resume file: None
