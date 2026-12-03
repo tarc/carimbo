@@ -37,3 +37,15 @@ Task 1 is complete: the spend is approved on record (CAP US$0.10, RESERVE US$0.0
 - Workspace limit and month-to-date spend (D-61): not stated in the approval reply; requested again with the Task 2 instructions.
 
 Status stays `blocked` at Task 2 (human-action: the human runs the paid dev re-run; Claude does not).
+
+## Task 2: the dev re-run (run by the human)
+
+- Reply: the human pasted the full terminal output, equivalent to `done claude-haiku-5-5-20261203T123038Z`.
+- DEV7_RUN: `claude-haiku-5-5-20261203T123038Z` (directory `evals/runs/claude-haiku-5-5-20261203T123038Z`, git-ignored).
+- Step 1 printed `tree-unchanged` immediately before the paid command. Command: `secretspec run -- just eval-run claude-haiku-5-5 medium 0.10 0.03 --split dev`; dataset-check printed `ok: data/dataset matches a regeneration from seed 20261022`.
+- Gateway line: `model gateway: anthropic (key from CARIMBO_ANTHROPIC_API_KEY), timeout 300s per attempt, max retries 2`.
+- Final line: `run 20261203T123038Z-bbd1cb: completed=54 harness_errors=0 skipped=0 spent=0.00000000 notional=0.29505769 assumed=0 unpriced=0 stopped_reason=None`.
+- Checked by Claude on disk (not from the paste alone): the directory holds cases.jsonl, run.json, summary.json and summary.md; run.json `spent_usd` 0.00000000 (at most CAP 0.10), `notional_usd` 0.29505769, `stopped_reason` null; summary.json `incomplete` false, cases_not_run 0, harness_error 0, infrastructure_failure 0.
+- T-07-45 and T-07-27: all 54 records are `completed` and every one carries `effective` model claude-haiku-5-5, effort medium, prompt extract-003, max_repairs 2, max_tokens 32000, cache_mode read_write, access_key_barcode true, and contract_version 4; every case id is a dev-split case.
+- Workspace limit and month-to-date spend (D-61): not stated by the human at Task 1 or Task 2; this step incurred US$0.00000000.
+- Phase 7 spend so far after this step: US$0.
