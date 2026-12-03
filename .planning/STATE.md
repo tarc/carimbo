@@ -362,14 +362,19 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
+- [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
 - [2026-12-03] [general] Phase 1 WR-06: grader schema verdict is more lenient than .NET for newlines and dates — [todo file](.planning/todos/pending/2026-12-03-phase-1-wr-06-grader-schema-verdict-is-more-lenient-than-net.md)
+- [2026-12-03] [general] Phase 2 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-2-open-review-info-findings-in-01-to-in-08.md)
 - [2026-12-03] [testing] Phase 2 WR-01: two totals-label assertions cannot fail — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-01-two-totals-label-assertions-cannot-fail.md)
 - [2026-12-03] [general] Phase 2 WR-02: recipient-name rule truncates names that contain a spaced hyphen — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-02-recipient-name-rule-truncates-names-that-conta.md)
 - [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
 - [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
+- [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
+- [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
 - [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
 - [2026-12-03] [testing] Phase 3 WR-03: compose loopback test checks only quoted short-syntax ports — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-03-compose-loopback-test-checks-only-quoted-short.md)
 - [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
+- [2026-12-03] [general] Phase 4 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-4-open-review-info-findings-in-01-to-in-08.md)
 - [2026-12-03] [testing] Phase 4 WR-02: text-equals-XML test does not prove every graded string is printed — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-02-text-equals-xml-test-does-not-prove-every-grad.md)
 - [2026-12-03] [general] Phase 4 WR-03: cli.py docstring claims a lazy import that does not happen — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-03-cli-py-docstring-claims-a-lazy-import-that-doe.md)
 - [2026-12-03] [general] Phase 4 WR-04: twin tags inherit barcode_unreadable from the base — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-04-twin-tags-inherit-barcode-unreadable-from-the.md)
