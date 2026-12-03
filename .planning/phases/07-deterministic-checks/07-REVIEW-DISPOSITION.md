@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`model_access_key_correct` is false for cases where the model gave no key at all, which biases `key_source.model_key_correct`"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A recipient-guard tool failure drops the status guard's record, so the guard counts undercount"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The gate's replay identity does not include the barcode switch"
   - id: IN-01
     severity: info
@@ -35,18 +35,18 @@ findings:
     severity: info
     disposition: open
     title: "`PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the \"never throws for document content\" contract"
-open: 8
+open: 5
 total: 8
-recorded: 2026-12-03T19:05:09.593Z
+recorded: 2026-12-03T19:50:30.878Z
 ---
 
 # Phase 07: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
+| WR-01 | warning | fixed | 07-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 07-REVIEW-FIX.md |
+| WR-03 | warning | fixed | 07-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
