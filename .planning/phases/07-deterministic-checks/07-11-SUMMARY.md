@@ -89,3 +89,13 @@ Treated by Task 2's "stopped" path: nothing spent, return to Task 1 after a fres
 - Verify commands against CHECK_SHA `38dc9aa21ad6052b4c368ba53f178d4d5725a519`: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
 - Phase 7 spend so far: US$0. Spend so far plus the cap is US$0.20, at most the Phase 7 cap of US$5.
 - Workspace limit and month-to-date spend (D-61): not stated in the approval reply (not stated at 07-10 or the first 07-11 approval either).
+
+## Task 2 attempt 2
+
+- Command (run by the human, step 1 printed `tree-unchanged`): `secretspec run -- just decisions 0.20 read_write claude-haiku-5-5 0.03`. The recipe printed `decision cases are up to date` and the gateway line `model gateway: anthropic (key from CARIMBO_ANTHROPIC_API_KEY), timeout 300s per attempt, max retries 2`.
+- Final run line (verbatim): `run 20261203T144003Z-cfabd0: completed=8 harness_errors=0 skipped=0 spent=0.00822860 notional=0.00822860 assumed=0 unpriced=0 stopped_reason=None  -> evals/runs/decisions-20261203T144003Z`.
+- Human reply: the full terminal output pasted, taken as `done decisions-20261203T144003Z`.
+- DEC_RUN: `decisions-20261203T144003Z`.
+- Directory verified on disk by the executor (not from the paste alone): `cases.jsonl`, `run.json`, `summary.json` and `summary.md` exist; `run.json` has `spent_usd` "0.00822860" (at most CAP 0.20), `completed` 8, `stopped_reason` null, `max_cost_usd` "0.20", `overrides.model` `claude-haiku-5-5`, `overrides.cache_mode` `read_write`.
+- Workspace limit and month-to-date spend (D-61): not stated in the human's reply. This step incurred US$0.00822860.
+- Phase 7 spend after attempt 2: US$0.00822860 (see `## Phase 7 spend`).
