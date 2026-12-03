@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "0d5514ab939855e03ba12dd995f6150db6ca5f97b2e01faeb78bb4febf9f45bb",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "f0b48cd4b5e0311d9b2c255abe724f20c03bd577de388fad250cd764e2eead95",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-12-03T17:44:10.024Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002231260317163073000105550060001945921442796705\u0022,\u0022number\u0022:194592,\u0022series\u0022:6,\u0022issue_date\u0022:\u00222026-03-25\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002217163073000105\u0022,\u0022name\u0022:\u0022Carvalho COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022172162063773\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250221604715\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Zoe Fernandes SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00158\u0022,\u0022description\u0022:\u0022PORCA SEXTAVADA M8\u0022,\u0022ncm\u0022:\u002273181600\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002260.8600\u0022,\u0022unit_price\u0022:\u002232.3000\u0022,\u0022total\u0022:\u00221965.78\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00221965.78\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00221965.78\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS\u002BBIKEAgUGAI4AUIIdGhpbmtpbmcSDO79/TGfgSn4DR6VhxoM2whxY0D/PZl\u002B6OqIIjBj7PbCDV432v0iTs99Urf9Lmz1/ev9RIeyBQ3wN2yOrq22ae1v560s9yyIX30XkEEqlRJtV3xhAbRR3bpdyoNbkizhr7BkdATNuhkrTBNhL9y1W9sbF4cGekkbH3YoA9BKsU02f6dCHGLm/4ZtzhOVvwGH5rTvnQihd/maGxImobkemUP4gOSTNaFEUw6kRQBcZnD6hEcp287pnGLaez2psMs1jnMWwBZU/X\u002Bc7NCCdve3YambtSfZsSzdx0ouIlOTClvNuXeZOGgUe4LHOXvzPx3Kz4XGDh47uPSkYzCcglZsAdSx8wCXrgltYa810q14\u002BMHUYzJh8gm8eYCptZ5XGb9X6J1o/qlc/esN6h/D2B3\u002B7w3vKj021zqAvOl\u002BhenyGP1UKz8fO93sWJM3obJqyzrVmEUEFOnKW2WLfJeOErXh3LcRtSnKUHddEPrDbIH6318B3f\u002BoRO/8zyTBFSd/WAb4OYpUKhFrw97pjGj/JFdPXeMreUGztHvqTIAE18W0yONC8VArGjen6M1znYngFidLvGjqGJGGkbVlaKP2B/hHgBUa\u002Bpj5jCfyeBMQlIpnnBqb0xMc9OZoL23BInrk\u002Bkgg5kVwPLvrm8PUseOueTHtJjkIp2j6pJRzQ4Zz6CORt3tdNkXClF90HDuMTwhQuwg\u002BiRJP0sROE1VAGv4MqLFoOC2c4/rYQkZHR9BlEKlvzaSAuR22fQrmWkEk7zDcRoxEEJSG4PaICoBgjcRO6W4W8jYFkodiVgIp9qSBx4pa3\u002B/zF3KEC7Pa8C/19t/TN8THCi2utrf/4tuWpr0iaG3OQHnrDPhnqzueUC4obHaShvybjTz\u002BgaiA3aigzIDvwKifs40umtY/EQM6z0hCg0yg0xG2kht55bNE1qGxlkn9djiuRf36Nm7meX4AN6gBtSQXxdsGjTRMUplOkNYywJyeOO6sze8ejBaM\u002BTUVx7BeJjx5TCgwSQixyLejsKFD3Ln5pga15kxY9JZbNgeoeAKPoXsJec2sL2janFSWCwzoVm1i1vjolkzhPcDSDrsoPzn8BtEFdqP0255m/nul0YsP77Ff1fdzT8phH\u002BYI\u002BOjaLveaR1tvJGXHupnTSnMTgEshGBlLX70YuCjqBrj/GgwxLY\u002BqArf8/PCPRGAxaHLevFOZPVmFrBRHDlgHofWwPW2jXaPT4tPPjAe4q0BCS/BtkIfondnJSoWgXDzjFL4yJesWo/MqF\u002BmSXB8SYoiBcHhoOuR8L\u002B4YQmR9StaqxssECusVqnpZHkNLplq7ANDVgtboSeOj9grMbP/lZFCl4BfGh1s1B8jj1s4Pz1HBAMbRghcDbvZxCQmH1M1MrZD6/x\u002BrJkn0MgzLzPsv2DX/1Iiu0lLLX0LBMSJJzpjeVvE/Nm7kG\u002BmyigzuUFx3c889hNzOja8X\u002BRAXtbL3CVSnj4ZMhzIB8Dd5u3\u002B3rgmKmGoU5UO06Fd9dPqFF0vhhT1Ipb\u002BfTBgzp820T1Z/qD6qpfRX9kqcTxI6\u002Ba0/JXpMGf53VWBpReVCH1ZGDWy3VHdrVvOYxgNkm34ImJU0I0zZRipwHlUzp/mU2piuUHvNJeIs9/G\u002BwmcqGIkSdDy9uazc9tKLRFMMNYmuURQVh6As/eCdm/oVEeRCUd3Wc8ijtvcNYdPVyyB6SIqRlgyYUnqU1Lwkttkbr76kxK4YK8qWRSZvokIycZ\u002BBrCAZclybzrfcEiQYeYpMAsVVJSDD87jHhc6zm5tP0m/L\u002Boj98MVZQPG5INoFLH5sJ\u002B0wtYGDjIBLxdJLp6rdPgwdS7NVcHa4HlEC7j39DMTulkjYU7ffG7Dhm\u002B5bp6GhBT06e8WDvDSbl41g108k5ViCT7rAqQecUJdKiNKw7R8I2bIfW71zS6zXqcSBN2C4QLu/B2OFED463Y2LtwLpIic3ZfskndXxQfJTvvHOVA3YaaKzMUk7Drs\u002BOZ6v0FQmWeEYe0X3iu/y1z8OBI4rSY0aRhrULeDdxcoAEo7a4ZvYXQtHd2LZapcAMLBUKfi2MQCrlK\u002BIq1oS3Ps2KdjYg4dUrZMXVU\u002Bz9\u002BZ6m9xxQweqUAACpCSmz74pY12LvopnHUbGewNcbRI6AzETeRwD\u002BAdDM1gH8vi343dOLYG75TVPYXUqRAD82/1qxT6BTT2oO8g5UPjotch46bt0qFSxFo1aaQ/J\u002BvMrMghTCleq2azT8sR9VO5YaSOSY5YUE8i5qJHwQW9dU2Ewz5/TuFwnGNScXhbgruEvB9NS/e/DCXt8h2bghxYfHo668ZDudev/VMMZCSmPVgRIkgm9rbJOi32CX7WRF0yAWX17FRoMCOx\u002BzQcTzRl677CXw\u002Bk9qzsLIRHLmMo63OiGvJ4fKqR3ORZ\u002B5nsqXbVPrJosA4DNI4Db/cX\u002BpGLYZBo9hkliYXF7\u002B1Ti0IQxFW6uRCCO3Cz0MydFsT0Grx/0r8L\u002BK327V/rE4C5k1sDVbRYBgNb1krdfGRZFSPIE3l92yNy9gXfyd2ndYhHNt52r/V7WIVrlCac8PyVfGjGnOjkWLamECD1zfYe8eVd8GT62Iq/Urp13s61rbSEzWAdQrPwUbXud292I7ge8cpTK8grhJGmW\u002BeM2obknVaNMBj0tdymvfPl7TNLUsMvo87KlqLnBQUW3QKukt8FN6zMX99fgLrrjFLIiLZsdwJ845lmYGG4qILBrDhyar0hrHsSbm4xNelx2mw9lmW5W2FlNtCYQr9309CPaa9mXSmd6EawHM0or1dtXp83isAbXW1wecAMYu3nxvzJit7Jp1DWNJtcsN4Z408meyoQo\u002B8HRNpSs0yOdocb6mbwe7beFLScdWda9sWQtMDV16A5q2yboNIzpUdPKQ1cWSbaMftNFF5WdKgPmpzKtdnwxsEgl/MlUNEXq676JaezdP\u002BP6dZJN/hPDXlCrv2BpFiQupW6OfRRCAnm9IxmpKZKrje7QKZh37B0Mf/KJ8GnxpuJzqoImbHTFFpXntbNH96UD5/Mgsix7W2Y/9\u002BezH\u002BXItTPv97QxyX7kt2ytdwerRLghyiuzG5/1iHzcseFGrg75CG3elL1OkM/cv1\u002BWgTj57SD2nslGB5l3eF2ojWVJSRk9eXhPVnHxNg4\u002BeS3EZkRdgtldpjXwZihKxT1gMR4WaEsbt2nOEaNnrSBGp7lFIV1eWhNlLD/ly8e1aPwYAQ==",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002231260317163073000105550060001945921442796705\u0022,\u0022number\u0022:194592,\u0022series\u0022:6,\u0022issue_date\u0022:\u00222026-03-25\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002217163073000105\u0022,\u0022name\u0022:\u0022Carvalho COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022172162063773\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250221604715\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Zoe Fernandes SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00158\u0022,\u0022description\u0022:\u0022PORCA SEXTAVADA M8\u0022,\u0022ncm\u0022:\u002273181600\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002260.8600\u0022,\u0022unit_price\u0022:\u002232.3000\u0022,\u0022total\u0022:\u00221965.78\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00221965.78\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00221965.78\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 8905,
+      "output_tokens": 1420,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChfCyziD82yChnLrPasFm",
+    "latency_ms": 6060.7054,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00160050",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}
