@@ -376,7 +376,7 @@ Plans:
   4. The change is designed from dev evidence only. The one test run pre-declared in Phase 6 D-03, on the same model(s) as the baseline, is compared with the Phase 6 baseline using `compare` and McNemar, and the result is published.
   5. If budget allows, a repair budget 0 vs 2 ablation on the dev split is published.
 
-**Plans:** 13/15 plans executed
+**Plans:** 14/15 plans executed
 
 Plans:
 **Wave 1**
@@ -411,7 +411,7 @@ Plans:
 - [x] 07-13-PLAN.md — The pre-declared test look on Sonnet 5.5, same procedure (wave 9)
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 07-14-PLAN.md — Optional literal repair-0 dev run behind its own approval, or a recorded skip (wave 10)
+- [x] 07-14-PLAN.md — Optional literal repair-0 dev run behind its own approval, or a recorded skip (wave 10)
 
 **Wave 11** *(blocked on Wave 10 completion)*
 - [ ] 07-15-PLAN.md — D-68, RESULTS Phase 7 section and the README narrative (Status row and verification bullet after verification) (wave 11)
@@ -449,4 +449,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
-| 7. Deterministic checks | 13/15 | In Progress | - |
+| 7. Deterministic checks | 14/15 | In Progress | - |
