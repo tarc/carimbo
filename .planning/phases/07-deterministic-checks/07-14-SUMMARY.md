@@ -52,7 +52,19 @@ Not taken. 07-10-SUMMARY.md records that the human approved its spend (`approve-
 - Verify commands, both against CHECK_SHA `1b47e72ff24dd33d5d2dc1926373dd69f2df481a`: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
 - Phase 7 spend so far US$0.47476431; spend plus cap US$0.87476431, within the US$5 Phase 7 cap.
 - Workspace limit and month-to-date spend (D-61): not stated in the approval reply; not stated at any earlier Phase 7 approval either.
-- Next: Task 2, the human runs `just eval-run claude-haiku-5-5 medium 0.40 0.03 --split dev --max-repairs 0` through `secretspec run --`. Claude does not run it (D-50). `status` stays `blocked` until the run is recorded.
+- Next: Task 2 (done, recorded below), then Task 3.
+
+## Task 2: the repair-0 dev run (run by the human)
+
+- Step 1 printed `tree-unchanged`. Command run by the human through Claude's `!` prefix: `secretspec run --reason "Phase 7 plan 07-14 optional repair-0 dev run, approved cap 0.40" -- just eval-run claude-haiku-5-5 medium 0.40 0.03 --split dev --max-repairs 0`; exit 0.
+- Final line: `run 20261203T174117Z-59f686: completed=54 harness_errors=0 skipped=0 spent=0.21909890 notional=0.21909890 assumed=0 unpriced=0 stopped_reason=None  -> evals/runs/claude-haiku-5-5-20261203T174116Z`.
+- R0_RUN: `claude-haiku-5-5-20261203T174116Z`. Run id `20261203T174117Z-59f686`.
+- Checked by Claude on disk: the directory holds cases.jsonl, run.json, summary.json and summary.md; run.json `spent_usd` 0.21909890 (at most CAP 0.40), `notional_usd` 0.21909890, `stopped_reason` null; all 54 records `completed`, each with `effective` model claude-haiku-5-5, effort medium, prompt extract-003, max_repairs 0, max_tokens 32000, cache_mode read_write, access_key_barcode true, contract_version 4 (the plan's run check printed `repair-0 run ok claude-haiku-5-5-20261203T174116Z 54 0.21909890`). summary.json config lists max_repairs `["0"]`; counts: 54 cases, 40 success, 14 validation_failed, 0 refused, 0 truncated, 0 schema_invalid; cache 0 hits of 54 answered attempts (a fresh sample, as D-66 states).
+- Workspace limit and month-to-date spend (D-61): not stated by the human.
+
+## Phase 7 spend
+
+This step: US$0.21909890 (run cap US$0.40). Phase 7 spend so far: US$0.47476431 + US$0.21909890 = **US$0.69386321** of the US$5 cap (remainder US$4.30613679).
 
 ## Self-Check
 
