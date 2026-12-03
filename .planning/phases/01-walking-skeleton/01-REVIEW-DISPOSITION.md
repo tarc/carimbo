@@ -9,7 +9,7 @@ findings:
     title: "The grader's jsonschema verdict is more lenient than .NET for trailing newlines and dates, which contradicts the comment in the e2e test"
   - id: WR-07
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The grader still tracebacks on a structurally wrong record (the grader half of WR-05)"
   - id: IN-08
     severity: info
@@ -37,7 +37,7 @@ findings:
     title: "A model answer that violates the schema patterns is reported as `success`"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`carimbo-datagen build --case X` silently overwrites the full manifest with a partial one"
   - id: WR-05
     severity: warning
@@ -71,7 +71,7 @@ findings:
     severity: info
     disposition: open
     title: "Cwd-relative default paths in the grader and CLI"
-open: 12
+open: 10
 total: 17
 recorded: 2026-10-08T03:35:01.945Z
 ---
@@ -81,14 +81,14 @@ recorded: 2026-10-08T03:35:01.945Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-06 | warning | open | - |
-| WR-07 | warning | open | - |
+| WR-07 | warning | fixed | phase 05 review fix IN-05 (f3a5007) |
 | IN-08 | info | open | - |
 | IN-09 | info | open | - |
 | CR-01 | critical | fixed | 01-14 cc0f7a2 bc6a4fb (not in the current review) |
 | WR-01 | warning | fixed | 01-15 4021173 (not in the current review) |
 | WR-02 | warning | fixed | 01-15 5d7990d (not in the current review) |
 | WR-03 | warning | fixed | 01-14 7acaac7 (not in the current review) |
-| WR-04 | warning | open | - (not in the current review) |
+| WR-04 | warning | fixed | quick 261203-upp (21c4a29) (not in the current review) |
 | WR-05 | warning | fixed | 01-15 09d2cf8 (not in the current review) |
 | IN-01 | info | open | - (not in the current review) |
 | IN-02 | info | open | - (not in the current review) |

@@ -25,7 +25,7 @@ findings:
     title: "The production (`tpAmb` 1) branch of the recipient-name rule is asserted but untested"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The runner's 900 s read timeout cannot cover the configured repair chain (carried forward, open)"
   - id: WR-04
     severity: warning
@@ -37,7 +37,7 @@ findings:
     title: "The cost-accounting decorator never disposes the inner gateway (carried forward, open)"
   - id: WR-06
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`schema-check` cannot detect new or staged artifacts (carried forward, open)"
   - id: IN-04
     severity: info
@@ -63,7 +63,7 @@ findings:
     severity: critical
     disposition: fixed
     title: "A `null` element in `items` or `installments` passes parsing and crashes the validator, so the endpoint returns 500"
-open: 14
+open: 12
 total: 15
 recorded: 2026-10-08T23:50:59.170Z
 ---
@@ -77,10 +77,10 @@ recorded: 2026-10-08T23:50:59.170Z
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
-| WR-03 | warning | open | - (not in the current review) |
+| WR-03 | warning | fixed | plan 03-06 (f99158c) (not in the current review) |
 | WR-04 | warning | open | - (not in the current review) |
 | WR-05 | warning | open | - (not in the current review) |
-| WR-06 | warning | open | - (not in the current review) |
+| WR-06 | warning | fixed | quick 261203-upp (21c4a29) (not in the current review) |
 | IN-04 | info | open | - (not in the current review) |
 | IN-05 | info | open | - (not in the current review) |
 | IN-06 | info | open | - (not in the current review) |

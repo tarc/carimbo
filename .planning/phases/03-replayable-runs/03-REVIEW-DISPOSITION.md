@@ -13,7 +13,7 @@ findings:
     title: "D-31 attribute list was not annotated as refined"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A cache entry with a JSON `null` in a required member is read as a hit (confirms T-03-01 residual)"
   - id: WR-02
     severity: warning
@@ -29,13 +29,13 @@ findings:
     title: "A cache replay is labelled with the current pricing version while its costs come from the pricing version stored in the entry"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`summary.md` under-reports spend when an attempt's incurred cost is unknown"
   - id: IN-03
     severity: info
     disposition: open
     title: "`justfile` interpolates recipe arguments unquoted into bash"
-open: 8
+open: 6
 total: 8
 recorded: 2026-10-15T10:41:52.354Z
 ---
@@ -46,11 +46,11 @@ recorded: 2026-10-15T10:41:52.354Z
 |---------|----------|-------------|--------|
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
-| WR-01 | warning | open | - (not in the current review) |
+| WR-01 | warning | fixed | quick 261203-upp (884b43c) (not in the current review) |
 | WR-02 | warning | open | - (not in the current review) |
 | WR-03 | warning | open | - (not in the current review) |
 | WR-04 | warning | open | - (not in the current review) |
-| WR-05 | warning | open | - (not in the current review) |
+| WR-05 | warning | fixed | quick 261203-upp (01b2511) (not in the current review) |
 | IN-03 | info | open | - (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.

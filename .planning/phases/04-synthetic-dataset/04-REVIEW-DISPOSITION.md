@@ -13,7 +13,7 @@ findings:
     title: "(new) `_pinned_source_date_epoch` mutates process-global state; it is not thread-safe and its restore can raise"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`dataset-build --out DIR` deletes every unlisted `.xml` and `.pdf` in DIR"
   - id: WR-02
     severity: warning
@@ -51,7 +51,7 @@ findings:
     severity: info
     disposition: open
     title: "The `barcode_readable` flag is constant within four of the eight rendering slices"
-open: 12
+open: 11
 total: 12
 recorded: 2026-10-29T19:51:33.994Z
 ---
@@ -62,7 +62,7 @@ recorded: 2026-10-29T19:51:33.994Z
 |---------|----------|-------------|--------|
 | IN-07 | info | open | - |
 | IN-08 | info | open | - |
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | quick 261203-upp (21c4a29) |
 | WR-02 | warning | open | - |
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
