@@ -215,8 +215,9 @@ def _key_evidence(
 
     ``access_key_barcode`` is the switch the case ran with as ``"true"`` or ``"false"`` (JSON
     spelling) and ``None`` for a record that does not echo it. The other three come from
-    ``outcome.key`` and are ``None`` without it (contract 1 to 3, or the switch off). They are
-    reported beside the grades and move none of them.
+    ``outcome.key`` and are ``None`` without it (contract 1 to 3, or the switch off).
+    ``model_access_key_correct`` is also ``None`` when the key object has no source, because the
+    model's reading was never parsed. They are reported beside the grades and move none of them.
     """
     switch = effective.get("access_key_barcode")
     key = outcome.get("key") if outcome is not None else None
