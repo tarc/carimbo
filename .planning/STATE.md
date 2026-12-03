@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 07
 current_phase_name: Deterministic checks
 status: executing
-stopped_at: Completed 07-11-PLAN.md
-last_updated: "2026-12-03T14:44:32.796Z"
+stopped_at: Completed 07-12-PLAN.md
+last_updated: "2026-12-03T15:17:44.898Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 07 execution started
-state_head: 3faa0ee626505fab0fb6df1b3499a4e2c194aa71
+state_head: d18e27d31c7f45332229221a2b11d6c3569fec66
 progress:
   total_phases: 8
   completed_phases: 7
   total_plans: 114
-  completed_plans: 110
+  completed_plans: 111
   percent: 88
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-29)
 ## Current Position
 
 Phase: 07 (Deterministic checks) — EXECUTING
-Plan: 12 of 15
+Plan: 13 of 15
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 07 execution started
 
@@ -172,6 +172,7 @@ Progress: [█████████░] 88%
 | Phase 07 P08 | 21 min | 3 tasks | 10 files |
 | Phase 07 P10 | n/a (human-run paid step) | 3 tasks | 83 files |
 | Phase 07 P11 | n/a (spans human-run paid steps) | 3 tasks | 6 files |
+| Phase 07 P12 | n/a (human gates) | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -350,6 +351,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-10: dev re-run with the barcode on moved no case (null result expected by D-64); gate baseline rebuilt from claude-haiku-5-5-dev-20261203t123038z, metrics unchanged; Phase 7 spend US$0
 - [Phase 07]: 07-11: live Haiku 5.5 decision run 8/8 on both views, US$0.00822860; dc-004 rejected by the model itself, so the recipient guard override is shown only by the scripted e2e and golden
 - [Phase 07]: 07-11: just decisions takes a reserve argument (human-decided Rule 3 fix) so a cap below the runner's default reserve of US$0.25 can run
+- [Phase 07]: 07-12: Haiku 5.5 test look taken once (US$0.01543561); compare with Phase 6 shows no significant change (exact McNemar b=0 c=1 p=1); barcode removed two repairs, access_key stays 97/100 (D-09)
 
 ### Pending Todos
 
@@ -404,6 +406,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T14:44:32.533Z
-Stopped at: Completed 07-11-PLAN.md
+Last session: 2026-12-03T15:17:44.630Z
+Stopped at: Completed 07-12-PLAN.md
 Resume file: None
