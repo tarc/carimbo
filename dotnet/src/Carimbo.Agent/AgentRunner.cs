@@ -312,7 +312,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             .ConfigureAwait(false);
         if (invoiceRun.Failure is { } invoiceFailure)
         {
-            return ToolFailed(invoiceFailure, approve, steps, rawOutput, model, toolsSha256);
+            return ToolFailed(invoiceFailure, approve, steps, rawOutput, model, toolsSha256, statusGuard);
         }
 
         // get_policy takes no argument (D-35).
@@ -320,7 +320,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             .ConfigureAwait(false);
         if (policyRun.Failure is { } policyFailure)
         {
-            return ToolFailed(policyFailure, approve, steps, rawOutput, model, toolsSha256);
+            return ToolFailed(policyFailure, approve, steps, rawOutput, model, toolsSha256, statusGuard);
         }
 
         var recipient = ReadRecipientTaxId(invoiceRun.Result!.Content);
@@ -332,7 +332,8 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
                 steps,
                 rawOutput,
                 model,
-                toolsSha256);
+                toolsSha256,
+                statusGuard);
         }
 
         var buyer = ReadBuyerCnpj(policyRun.Result!.Content);
@@ -344,7 +345,8 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
                 steps,
                 rawOutput,
                 model,
-                toolsSha256);
+                toolsSha256,
+                statusGuard);
         }
 
         var matched = string.Equals(recipient, buyer, StringComparison.Ordinal);
@@ -499,14 +501,17 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
 
     private static string Clip(string name) => name.Length <= MaxToolNameLength ? name : name[..MaxToolNameLength];
 
-    // The run ends in a decision made by code: escalate with a fixed English reason and no evidence (D-35).
+    // The run ends in a decision made by code: escalate with a fixed English reason and no evidence (D-35). A failure of
+    // the recipient guard still carries the status guard's record, which had already run; one of the status guard itself,
+    // or of the loop, has none.
     private AgentResult ToolFailed(
         AgentToolFailure failure,
         Decision? modelDecision,
         IReadOnlyList<AgentStep> steps,
         string? rawOutput,
         string model,
-        string? toolsSha256)
+        string? toolsSha256,
+        AgentGuard? statusGuard = null)
     {
         var named = failure.Source != "list" && CaseToolCatalog.Names.Contains(failure.Tool, StringComparer.Ordinal);
         var reason = failure.Source == "list"
@@ -519,7 +524,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             CodeDecision(DecisionCause.ToolFailed, reason),
             modelDecision,
             AgentDecidedBy.ToolFailure,
-            null,
+            statusGuard,
             failure,
             null,
             rawOutput,

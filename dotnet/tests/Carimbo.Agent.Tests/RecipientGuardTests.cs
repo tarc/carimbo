@@ -239,6 +239,13 @@ public class RecipientGuardTests
         Assert.Equal(tool, result.ToolFailure!.Tool);
         Assert.Equal("guard", result.ToolFailure.Source);
         Assert.Equal(errorKind, result.ToolFailure.ErrorKind);
+
+        // The status guard had already run and passed, so its record survives the recipient guard's failure (WR-02).
+        Assert.NotNull(result.Guard);
+        Assert.Equal("success", result.Guard.ExtractionStatus);
+        Assert.False(result.Guard.Overridden);
+        Assert.Equal("get_extraction_status", result.Guard.ToolCall.Name);
+        Assert.Null(result.RecipientGuard);
     }
 
     // The boundary of the guard (edge probe AGT-07, D-07): one character apart is overridden, equal is not.
