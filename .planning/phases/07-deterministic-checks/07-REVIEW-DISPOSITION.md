@@ -3,6 +3,10 @@ phase: 07
 review: 07-REVIEW.md
 titles: json
 findings:
+  - id: WR-04
+    severity: warning
+    disposition: open
+    title: "README cites \"all 12 fixed\" but the linked review artifacts evidence only 8 (4 in the fix report, 8 in the disposition)"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -35,19 +39,20 @@ findings:
     severity: info
     disposition: fixed
     title: "`PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the \"never throws for document content\" contract"
-open: 0
-total: 8
-recorded: 2026-12-03T21:06:53.679Z
+open: 1
+total: 9
+recorded: 2026-12-03T21:14:51.563Z
 ---
 
 # Phase 07: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 07-REVIEW-FIX.md |
-| IN-01 | info | fixed | 07-REVIEW-FIX.md |
-| IN-02 | info | fixed | 07-REVIEW-FIX.md |
-| IN-03 | info | fixed | 07-REVIEW-FIX.md |
+| WR-04 | warning | open | - |
+| WR-01 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| IN-01 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| IN-02 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
+| IN-03 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
 | WR-03 | warning | fixed | 07-REVIEW-FIX.md (not in the current review) |
 | IN-04 | info | fixed | 07-REVIEW-FIX.md (not in the current review) |
