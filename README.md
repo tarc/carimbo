@@ -46,7 +46,7 @@ Decisions D-34 to D-39 are recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 - **Read-only MCP Tools host.** A separate, stateless MCP server over Streamable HTTP (`Carimbo.Tools`) serves a case's extracted invoice and validator findings, and the buyer policy, through read-only tools.
 - **Hand-written agent loop.** `Carimbo.Agent` runs the conversation with a step budget (`Agent:MaxSteps`, 6) and a status guard: a case whose extraction did not succeed is decided by the guard, and a model approve or reject that contradicts the evidence is overridden and recorded.
-- **Decision eval contract (decision-1).** `POST /eval/decisions` returns a typed approve, reject or escalate decision with an escalation cause and the evidence it cites, every step with its tool calls, tokens, cost and cache status. The same cache and replay modes as extraction apply.
+- **Decision eval contract (decision-2).** `POST /eval/decisions` returns a typed approve, reject or escalate decision with an escalation cause and the evidence it cites, every step with its tool calls, tokens, cost and cache status, and, since Phase 7, a `recipient_guard` block recording the recipient check. The same cache and replay modes as extraction apply.
 - **Decision grading.** `carimbo-evals decisions` and `grade-decisions` report decision accuracy, escalation-cause accuracy, citation validity, guard overrides and typed failures over the eight committed cases in `data/decision`.
 - **Offline end to end.** The whole slice, two real processes against a scripted model, runs in `just check` with no provider key.
 
