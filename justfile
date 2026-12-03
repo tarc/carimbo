@@ -819,8 +819,8 @@ replay-gate mode="check":
 # The optional fourth argument is the reserve in USD, the assumed cost of the next case before any has been seen (default 0.25,
 # the runner's own): the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the
 # reserve stops before the first case, and a small cap needs a small reserve, e.g. `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
-# MODEL and RESERVE reach the script as positional arguments ($3, $4), never interpolated into its text, and are forwarded quoted
-# so an empty MODEL keeps RESERVE in its place.
+# MODEL and RESERVE, the free-text arguments, reach the script as positional arguments ($3, $4), never interpolated into its text,
+# and are forwarded quoted so an empty MODEL keeps RESERVE in its place. MAX_COST and CACHE_MODE are still interpolated.
 [positional-arguments]
 decisions max_cost="1.00" cache_mode="read_write" model="" reserve="0.25":
     #!/usr/bin/env bash
