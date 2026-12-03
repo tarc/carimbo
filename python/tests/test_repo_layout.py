@@ -373,13 +373,53 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
 
 
 def test_decisions_recipe_forwards_the_reserve_after_an_optional_model() -> None:
-    # An empty MODEL must not shift RESERVE into its place: the public recipe passes both quoted.
-    public = "\n".join(_recipes()["decisions"])
-    forwarded = '_decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"'
+    # An empty MODEL must not shift RESERVE into its place: the public recipe passes both quoted,
+    # as the positional arguments $3 and $4 (IN-04), not as text just interpolates into the script.
+    recipes = _recipes()
+    public = "\n".join(recipes["decisions"])
+    forwarded = '_decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"'
     assert public.count(forwarded) == 2, (
         "both the read_only and the keyed call forward MODEL and RESERVE quoted"
     )
     assert "_decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}" not in public
+
+
+def test_decisions_recipes_read_model_and_reserve_as_positional_arguments() -> None:
+    # IN-04: `{{ model }}` and `{{ reserve }}` were pasted into the script text before the regex
+    # checks ran, so a value with a quote or a semicolon executed first. As `$3` and `$4` they are
+    # data, and the checks run on them before anything uses them.
+    justfile = _read("justfile")
+    for name in ("decisions", "_decisions-run"):
+        assert re.search(
+            rf"^\[positional-arguments\]\n{name} max_cost=?", justfile, flags=re.MULTILINE
+        ), f"{name} lacks [positional-arguments]"
+    recipes = _recipes()
+    for name in ("decisions", "_decisions-run"):
+        body = "\n".join(recipes[name])
+        assert "{{ model }}" not in body, name
+        assert "{{ reserve }}" not in body, name
+    run = "\n".join(recipes["_decisions-run"])
+    assert run.count('reserve="$4"') == 1
+    assert run.count('model="$3"') == 1
+    # The checks come before the first use of either value.
+    assert run.index('reserve="$4"') < run.index('--reserve-usd "${reserve}"')
+    assert run.index("is not a model id") < run.index('model_args=(--model "${model}")')
+
+
+def test_empty_array_expansions_in_the_decision_and_replay_recipes_are_set_u_safe() -> None:
+    # IN-04: under `set -u`, bash before 4.4 aborts on "${empty[@]}"; the portable form is
+    # ${arr[@]+"${arr[@]}"}. These arrays are empty on the default path.
+    recipes = _recipes()
+    for name, array in (
+        ("_decisions-run", "model_args"),
+        ("_decisions-run", "replay_env"),
+        ("_with-replay-api", "tools_env"),
+    ):
+        body = "\n".join(recipes[name])
+        portable = f'${{{array}[@]+"${{{array}[@]}}"}}'
+        assert portable in body, f"{name} lacks the set -u safe form of {array}"
+        bare = f'"${{{array}[@]}}"'
+        assert body.count(bare) == body.count(portable), f"{name} expands {array} bare somewhere"
 
 
 @pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
@@ -395,11 +435,12 @@ def test_just_decisions_passes_the_reserve_in_the_order_given() -> None:
         assert done.returncode == 0, done.stderr
         return done.stderr
 
-    assert '_decisions-run 0.20 read_write "claude-haiku-5-5" "0.03"' in dry_run(
-        "0.20", "read_write", "claude-haiku-5-5", "0.03"
-    )
-    assert '_decisions-run 0.20 read_write "" "0.03"' in dry_run("0.20", "read_write", "", "0.03")
-    assert '_decisions-run 1.00 read_write "" "0.25"' in dry_run()
+    # MODEL and RESERVE are the positional arguments $3 and $4 (IN-04), so the dry run shows the
+    # forwarding, and the refusal tests below pin which value lands in which position.
+    forwarded = '_decisions-run 0.20 read_write "$3" "$4"'
+    assert forwarded in dry_run("0.20", "read_write", "claude-haiku-5-5", "0.03")
+    assert forwarded in dry_run("0.20", "read_write", "", "0.03")
+    assert '_decisions-run 1.00 read_write "$3" "$4"' in dry_run()
 
 
 @pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
@@ -409,6 +450,8 @@ def test_just_decisions_passes_the_reserve_in_the_order_given() -> None:
         (("0.20", "read_only", "", "0.30"), "above the cost cap"),
         (("1.00", "read_only", "", "abc"), "is not a decimal amount"),
         (("1.00", "read_only", "", "-0.03"), "is not a decimal amount"),
+        (("1.00", "read_only", "not a model", "0.25"), "is not a model id"),
+        (("1.00", "read_only", "claude-haiku-5-5;", "0.25"), "is not a model id"),
     ],
 )
 def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
@@ -424,6 +467,26 @@ def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
     )
     assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
     assert message in done.stderr
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+@pytest.mark.parametrize("field", ["model", "reserve"])
+def test_just_decisions_never_executes_a_model_or_reserve_value(tmp_path: Path, field: str) -> None:
+    # IN-04: the value is data. Before, `model="{{ model }}"` pasted it into the script, so
+    # `x"; touch MARKER; "` ran the touch before the regex refused it. The refusal still comes
+    # before any host is built, so this starts nothing and reads no key.
+    marker = tmp_path / "marker"
+    hostile = f'x"; touch {marker}; "'
+    model, reserve = (hostile, "0.25") if field == "model" else ("", hostile)
+    done = subprocess.run(
+        ["just", "decisions", "1.00", "read_only", model, reserve],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
+    assert not marker.exists()
 
 
 def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host_behind_it() -> (

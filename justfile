@@ -202,7 +202,7 @@ _skeleton-run max_cost max_repairs cache_mode:
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
       Extraction__MaxRepairs={{ max_repairs }} \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
@@ -312,7 +312,7 @@ _dev-split-run max_cost cache_mode:
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
@@ -687,7 +687,7 @@ _with-replay-api fixtures +cmd:
       ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
       Llm__Replay=true \
       Llm__Cache__Directory="${fixtures_abs}" \
-      "${tools_env[@]}" \
+      ${tools_env[@]+"${tools_env[@]}"} \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
 
@@ -819,19 +819,23 @@ replay-gate mode="check":
 # The optional fourth argument is the reserve in USD, the assumed cost of the next case before any has been seen (default 0.25,
 # the runner's own): the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the
 # reserve stops before the first case, and a small cap needs a small reserve, e.g. `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
-# MODEL and RESERVE are passed quoted so an empty MODEL keeps RESERVE in its place.
+# MODEL and RESERVE reach the script as positional arguments ($3, $4), never interpolated into its text, and are forwarded quoted
+# so an empty MODEL keeps RESERVE in its place.
+[positional-arguments]
 decisions max_cost="1.00" cache_mode="read_write" model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"
+      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "{{ model }}" "{{ reserve }}"
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
 
 # The decisions steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
 # MODEL has a default because an empty interpolated argument disappears from the command line; when it is given, `--model` carries it.
 # RESERVE always reaches the runner as `--reserve-usd`, so the approved reserve is the one in force (no silent default).
+# MODEL and RESERVE are read from $3 and $4, so the checks below run on the value before anything uses it.
+[positional-arguments]
 _decisions-run max_cost cache_mode model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -841,7 +845,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
 
     # 0a. The reserve is a plain decimal amount no larger than the cap: the runner would otherwise stop before the first
     #     case (a cap stop that spent nothing), and the hosts would already be built and running.
-    reserve="{{ reserve }}"
+    reserve="$4"
     if ! [[ "${reserve}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
       echo "reserve ${reserve} is not a decimal amount (for example 0.03)" >&2
       exit 2
@@ -852,7 +856,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     fi
 
     # 0. An optional model id for every request (it must be priced by the endpoint); a replay passes the recorded one.
-    model="{{ model }}"
+    model="$3"
     model_args=()
     if [ -n "${model}" ]; then
       if ! [[ "${model}" =~ ^[A-Za-z0-9._-]+$ ]]; then
@@ -913,7 +917,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
       dotnet "${work_dir}/tools/Carimbo.Tools.dll" --urls "${tools_url}" >"${work_dir}/tools.log" 2>&1 &
     tools_pid=$!
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       Agent__ToolsUrl="${tools_url}/mcp" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${api_url}" >"${work_dir}/api.log" 2>&1 &
@@ -952,7 +956,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     run_dir="evals/runs/decisions-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --reserve-usd "${reserve}" --cache-mode {{ cache_mode }} "${model_args[@]}" || run_rc=$?
+      --max-cost-usd {{ max_cost }} --reserve-usd "${reserve}" --cache-mode {{ cache_mode }} ${model_args[@]+"${model_args[@]}"} || run_rc=$?
     stop_hosts
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision
