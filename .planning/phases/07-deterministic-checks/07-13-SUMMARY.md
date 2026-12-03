@@ -11,12 +11,12 @@ provides:
   - the pre-pause record for the Sonnet 5.5 test look (freeze check, offline gate, keyless miss count, proposed cap)
 affects: [07-15]
 requirements-completed: []
-blocked_at: "Task 1 (checkpoint:decision, gate blocking-human): awaiting the human's approve-look or stop"
+blocked_at: "Task 2 (checkpoint:human-action, gate blocking-human): awaiting the human to run the paid Sonnet 5.5 test look"
 ---
 
-# Phase 7 Plan 13: the one pre-declared test look, Sonnet 5.5 (in progress, paused at Task 1)
+# Phase 7 Plan 13: the one pre-declared test look, Sonnet 5.5 (in progress, paused at Task 2)
 
-This file is written before the Task 1 pause and completed after Tasks 2 and 3 (or after a stop). No look result exists yet. No paid call has been made and nothing has been spent in this plan.
+This file is completed after Task 3 (or after a stop). Task 1 is approved (see `## Look approval`). No look result exists yet. No paid call has been made and nothing has been spent in this plan.
 
 ## Freeze
 
@@ -52,4 +52,13 @@ count-misses claude-sonnet-5-5-test-20261129t181259z: cases=100 with_miss=7 firs
 
 ## Look approval
 
-Pending: the human's reply (`approve-look CAP RESERVE` or `stop`) is not recorded yet.
+- Reply (verbatim, typed by the human): `approve-look 2.04 0.18`
+- CAP: US$2.04. RESERVE: US$0.18.
+- Recorded at: 2026-12-03T15:34:28Z (`date -u`).
+- Verify commands, both exit 0: `git diff --quiet 613d82ed7f51f1fe658d0e9f08c575e22326bae5 HEAD -- . ':(exclude).planning'` and `git diff --quiet 1fa2eafcee7f407cfbfbd4dc05f51646a872f298 HEAD -- dotnet python justfile`. `git status --porcelain` was empty.
+- Phase 7 spend so far: US$0.02366421. Spend plus cap: US$2.06366421, within the Phase 7 cap of US$5.
+- Workspace limit and month-to-date spend (D-61): not stated in the approval reply, though the orchestrator asked for them and advised confirming at least the cap's headroom before running (the Phase 6 Sonnet run spent US$5.12896090 and reached the US$5 workspace limit); not stated at any earlier Phase 7 approval either.
+
+## Task 2 status
+
+Task 2 (the human runs the paid look and types the D-49 flag) is awaiting the human. Claude does not run it. `status` stays `blocked` until Task 3 completes.
