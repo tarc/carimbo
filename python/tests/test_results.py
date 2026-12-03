@@ -149,6 +149,14 @@ def test_formats_render_the_named_shapes() -> None:
     assert f["usd2"]("2.30699480") == "US$2.31"
     assert f["usd4"]("0.02396390") == "US$0.0240"
     assert f["usd8"]("2.30699480") == "US$2.30699480"
+    assert [f[name]("0") for name in ("usd2", "usd4", "usd8")] == [
+        "US$0.00",
+        "US$0.0000",
+        "US$0.00000000",
+    ]
+    assert f["usd8"](0) == "US$0.00000000"
+    assert f["usd8"]("0.00000000") == "US$0.00000000"
+    assert f["usd8"]("0.00000001") == "US$0.00000001"
     assert f["sec1"](125670) == "125.7 s"
     assert f["ms"](125670) == "125670 ms"
 

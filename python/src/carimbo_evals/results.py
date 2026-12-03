@@ -85,7 +85,7 @@ def _pair(value: Any) -> tuple[Decimal, Decimal]:
 
 
 def _usd(places: str) -> Callable[[Any], str]:
-    return lambda value: f"US${_round(_dec(value), places)}"
+    return lambda value: f"US${format(_round(_dec(value), places), 'f')}"
 
 
 def _ci4(value: Any) -> str:

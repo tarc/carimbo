@@ -1038,6 +1038,12 @@ def _model_latency_line(summary: dict[str, Any]) -> str:
     )
 
 
+def _unknown_incurred_text(totals: dict[str, Any]) -> str:
+    """The count of cases whose incurred cost is unknown, only when it is above zero (03 WR-05)."""
+    unknown = totals.get("unpriced_incurred_cases", 0)
+    return f", {unknown} with unknown incurred cost" if unknown else ""
+
+
 def render_markdown(summary: dict[str, Any]) -> str:
     counts = summary["counts"]
     count_text = ", ".join(f"{name} {counts[name]}" for name in OUTCOME_STATUSES if counts[name])
@@ -1053,7 +1059,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
         f"- models: {models or '-'}",
         f"- cases: {counts['total']} ({count_text or 'none'})",
         f"- cost: US${totals['incurred_cost_usd']} incurred, US${totals['cost_usd']} notional, "
-        f"{totals['unpriced_cases']} unpriced (notional)",
+        f"{totals['unpriced_cases']} unpriced (notional){_unknown_incurred_text(totals)}",
         f"- cache: {cache['hits']}/{cache['answered_attempts']} answered attempts from the cache",
         f"- tokens in/out: {totals['input_tokens']}/{totals['output_tokens']}",
         _model_latency_line(summary),
