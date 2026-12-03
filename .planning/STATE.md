@@ -1,7 +1,7 @@
 ---
 gsd_state_version: "1.0"
 status: Awaiting next milestone
-stopped_at: Phase 07 complete — all phases complete
+stopped_at: Milestone v1.0 complete and archived
 last_updated: "2026-12-03T23:49:43.532Z"
 last_activity: 2026-12-03
 last_activity_desc: Milestone v1.0 completed and archived
@@ -22,7 +22,7 @@ current_phase: 07
 See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 07 complete — last phase of the roadmap; next: /gsd-ship 07
+**Current focus:** v1.0 shipped 2026-12-03; planning the next milestone (/gsd-new-milestone)
 
 ## Current Position
 
@@ -390,8 +390,8 @@ Recent decisions affecting current work:
 - [Phase 05]: Found while fixing the flaky toolbox test (quick 261106-5r4): under heavy load, one connect timeout at origin/main surfaced as `protocol_error` rather than `timeout`, so `McpAgentToolbox.Map` can misclassify it. Seen once in 120 runs, cause not investigated, not fixed.
 - [Phase 05]: The dev run stopped at the US$2.50 cap at 51 of 54 cases, against a US$1.2 to 2.2 estimate, because 35 of 51 cases used all three attempts. Phase 6 budgets for a paid full-dataset run should start from US$0.045 per case on this model, not from the skeleton estimate.
 
-- [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 stay open (07-REVIEW-DISPOSITION.md); none blocked verification. WR-01: `model_access_key_correct` is false when the model gave no key, which biases `key_source.model_key_correct`. WR-02: a recipient-guard tool failure drops the status guard's record, so the guard counts undercount. WR-03: the gate's replay identity does not include the barcode switch.
-- [Phase 7]: `usd8` in `python/src/carimbo_evals/results.py` prints a zero as `0E-8`; fix with `format(value, "f")` and a zero test when the results tool is next touched (deferred-items.md).
+- [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 are fixed (07-REVIEW-DISPOSITION.md, open 0), and the `usd8` zero format is resolved (quick 261203-upp).
+- [v1.0 close]: The still-open review findings of Phases 1 to 4 and 3.1 listed above are captured as 16 todos in `.planning/todos/pending/` (quick 261203-wao) and deferred at the close (Deferred Items below).
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 
 ### Quick Tasks Completed
@@ -446,8 +446,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T19:30:00.000Z
-Stopped at: Phase 07 complete — all phases complete
+Last session: 2026-12-03T23:55:00.000Z
+Stopped at: Milestone v1.0 complete and archived (override closeout; see MILESTONES.md)
 Resume file: None
 
 ## Operator Next Steps
