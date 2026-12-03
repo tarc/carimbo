@@ -362,9 +362,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
-- [Phase 03]: Response cache (D-27) keyed on everything that changes the answer; read_only replay makes zero model calls and reports original cost with http_attempts 0. One retry owner, SDK MaxRetries 2 (D-28). Eval contract 3 adds per-request overrides and incurred vs notional cost (D-29).
-- [Phase 03]: Each model call is one costed `chat <model>` span exported OTLP to local Jaeger, with no content (D-31); repair calls also carry carimbo.llm.repair_prompt_version (D-33). UAT confirmed both on a free replay.
+- [2026-12-03] [general] Phase 1 WR-06: grader schema verdict is more lenient than .NET for newlines and dates — [todo file](.planning/todos/pending/2026-12-03-phase-1-wr-06-grader-schema-verdict-is-more-lenient-than-net.md)
 
 ### Blockers/Concerns
 
