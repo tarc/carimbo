@@ -1,4 +1,4 @@
-"""Hand-written models of eval contract decision-1 (D-36).
+"""Hand-written models of eval contract decision-2 (D-36).
 
 Strict like the extraction models (``extra="forbid"``): an added, renamed or retyped member of the
 endpoint's response fails pytest. Every member is required, and nullable where the endpoint writes
@@ -19,7 +19,7 @@ from carimbo_models.decision_generated import Decision
 DecisionStatus = Literal[
     "decided", "refused", "truncated", "schema_invalid", "infrastructure_failure"
 ]
-DecidedBy = Literal["model", "guard", "tool_failure", "step_budget"]
+DecidedBy = Literal["model", "guard", "tool_failure", "step_budget", "recipient_guard"]
 ToolSource = Literal["model", "guard"]
 ToolOutcome = Literal["ok", "error", "skipped"]
 FailureSource = Literal["model", "guard", "list"]
@@ -34,7 +34,7 @@ class DecisionOverrides(_Strict):
 
 
 class DecisionRequest(_Strict):
-    contract_version: Literal["decision-1"]
+    contract_version: Literal["decision-2"]
     case_id: str
     overrides: DecisionOverrides | None = None
 
@@ -67,6 +67,17 @@ class Guard(_Strict):
     tool_call: ToolCall
 
 
+class RecipientGuard(_Strict):
+    """The recipient guard's record (D-04, D-65): present whenever the guard ran, null otherwise."""
+
+    recipient_tax_id: str
+    buyer_cnpj: str
+    matched: bool
+    overridden: bool
+    invoice_call: ToolCall
+    policy_call: ToolCall
+
+
 class ToolFailure(_Strict):
     tool: str
     source: FailureSource
@@ -80,6 +91,7 @@ class OutcomeBlock(_Strict):
     model_decision: Decision | None
     decided_by: DecidedBy | None
     guard: Guard | None
+    recipient_guard: RecipientGuard | None
     tool_failure: ToolFailure | None
     failure: Failure | None
     raw_output: str | None
@@ -102,7 +114,7 @@ class Step(_Strict):
 
 
 class DecisionResponse(_Strict):
-    contract_version: Literal["decision-1"]
+    contract_version: Literal["decision-2"]
     case_id: str
     trace_id: str
     effective: DecisionEffective

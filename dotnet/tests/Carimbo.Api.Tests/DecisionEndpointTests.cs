@@ -19,7 +19,7 @@ using static Carimbo.Api.Tests.EvalEndpointTests;
 namespace Carimbo.Api.Tests;
 
 /// <summary>
-/// POST /eval/decisions (AGT-03, AGT-04, D-16, D-36): the decision-1 record over the real Tools host in process and a
+/// POST /eval/decisions (AGT-03, AGT-04, D-16, D-36): the decision-2 record over the real Tools host in process and a
 /// scripted model, behind the same decorator stack as extraction.
 /// </summary>
 public class DecisionEndpointTests
@@ -48,7 +48,7 @@ public class DecisionEndpointTests
                 "cost_warning", "incurred_cost_usd", "latency_ms",
             ],
             json.AsObject().Select(p => p.Key).ToArray());
-        Assert.Equal("decision-1", (string?)json["contract_version"]);
+        Assert.Equal("decision-2", (string?)json["contract_version"]);
         Assert.Equal("dc-001", (string?)json["case_id"]);
         Assert.Equal(TraceId, (string?)json["trace_id"]);
 
@@ -71,7 +71,8 @@ public class DecisionEndpointTests
         var outcome = json["outcome"]!;
         Assert.Equal(
             [
-                "status", "decision", "model_decision", "decided_by", "guard", "tool_failure", "failure", "raw_output",
+                "status", "decision", "model_decision", "decided_by", "guard", "recipient_guard", "tool_failure", "failure",
+                "raw_output",
             ],
             outcome.AsObject().Select(p => p.Key).ToArray());
         Assert.Equal("decided", (string?)outcome["status"]);
@@ -81,6 +82,14 @@ public class DecisionEndpointTests
         Assert.Equal("success", (string?)outcome["guard"]!["extraction_status"]);
         Assert.False((bool)outcome["guard"]!["overridden"]!);
         Assert.Equal("guard", (string?)outcome["guard"]!["tool_call"]!["source"]);
+        var recipientGuard = outcome["recipient_guard"]!;
+        Assert.Equal(
+            ["recipient_tax_id", "buyer_cnpj", "matched", "overridden", "invoice_call", "policy_call"],
+            recipientGuard.AsObject().Select(p => p.Key).ToArray());
+        Assert.True((bool)recipientGuard["matched"]!);
+        Assert.False((bool)recipientGuard["overridden"]!);
+        Assert.Equal("guard", (string?)recipientGuard["invoice_call"]!["source"]);
+        Assert.Equal("guard", (string?)recipientGuard["policy_call"]!["source"]);
         Assert.Null(outcome["tool_failure"]);
         Assert.Null(outcome["failure"]);
 
@@ -211,7 +220,7 @@ public class DecisionEndpointTests
         await using var tools = await InProcessTools.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
-        var oversized = "{\"contract_version\":\"decision-1\",\"case_id\":\"" + new string('a', 70_000) + "\"}";
+        var oversized = "{\"contract_version\":\"decision-2\",\"case_id\":\"" + new string('a', 70_000) + "\"}";
         var response = await host.PostRawToAsync(
             Route, new StringContent(oversized, Encoding.UTF8, "application/json"), Key);
 
@@ -238,19 +247,20 @@ public class DecisionEndpointTests
     public static TheoryData<string, string, string?> BadRequests() => new()
     {
         { "contract_version", "{\"contract_version\":\"3\",\"case_id\":\"dc-001\"}", "3" },
-        { "case_id", "{\"contract_version\":\"decision-1\",\"case_id\":\"../policy\"}", "../policy" },
-        { "case_id", "{\"contract_version\":\"decision-1\",\"case_id\":\"DC-001\"}", "DC-001" },
-        { "case_id", "{\"contract_version\":\"decision-1\",\"case_id\":\"\"}", null },
-        { "case_id", "{\"contract_version\":\"decision-1\",\"case_id\":\"" + new string('a', 65) + "\"}", new string('a', 65) },
-        { "overrides.model", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"model\":\"gpt-x\"}}", "gpt-x" },
-        { "overrides.model", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"model\":5}}", null },
-        { "overrides.cache_mode", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"cache_mode\":\"sometimes\"}}", "sometimes" },
-        { "overrides.cache_mode", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"cache_mode\":\"read_only\"}}", null },
-        { "overrides.replicate_salt", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"replicate_salt\":\"a b\"}}", "a b" },
-        { "body", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"prompt_version\":\"agent-001\"}}", "agent-001" },
-        { "body", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"overrides\":{\"max_steps\":3}}", null },
-        { "body", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\",\"surprise\":\"leaked-value\"}", "leaked-value" },
-        { "body", "{\"contract_version\":\"decision-1\"}", null },
+        { "contract_version", "{\"contract_version\":\"decision-1\",\"case_id\":\"dc-001\"}", "decision-1" },
+        { "case_id", "{\"contract_version\":\"decision-2\",\"case_id\":\"../policy\"}", "../policy" },
+        { "case_id", "{\"contract_version\":\"decision-2\",\"case_id\":\"DC-001\"}", "DC-001" },
+        { "case_id", "{\"contract_version\":\"decision-2\",\"case_id\":\"\"}", null },
+        { "case_id", "{\"contract_version\":\"decision-2\",\"case_id\":\"" + new string('a', 65) + "\"}", new string('a', 65) },
+        { "overrides.model", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"model\":\"gpt-x\"}}", "gpt-x" },
+        { "overrides.model", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"model\":5}}", null },
+        { "overrides.cache_mode", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"cache_mode\":\"sometimes\"}}", "sometimes" },
+        { "overrides.cache_mode", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"cache_mode\":\"read_only\"}}", null },
+        { "overrides.replicate_salt", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"replicate_salt\":\"a b\"}}", "a b" },
+        { "body", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"prompt_version\":\"agent-001\"}}", "agent-001" },
+        { "body", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"overrides\":{\"max_steps\":3}}", null },
+        { "body", "{\"contract_version\":\"decision-2\",\"case_id\":\"dc-001\",\"surprise\":\"leaked-value\"}", "leaked-value" },
+        { "body", "{\"contract_version\":\"decision-2\"}", null },
     };
 
     [Theory]
@@ -589,7 +599,7 @@ public class DecisionEndpointTests
 
     internal static JsonObject DecisionBody(string caseId, Action<JsonObject>? mutate = null)
     {
-        var body = new JsonObject { ["contract_version"] = "decision-1", ["case_id"] = caseId };
+        var body = new JsonObject { ["contract_version"] = "decision-2", ["case_id"] = caseId };
         mutate?.Invoke(body);
         return body;
     }

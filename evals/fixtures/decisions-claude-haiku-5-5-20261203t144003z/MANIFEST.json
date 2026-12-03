@@ -1,0 +1,108 @@
+{
+  "cases_without_answer": [],
+  "entries": {
+    "1fa97aed6ce71b6802acb70afd077ecb366baf075d5cc05cc7b25244e822d417": {
+      "cases": [
+        "dc-003"
+      ],
+      "sha256": "a6a71676f8e04e1ec65658a5f2f23736d0ee96112ccab3b442cba7eb75f2a188"
+    },
+    "3791aca8eab9fe674f0f412d0b05a16fa2c81d5597852204a98ee541a67859fa": {
+      "cases": [
+        "dc-001"
+      ],
+      "sha256": "e25f31cb2615aeacb62b9f2b365fc75143611a58c5304c25371e1446f5e8fe8f"
+    },
+    "472c8b6e754b859cb1ecec21743b8a980a82d223f8138097aa2479d925ce70ef": {
+      "cases": [
+        "dc-005"
+      ],
+      "sha256": "9b407094667b718116de8b4334bad92881fe53815c5f204f85c2dbc3200cda07"
+    },
+    "4b35d051196a87791b5e4cd4bc061d3d1f56df60d1f62a467adf6ecfc3563611": {
+      "cases": [
+        "dc-004"
+      ],
+      "sha256": "54b23285be75e095f0f030506589c74b716b73ef04b28aa2879ffe6678190fd8"
+    },
+    "4b747915597544f73952c029ebb994f9323aac9d1c0306bdf8506747ca973651": {
+      "cases": [
+        "dc-008"
+      ],
+      "sha256": "639bc64417de40ff4015ad585fa094949d2e9375f9782baf585ce2904c12f4a2"
+    },
+    "4c56e05a3ebeea7183da1b887113783d71dc80ac8f705a107d492fcee3c8df70": {
+      "cases": [
+        "dc-002"
+      ],
+      "sha256": "5b94ed7c9e28a42348de919a32e65aa15e970d2b2970a6a93a9b7fafec76ae1b"
+    },
+    "51f11a309c92fadb0d85eee8f314ba850f03522f372ebee8e151b65c2a355a49": {
+      "cases": [
+        "dc-004"
+      ],
+      "sha256": "363adf877f76928f201d49cfe886bda87e120c3017b69483df71b5591db0a5bf"
+    },
+    "6e7bcd88640aecde504307491735c0e93dee065f1d324d308c6c520eac2fcec8": {
+      "cases": [
+        "dc-007"
+      ],
+      "sha256": "966dc78856b0a11cc3bf07d93a5ab97339c7838b01ca2426286a1123fc6290fa"
+    },
+    "74297a422d93a474c7b26ab475c9057731132d61ed72d769ea225978cb5a37ee": {
+      "cases": [
+        "dc-002"
+      ],
+      "sha256": "168fb5ac6171746e46d13b137d03c5ee1f1e3948e810f57a0ee93ee28afb688b"
+    },
+    "75d53e591d512601843ce06734c8c8d36f0e288e7fdd40c57be2e6ab4c9f7955": {
+      "cases": [
+        "dc-006"
+      ],
+      "sha256": "f517dca76458f687c305e6c090aefc050de5afbbf82ffc0db1b32677cf985e05"
+    },
+    "77c7b5460303ea9e4c966865558808d9f2116d1311f0937f6de2462fa643076a": {
+      "cases": [
+        "dc-006"
+      ],
+      "sha256": "243f1771acb5b02df975076d27926afaa64fce3a449bc9b4b6a2e77e95f3418d"
+    },
+    "82495a65a39ac15f5a2e6da2d6138c0dcf2bfad1cc21e1c14045ffe14a3698aa": {
+      "cases": [
+        "dc-001"
+      ],
+      "sha256": "401c0219108111b9c8009cc9ce9afea5b051fa5d56c7853ff81924eb8028bc9f"
+    },
+    "989166ad51aff4edb7b063a622a77f00558f89664bb283905ec5d78ee8d15a9d": {
+      "cases": [
+        "dc-007"
+      ],
+      "sha256": "bb6fc6228e9b24363e8f3bc1ef9366dcf020cb12a434827556d5995ce70caa62"
+    },
+    "be5dae43276734bed2a01470fc3bb25bafa1936d283eda37e759b1f67254e5cc": {
+      "cases": [
+        "dc-005"
+      ],
+      "sha256": "59e4b36a12f4aa848dc3209ae14e8105d81c128f830660f731f25e61aab323d2"
+    },
+    "d8e044f9ef24a21eb02170a2a2ef26aa4ad0fe7cbd3d21591eae1054087a7377": {
+      "cases": [
+        "dc-008"
+      ],
+      "sha256": "e4efd28a82edd3ab129cfc067cd345f1884494e6321a0615e6e7c5327fcc10c1"
+    },
+    "dc12200fe1e93e6e9572cab8dccb48f4b709e127639a7b5f158a7aedef304986": {
+      "cases": [
+        "dc-003"
+      ],
+      "sha256": "0a7d03224e18dab7608ed0acaf4b15d93c99924d18970f97dfeb0e81cd7b334f"
+    }
+  },
+  "entry_versions": [
+    "llm-cache-entry-3"
+  ],
+  "manifest_version": "fixtures-manifest-1",
+  "recorded_at_commit": "96ecb582319364a145451e4fef25afedb34bf377",
+  "run": "decisions-claude-haiku-5-5-20261203t144003z",
+  "run_id": "20261203T144003Z-cfabd0"
+}

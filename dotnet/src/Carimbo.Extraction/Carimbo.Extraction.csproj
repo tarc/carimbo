@@ -1,9 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!--
+      PDFtoImage annotates Conversion.ToImage as supported on Android, iOS, browser, Linux, macOS and Windows, so
+      CA1416 fires at its one call site under TreatWarningsAsErrors. A class-level [SupportedOSPlatform] clears it
+      there but moves the warning to every caller (the tests, the Api), so the suppression stays in this project
+      (RESEARCH Pitfall 4, assumption A1 disproved). Linux, macOS and Windows are the hosts that ship the natives.
+    -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="ZXingCpp" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Carimbo.Domain/Carimbo.Domain.csproj" />
     <ProjectReference Include="../Carimbo.Llm/Carimbo.Llm.csproj" />
     <ProjectReference Include="../Carimbo.Validation/Carimbo.Validation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Carimbo.Extraction.Tests" />
   </ItemGroup>
 
 </Project>

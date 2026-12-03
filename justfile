@@ -72,11 +72,11 @@ decision-cases-check:
 e2e:
     uv run --project python pytest python/tests -q -m e2e
 
-# Fail unless the decision records D-18 to D-63 and the spike recommendation, schema probe, agent probe and model probe results are present.
+# Fail unless the decision records D-18 to D-68 and the spike recommendation, schema probe, agent probe and model probe results are present.
 docs-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62 D-63; do
+    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62 D-63 D-64 D-65 D-66 D-67 D-68; do
       grep -qE "^## ${id} " docs/DECISIONS.md || { echo "docs/DECISIONS.md has no '## ${id} ' heading" >&2; exit 1; }
     done
     grep -qE '^## Recommendation' docs/spikes/01-llm-gateway.md \
@@ -202,7 +202,7 @@ _skeleton-run max_cost max_repairs cache_mode:
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
       Extraction__MaxRepairs={{ max_repairs }} \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
@@ -312,7 +312,7 @@ _dev-split-run max_cost cache_mode:
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
@@ -618,6 +618,8 @@ _live-ci-run model cap:
 
 # Run a command against the Api in replay mode over a fixtures directory, then stop the Api (private, used by the replay recipes).
 # Refuses unless the fixtures directory exists, nothing else answers on 127.0.0.1:5080 and the Api logs `model gateway: replay-only`.
+# With REPLAY_WITH_TOOLS=1 (a decision report) it also builds and starts the Tools host on 127.0.0.1:5090 over data/decision, refuses if
+# that port already answers, points the Api at it and stops it in the same trap: the tool results are inputs of the cache keys.
 [positional-arguments]
 _with-replay-api fixtures +cmd:
     #!/usr/bin/env bash
@@ -625,6 +627,11 @@ _with-replay-api fixtures +cmd:
     fixtures="$1"
     shift
     base_url="http://127.0.0.1:5080"
+    tools_url="http://127.0.0.1:5090"
+    with_tools=0
+    if [ "${REPLAY_WITH_TOOLS:-0}" = "1" ]; then
+      with_tools=1
+    fi
 
     # 1. The fixtures directory must exist; the Api reads it and never writes to it.
     if [ ! -d "${fixtures}" ]; then
@@ -633,55 +640,82 @@ _with-replay-api fixtures +cmd:
     fi
     fixtures_abs="$(cd "${fixtures}" && pwd)"
 
-    # 2. Nothing else may already answer on the port, or the command would talk to another host.
-    if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
-      echo "something already answers on ${base_url}; stop it first" >&2
-      exit 2
+    # 2. Nothing else may already answer on the port(s), or the command would talk to another host.
+    urls=("${base_url}")
+    if [ "${with_tools}" -eq 1 ]; then
+      urls+=("${tools_url}")
     fi
+    for url in "${urls[@]}"; do
+      if curl -fsS --max-time 2 "${url}/healthz" >/dev/null 2>&1; then
+        echo "something already answers on ${url}; stop it first" >&2
+        exit 2
+      fi
+    done
 
     # 3. Ephemeral eval key, valid for this run only (not a provider key).
     CARIMBO_EVAL_API_KEY="$(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python python -c 'import secrets; print(secrets.token_urlsafe(32))')"
     export CARIMBO_EVAL_API_KEY
 
-    # 4. Build the Api, start it in replay mode with no provider key, and stop it however this script exits.
+    # 4. Build the Api (and the Tools host for a decision report), start them with no provider key, and stop them however this script exits.
     work_dir="$(mktemp -d)"
+    tools_pid=""
     api_pid=""
-    stop_api() {
-      if [ -n "${api_pid}" ] && kill -0 "${api_pid}" 2>/dev/null; then
-        kill "${api_pid}" 2>/dev/null || true
-        wait "${api_pid}" 2>/dev/null || true
-      fi
+    stop_hosts() {
+      for pid in "${api_pid}" "${tools_pid}"; do
+        if [ -n "${pid}" ] && kill -0 "${pid}" 2>/dev/null; then
+          kill "${pid}" 2>/dev/null || true
+          wait "${pid}" 2>/dev/null || true
+        fi
+      done
       api_pid=""
+      tools_pid=""
     }
-    cleanup() { stop_api; rm -rf "${work_dir}"; }
+    cleanup() { stop_hosts; rm -rf "${work_dir}"; }
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
+    tools_env=()
+    if [ "${with_tools}" -eq 1 ]; then
+      dotnet build dotnet/src/Carimbo.Tools -c Release --nologo -v q -o "${work_dir}/tools"
+      env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY \
+        ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+        Tools__CasesDirectory="${PWD}/data/decision" \
+        dotnet "${work_dir}/tools/Carimbo.Tools.dll" --urls "${tools_url}" >"${work_dir}/tools.log" 2>&1 &
+      tools_pid=$!
+      tools_env=(Agent__ToolsUrl="${tools_url}/mcp")
+    fi
     env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY \
       ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
       Llm__Replay=true \
       Llm__Cache__Directory="${fixtures_abs}" \
+      ${tools_env[@]+"${tools_env[@]}"} \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
     api_pid=$!
 
-    # 5. Wait for /healthz, at most 120 s.
-    healthy=0
-    for _ in $(seq 1 240); do
-      if ! kill -0 "${api_pid}" 2>/dev/null; then
-        echo "the Api exited early; log:" >&2
-        tail -n 30 "${work_dir}/api.log" >&2
+    # 5. Wait for /healthz on each host, at most 120 s.
+    wait_healthy() {
+      local name="$1" url="$2" pid="$3" log="$4" healthy=0
+      for _ in $(seq 1 240); do
+        if ! kill -0 "${pid}" 2>/dev/null; then
+          echo "the ${name} exited early; log:" >&2
+          tail -n 30 "${log}" >&2
+          exit 1
+        fi
+        if curl -fsS --max-time 2 "${url}/healthz" >/dev/null 2>&1; then
+          healthy=1
+          break
+        fi
+        sleep 0.5
+      done
+      if [ "${healthy}" -ne 1 ]; then
+        echo "the ${name} was not healthy after 120 s; log:" >&2
+        tail -n 30 "${log}" >&2
         exit 1
       fi
-      if curl -fsS --max-time 2 "${base_url}/healthz" >/dev/null 2>&1; then
-        healthy=1
-        break
-      fi
-      sleep 0.5
-    done
-    if [ "${healthy}" -ne 1 ]; then
-      echo "the Api was not healthy after 120 s; log:" >&2
-      tail -n 30 "${work_dir}/api.log" >&2
-      exit 1
+    }
+    if [ "${with_tools}" -eq 1 ]; then
+      wait_healthy "Tools host" "${tools_url}" "${tools_pid}" "${work_dir}/tools.log"
     fi
+    wait_healthy "Api" "${base_url}" "${api_pid}" "${work_dir}/api.log"
 
     # 6. Refuse to continue unless the Api says it is replay-only.
     grep -m1 'model gateway' "${work_dir}/api.log" || true
@@ -697,8 +731,26 @@ _with-replay-api fixtures +cmd:
 
 # Keyless: replay one published run (evals/reports/REPORT) from its fixtures, then compare its scores with the published ones.
 # Exit 0 only when they are equal. REPORT is the directory name under evals/reports.
+# A decision report (summary_version decision-summary-1) is replayed over data/decision with the Tools host behind the Api as well.
 replay report:
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
+    summary="evals/reports/{{ report }}/summary.json"
+    if [ ! -f "${summary}" ]; then
+      echo "${summary} not found: REPORT is a directory name under evals/reports" >&2
+      exit 2
+    fi
+    version="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1])).get("summary_version", ""))' "${summary}")"
+    if [ "${version}" = "decision-summary-1" ]; then
+      REPLAY_WITH_TOOLS=1 exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/decision
+    fi
+    exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
+
+# Keyless: count the recorded requests the current pipeline would re-ask, counts only (D-67). REPORT is the directory name under evals/reports.
+# One line of counts, no case id and no score; nothing is written under evals/.
+count-misses report:
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals count-misses --report evals/reports/{{ report }} --cases data/dataset
 
 # Keyless: replay every published run under evals/reports, one result line per run and a final count. Non-zero if any run did not match.
 # Not a CI step: a deliberate request change would force re-recording the published runs (D-55).
@@ -762,23 +814,57 @@ replay-gate mode="check":
 # answers from the cache and stores misses, read_only replays the last recorded answers with zero model calls and needs no
 # provider key (replay-only Api, both key variables unset, CARIMBO_REPLAY_CACHE_DIR for another directory; the Tools host
 # still runs, because tool definitions and results are cache-key inputs), refresh calls the model again and records the
-# new answers, off bypasses the cache for this run.
-decisions max_cost="1.00" cache_mode="read_write":
+# new answers, off bypasses the cache for this run. The optional third argument is the model id sent with every request
+# (default: the host's); `CARIMBO_REPLAY_CACHE_DIR=evals/fixtures/NAME just decisions 1.00 read_only MODEL` replays a published decision run.
+# The optional fourth argument is the reserve in USD, the assumed cost of the next case before any has been seen (default 0.25,
+# the runner's own): the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the
+# reserve stops before the first case, and a small cap needs a small reserve, e.g. `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
+# MODEL and RESERVE, the free-text arguments, reach the script as positional arguments ($3, $4), never interpolated into its text,
+# and are forwarded quoted so an empty MODEL keeps RESERVE in its place. MAX_COST and CACHE_MODE are still interpolated.
+[positional-arguments]
+decisions max_cost="1.00" cache_mode="read_write" model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }}
+      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }}
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
 
 # The decisions steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
-_decisions-run max_cost cache_mode:
+# MODEL has a default because an empty interpolated argument disappears from the command line; when it is given, `--model` carries it.
+# RESERVE always reaches the runner as `--reserve-usd`, so the approved reserve is the one in force (no silent default).
+# MODEL and RESERVE are read from $3 and $4, so the checks below run on the value before anything uses it.
+[positional-arguments]
+_decisions-run max_cost cache_mode model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     api_url="http://127.0.0.1:5080"
     tools_url="http://127.0.0.1:5090"
+
+    # 0a. The reserve is a plain decimal amount no larger than the cap: the runner would otherwise stop before the first
+    #     case (a cap stop that spent nothing), and the hosts would already be built and running.
+    reserve="$4"
+    if ! [[ "${reserve}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+      echo "reserve ${reserve} is not a decimal amount (for example 0.03)" >&2
+      exit 2
+    fi
+    if ! awk -v reserve="${reserve}" -v cap="{{ max_cost }}" 'BEGIN { exit !(reserve + 0 <= cap + 0) }'; then
+      echo "reserve ${reserve} is above the cost cap {{ max_cost }}: the run would stop before the first case; lower the reserve or raise the cap" >&2
+      exit 2
+    fi
+
+    # 0. An optional model id for every request (it must be priced by the endpoint); a replay passes the recorded one.
+    model="$3"
+    model_args=()
+    if [ -n "${model}" ]; then
+      if ! [[ "${model}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        echo "model ${model} is not a model id (letters, digits, . _ -)" >&2
+        exit 2
+      fi
+      model_args=(--model "${model}")
+    fi
 
     # 1. read_only replays recorded answers and needs no provider key (D-12): the Api and the client run with both key
     #    variables unset and the Api in replay-only mode, over the directory CARIMBO_REPLAY_CACHE_DIR names (default .cache/llm).
@@ -831,7 +917,7 @@ _decisions-run max_cost cache_mode:
       dotnet "${work_dir}/tools/Carimbo.Tools.dll" --urls "${tools_url}" >"${work_dir}/tools.log" 2>&1 &
     tools_pid=$!
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      "${replay_env[@]}" \
+      ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       Agent__ToolsUrl="${tools_url}/mcp" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${api_url}" >"${work_dir}/api.log" 2>&1 &
@@ -870,7 +956,7 @@ _decisions-run max_cost cache_mode:
     run_dir="evals/runs/decisions-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} || run_rc=$?
+      --max-cost-usd {{ max_cost }} --reserve-usd "${reserve}" --cache-mode {{ cache_mode }} ${model_args[@]+"${model_args[@]}"} || run_rc=$?
     stop_hosts
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision

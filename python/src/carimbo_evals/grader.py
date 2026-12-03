@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from carimbo_evals.ground_truth import invoice_from_xml
 from carimbo_evals.matching import diff_rows, is_within_cent
 from carimbo_evals.normalize import normalize_id, normalize_name, parse_decimal
+from carimbo_evals.repair_effect import first_pass_grade
 from carimbo_evals.slices import render_hazards
 from carimbo_evals.stats import DEFAULT_RESAMPLES
 from carimbo_evals.summary import (
@@ -207,6 +208,43 @@ def _model_latency_ms(response: dict[str, Any]) -> int | None:
     return sum(values) if values else None
 
 
+def _key_evidence(
+    outcome: dict[str, Any] | None, effective: dict[str, Any], truth: GroundTruth
+) -> dict[str, Any]:
+    """The key-evidence fields of a contract 4 record (CONTEXT D-11, DECISIONS D-64).
+
+    ``access_key_barcode`` is the switch the case ran with as ``"true"`` or ``"false"`` (JSON
+    spelling) and ``None`` for a record that does not echo it. The other three come from
+    ``outcome.key`` and are ``None`` without it (contract 1 to 3, or the switch off).
+    ``model_access_key_correct`` is also ``None`` when the key object has no source, because the
+    model's reading was never parsed. They are reported beside the grades and move none of them.
+    """
+    switch = effective.get("access_key_barcode")
+    key = outcome.get("key") if outcome is not None else None
+    if not isinstance(key, dict):
+        return {
+            "access_key_barcode": None if not isinstance(switch, bool) else str(switch).lower(),
+            "key_source": None,
+            "barcode_status": None,
+            "model_access_key_correct": None,
+        }
+    barcode = key.get("barcode")
+    status = barcode.get("status") if isinstance(barcode, dict) else None
+    source = key.get("key_source")
+    return {
+        "access_key_barcode": None if not isinstance(switch, bool) else str(switch).lower(),
+        "key_source": source if isinstance(source, str) else None,
+        "barcode_status": status if isinstance(status, str) else None,
+        # A key object without a source (refused, truncated, non-JSON, infrastructure failure)
+        # carries no model reading, so the verdict is None, not False.
+        "model_access_key_correct": (
+            _same_id(key.get("model_access_key"), truth.expected("access_key"))
+            if isinstance(source, str)
+            else None
+        ),
+    }
+
+
 def _outcome(record: dict[str, Any]) -> dict[str, Any] | None:
     response = record.get("response")
     if record.get("status") != "completed" or not isinstance(response, dict):
@@ -384,6 +422,8 @@ def grade_case(
         "validator": _validator_block(outcome),
         "attempt_count": None if attempt_statuses is None else len(attempt_statuses),
         "attempt_statuses": attempt_statuses,
+        # attempts[0] graded like the final candidate (D-12, D-66); null without an attempts list.
+        "first_pass": first_pass_grade(response, truth, tolerance),
         "trace_id": record.get("request", {}).get("trace_id"),
         "cost_usd": response.get("cost_usd"),
         # A contract 3 response says what was paid; an older record paid its cost_usd. An explicit
@@ -408,6 +448,7 @@ def grade_case(
         "max_tokens": effective.get("max_tokens"),
         "schema_sha256": effective.get("schema_sha256"),
         "pricing_version": effective.get("pricing_version"),
+        **_key_evidence(outcome, effective, truth),
         "expected": truth.expected_fields(),
     }
     # No grades, so no wrong values: refusals and truncations are not correct but not wrong either,

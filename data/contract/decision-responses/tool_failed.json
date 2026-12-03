@@ -1,5 +1,5 @@
 {
-  "contract_version": "decision-1",
+  "contract_version": "decision-2",
   "case_id": "dc-999",
   "trace_id": "7c1d3e5f9a2b4c6d8e0f1a2b3c4d5e6f",
   "effective": {
@@ -23,6 +23,7 @@
     "model_decision": null,
     "decided_by": "tool_failure",
     "guard": null,
+    "recipient_guard": null,
     "tool_failure": {
       "tool": "get_invoice",
       "source": "model",

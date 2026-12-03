@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "c51f5838c3a0b4febf9c0bf7326421fd9a7aca0aa36618870763a0dd53ed4653",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "3a0d8a2bc0b0180b08acc2d2e30f53c2851f0cd7409b384e710192b7d514894e",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:42.281Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u0022432607N1FNPTRU000129550050007541071910605619\u0022,\u0022number\u0022:754107,\u0022series\u0022:5,\u0022issue_date\u0022:\u00222026-07-16\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022N1FNPTRU000129\u0022,\u0022name\u0022:\u0022Gomes IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002290388175000100\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Rocha COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00127\u0022,\u0022description\u0022:\u0022DISJUNTOR BIPOLAR 32A\u0022,\u0022ncm\u0022:\u002285362000\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002225.3300\u0022,\u0022unit_price\u0022:\u0022374.0624\u0022,\u0022total\u0022:\u00229475.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00273\u0022,\u0022description\u0022:\u0022RESMA PAPEL A4 75G\u0022,\u0022ncm\u0022:\u002248025610\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022RM\u0022,\u0022quantity\u0022:\u002243.6620\u0022,\u0022unit_price\u0022:\u0022156.3100\u0022,\u0022total\u0022:\u00226824.81\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00358\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002226.6842\u0022,\u0022unit_price\u0022:\u0022446.3710\u0022,\u0022total\u0022:\u002211911.05\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00485\u0022,\u0022description\u0022:\u0022TORNEIRA CROMADA BANCADA\u0022,\u0022ncm\u0022:\u002284818099\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002220.2420\u0022,\u0022unit_price\u0022:\u0022249.8900\u0022,\u0022total\u0022:\u00225058.27\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002233269.13\u0022,\u0022freight\u0022:\u0022371.53\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u0022291.47\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002233349.19\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-15\u0022,\u0022amount\u0022:\u002216674.60\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-09-14\u0022,\u0022amount\u0022:\u002216674.59\u0022}]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u0022432607N1FNPTRU000129550050007541071910605619\u0022,\u0022number\u0022:754107,\u0022series\u0022:5,\u0022issue_date\u0022:\u00222026-07-16\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u0022N1FNPTRU000129\u0022,\u0022name\u0022:\u0022Gomes IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022RS\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002290388175000100\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Rocha COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00127\u0022,\u0022description\u0022:\u0022DISJUNTOR BIPOLAR 32A\u0022,\u0022ncm\u0022:\u002285362000\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002225.3300\u0022,\u0022unit_price\u0022:\u0022374.0624\u0022,\u0022total\u0022:\u00229475.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00273\u0022,\u0022description\u0022:\u0022RESMA PAPEL A4 75G\u0022,\u0022ncm\u0022:\u002248025610\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022RM\u0022,\u0022quantity\u0022:\u002243.6620\u0022,\u0022unit_price\u0022:\u0022156.3100\u0022,\u0022total\u0022:\u00226824.81\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00358\u0022,\u0022description\u0022:\u0022LUVA DE PROTECAO NITRILICA\u0022,\u0022ncm\u0022:\u002240151900\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022PAR\u0022,\u0022quantity\u0022:\u002226.6842\u0022,\u0022unit_price\u0022:\u0022446.3710\u0022,\u0022total\u0022:\u002211911.05\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00485\u0022,\u0022description\u0022:\u0022TORNEIRA CROMADA BANCADA\u0022,\u0022ncm\u0022:\u002284818099\u0022,\u0022cst_csosn\u0022:\u00220500\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002220.2420\u0022,\u0022unit_price\u0022:\u0022249.8900\u0022,\u0022total\u0022:\u00225058.27\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002233269.13\u0022,\u0022freight\u0022:\u0022371.53\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u0022291.47\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002233349.19\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-15\u0022,\u0022amount\u0022:\u002216674.60\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-09-14\u0022,\u0022amount\u0022:\u002216674.59\u0022}]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 1015,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7851,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg9c1NKD6ctQ5VViunQ",
+    "latency_ms": 5810.2055,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03255150",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

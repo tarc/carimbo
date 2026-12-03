@@ -72,7 +72,9 @@ public class DecisionTracingTests
         Assert.Equal(false, agent.GetTagItem(AgentTelemetry.GuardOverridden));
 
         var toolSpans = spans.Where(a => a.DisplayName.StartsWith("execute_tool ", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(5, toolSpans.Length);
+        // An approve that the status guard lets stand also runs the recipient guard (D-65): get_extraction_status, get_invoice
+        // and get_policy are three guard spans next to the four of the model.
+        Assert.Equal(7, toolSpans.Length);
         Assert.All(toolSpans, span =>
         {
             Assert.Equal(ActivityKind.Client, span.Kind);
@@ -81,9 +83,12 @@ public class DecisionTracingTests
             Assert.Equal("ok", span.GetTagItem(AgentTelemetry.ToolOutcome));
         });
         Assert.Equal(4, toolSpans.Count(s => (string?)s.GetTagItem(AgentTelemetry.ToolSource) == "model"));
-        var guard = Assert.Single(toolSpans, s => (string?)s.GetTagItem(AgentTelemetry.ToolSource) == "guard");
-        Assert.Equal("execute_tool get_extraction_status", guard.DisplayName);
-        Assert.Equal("get_extraction_status", guard.GetTagItem(AgentTelemetry.ToolName));
+        var guards = toolSpans.Where(s => (string?)s.GetTagItem(AgentTelemetry.ToolSource) == "guard").ToArray();
+        Assert.Equal(3, guards.Length);
+        Assert.Equal(
+            ["execute_tool get_extraction_status", "execute_tool get_invoice", "execute_tool get_policy"],
+            guards.Select(g => g.DisplayName).ToArray());
+        Assert.Equal(["get_extraction_status", "get_invoice", "get_policy"], guards.Select(g => (string?)g.GetTagItem(AgentTelemetry.ToolName)).ToArray());
 
         var chats = spans.Where(a => a.Source.Name == LlmTelemetry.SourceName).ToArray();
         Assert.Equal(2, chats.Length);

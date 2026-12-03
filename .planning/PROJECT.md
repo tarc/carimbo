@@ -30,6 +30,9 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 - ✓ `compare` lists per-field deltas and regressed cases between two runs, with an exact McNemar verdict, and refuses runs that are not comparable — Phase 5 (D-45)
 - ✓ CI replays a small eval subset on every PR, fork PRs included, with no secrets, and fails on any regression — Phase 6 (an exact baseline over 20 dev cases from committed fixtures, D-55, in place of per-grader thresholds; UAT: PR #12 CI run 46319733360 `gate: OK: 20 cases equal gate-baseline-1`), plus a dispatch-only live tier capped at US$0.25 (D-57, D-63; UAT runs 46321129041 stopped at its US$0.01 cap with exit 3, 46321908752 completed 20 cases for US$0.10776439)
 - ✓ First results table comparing two models — Phase 6 (Haiku 5.5 and Sonnet 5.5 on the 100-case `test` split, with intervals, cost per correct invoice, p95 latency, an exact McNemar verdict and a failure analysis in docs/RESULTS.md; every published run replays keylessly, D-56, D-60)
+- ✓ Barcode-first access key: the Code 128 barcode is decoded in .NET at intake (PDFtoImage and ZXingCpp, 220 then 300 DPI), replaces the model's key when it is a valid key, and every case records where its key came from (`key_source`: `barcode_agreed`, `barcode_corrected`, `model_fallback`) — Phase 7, DGEN-01 (D-64; a null result on correct invoices: it corrected 2 Haiku 5.5 and 8 Sonnet 5.5 test keys, shows in attempts used and not in the grades, and replays on the PR gate)
+- ✓ The agent guard never approves an invoice whose extracted recipient differs from the buyer — Phase 7, AGT-07 (D-65; the override is shown by the scripted e2e and the golden response for dc-004, not by the live run, because the live model rejected dc-004 itself; a recipient misread as exactly the buyer's id passes, stated as a limit)
+- ✓ Repair measured as first pass against final on the same answers, with a repair-damage count — Phase 7, MEAS-01 (D-66; Haiku 5.5 dev: 30 of 54 correct at first pass, 32 of 54 at the end, 2 fixed and 1 damaged; the literal repair-0 run is an independent sample, compare inconclusive)
 
 ### Active
 
@@ -37,7 +40,7 @@ Current milestone: **Milestone 1: Extraction, measured** (brief Phases 1–4), p
 
 - [ ] Domain records (`Invoice`, `Party`, `LineItem`, `Taxes`, `Decision`) defined in C#; JSON Schema exported and committed; CI fails on a stale schema
 - [ ] Eval runner executes a dataset against the eval endpoint with bounded concurrency, writing JSONL per case plus a run summary
-- [ ] Decide how to catch a recipient mismatch the model mis-reads (Phase 3.1 live finding: dc-004 approved an invoice addressed to another company while citing both ids; citations check provenance, not values, and the guard checks only extraction status) — candidates: a deterministic recipient check, or a stronger model comparison; undecided
+- [ ] Phase 7 follow-ups, none blocking verification (07-REVIEW-DISPOSITION.md, deferred-items.md): WR-01 `model_access_key_correct` is false when the model gave no key, which biases `key_source.model_key_correct`; WR-02 a recipient-guard tool failure drops the status guard's record, so the guard counts undercount; WR-03 the gate's replay identity omits the barcode switch; the results tool's `usd8` format prints a zero as `0E-8`
 
 Phases 5 and 6 will be scoped down to make room for the slice. The cuts are decided when each phase is discussed (D-26); until then the items above stand as written. Phase 4 cut nothing: generation is offline and free, so the live budget for full-dataset runs is a Phase 5 or 6 question (D-40).
 
@@ -130,7 +133,7 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-49 Review follow-ups of Phase 5: run state, the test-split barrier, primary-metric pointers | A killed or narrowed run must not grade as complete; the holdout opens only on purpose | ✓ Implemented in Phase 5, passed deliberately in Phase 6 |
 | D-50 Phase 6 measurement plan, model pair and the one-time US$12 cap | Bound all Phase 6 spend before any paid step | ✓ Phase 6 billed US$8.21336399 including the UAT live run |
 | D-51 Supplementary image row without recipient.name | Declared before the first test run so it cannot be fitted to the result | ✓ Reported in Phase 6, not a primary metric |
-| D-52 One more test-split run pre-declared for Phase 7 | Exactly one further holdout look, for a change designed from dev evidence only, measured against the Phase 6 baseline | — Pending (Phase 7) |
+| D-52 One more test-split run pre-declared for Phase 7 | Exactly one further holdout look, for a change designed from dev evidence only, measured against the Phase 6 baseline | ✓ Taken in Phase 7 per model, both null results (D-67, D-68) |
 | D-53 Keyless replay mode | A reviewer reproduces every published run with no provider key | ✓ Implemented in Phase 6 (`just replay-all`: 3 runs matched) |
 | D-54 Refused and truncated answers are stored for replay | A replay must reproduce failures too, never serve them to a new run | ✓ Implemented in Phase 6 |
 | D-55 The PR gate: an exact baseline over the CI subset | Replayed answers are deterministic, so any counted difference is a code change | ✓ Implemented in Phase 6, green on PR #12 |
@@ -142,6 +145,11 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-61 Sonnet test run re-run after an infrastructure stop | The first run stopped on `cost_cap` for a reason that was not spend | ✓ Recorded in Phase 6 |
 | D-62 Attempt-level cost accounting | Billed attempts count as spend; provably rejected requests are free | ✓ Implemented in Phase 6 (review fixes WR-01, WR-02, WR-06) |
 | D-63 The live tier offers Haiku 5.5 only | Keep the live tier within its US$0.25 cap and comparable to the published dev run | ✓ Implemented in Phase 6 |
+| D-64 Barcode-first access key at intake (refines D-05) | The DANFE carries the key as a Code 128 barcode that code reads without a model; every case records its key source | ✓ Implemented in Phase 7 (dev re-run moved no case; barcode corrected 2 Haiku and 8 Sonnet test keys with the same final grades) |
+| D-65 Recipient guard on the agent (refines D-35) | A mis-read recipient must not turn into an approval; the code compares, not the model | ✓ Implemented in Phase 7 (override shown by the scripted e2e and golden only; the live model rejected dc-004 itself, 8 of 8 on both views) |
+| D-66 MEAS-01 as first pass against final (corrects Phase 7 context D-12) | Repair effect read from the same answers; a literal repair-0 run is an independent sample | ✓ Measured in Phase 7 (first pass 30 of 54, final 32 of 54; repair-0 run inconclusive, p 1) |
+| D-67 The Phase 7 test look (executes D-52; refines D-50 and D-61) | One more holdout look per model, with a freeze check and a keyless miss count | ✓ Taken once per model in Phase 7: Haiku text 57 of 60 against 56 of 60 (inconclusive, p 1), Sonnet 60 of 60 in both runs (no change) |
+| D-68 Phase 7 published results and the gate baseline (refines D-60 and D-64) | Write what was run, what it cost and what it showed in one place, null results stated as null | ✓ Recorded in Phase 7: five published runs, spend US$0.69386321 of the US$5 cap, gate baseline rebuilt on the barcode path with metrics unchanged |
 
 ## Evolution
 
@@ -161,4 +169,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-29 after Phase 6*
+*Last updated: 2026-12-03 after Phase 7*

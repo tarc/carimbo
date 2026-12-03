@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Carimbo.Domain;
+using Carimbo.Extraction.Barcode;
 using Carimbo.Llm;
 using Carimbo.Validation;
 
@@ -82,6 +84,13 @@ public sealed record ExtractionSettings
     /// 2026-11-29). Claude Haiku 4.5 accepts 64K and the provider rejects more.
     /// </summary>
     public const int MaxTokensLimit = 128_000;
+
+    /// <summary>
+    /// Whether the DANFE barcode key replaces the model's access key before validation (DECISIONS D-64). This is the
+    /// host default; a request may override it with <see cref="ExtractionOverrides.AccessKeyBarcode"/>. It changes what
+    /// the pipeline reports, never a byte the model receives.
+    /// </summary>
+    public bool AccessKeyBarcode { get; init; } = true;
 }
 
 /// <summary>What the pipeline concluded for one document. Typed failures are never wrong answers.</summary>
@@ -170,6 +179,13 @@ public sealed record ExtractionOverrides
     /// (D-59), within 1..<see cref="ExtractionSettings.MaxTokensLimit"/>. Request identity, keyed since llm-cache-key-1.
     /// </summary>
     public int? MaxTokens { get; init; }
+
+    /// <summary>
+    /// Turns the barcode key substitution on or off for this extraction (D-64); null keeps
+    /// <see cref="ExtractionSettings.AccessKeyBarcode"/>. A pipeline choice, not case metadata: replay of a published
+    /// report that predates the barcode sends false.
+    /// </summary>
+    public bool? AccessKeyBarcode { get; init; }
 }
 
 /// <summary>
@@ -199,7 +215,8 @@ public sealed record ExtractionAttempt(
     ExtractionOutcome Outcome,
     IReadOnlyList<ValidationFinding> Findings,
     string? RawOutput,
-    LlmResponse? Response);
+    LlmResponse? Response,
+    KeyEvidence? Key = null);
 
 /// <summary>
 /// The result of one extraction. <see cref="Findings"/> are the final candidate's findings (warnings
@@ -218,7 +235,9 @@ public sealed record ExtractionResult(
     LlmEffort? Effort,
     int MaxTokens,
     string SchemaSha256,
-    DateOnly ReferenceDate);
+    DateOnly ReferenceDate,
+    bool AccessKeyBarcode = false,
+    KeyEvidence? Key = null);
 
 public interface IInvoiceExtractor
 {
@@ -237,7 +256,8 @@ public sealed class InvoiceExtractor(
     ILlmGateway gateway,
     ExtractionContract contract,
     ExtractionSettings settings,
-    InvoiceValidator validator) : IInvoiceExtractor
+    InvoiceValidator validator,
+    IAccessKeyBarcodeReader? keyReader = null) : IInvoiceExtractor
 {
     public async Task<ExtractionResult> ExtractAsync(
         ReadOnlyMemory<byte> pdf,
@@ -275,6 +295,11 @@ public sealed class InvoiceExtractor(
         var effective = context.Overrides.PromptVersion is { } selectedVersion
             ? contract.WithPromptVersion(selectedVersion)
             : contract;
+
+        // The barcode is decoded once per request, before the first model call, and never on a repair (D-64). With no
+        // reader the switch is effectively off.
+        var barcodeOn = keyReader is not null && (context.Overrides.AccessKeyBarcode ?? settings.AccessKeyBarcode);
+        var barcode = barcodeOn ? keyReader!.Read(pdf) : null;
 
         var document = new LlmDocument("application/pdf", pdf);
         var attempts = new List<ExtractionAttempt>();
@@ -325,19 +350,31 @@ public sealed class InvoiceExtractor(
                     new ExtractionOutcome.InfrastructureFailure(ex.Kind, ex.HttpStatus, ex.RequestId, ex.Message, ex.HttpAttempts),
                     [],
                     null,
-                    null);
+                    null,
+                    barcode is null ? null : new KeyEvidence(null, null, barcode));
                 attempts.Add(failure);
-                return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, failure.Outcome, failure.Findings, failure.RawOutput);
+                return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, failure.Outcome, failure.Findings, failure.RawOutput, barcodeOn, failure.Key);
             }
 
             // The stop reason decides first: a refusal or a truncated answer must never be parsed
             // as if it were a complete one, and only a parsed candidate is ever validated (D-12).
-            ExtractionOutcome outcome = response.StopReason switch
+            // The barcode key replaces the model's key in the JSON before the strict parse, so a key of the wrong
+            // length or a missing member is fixed rather than schema_invalid. The raw text and the follow-up turns stay
+            // the model's own bytes: the follow-up text is part of the cache key.
+            KeyEvidence? evidence = barcode is null ? null : new KeyEvidence(null, null, barcode);
+            ExtractionOutcome outcome;
+            switch (response.StopReason)
             {
-                LlmStopReason.Refusal => new ExtractionOutcome.Refused(response.StopDetail),
-                LlmStopReason.MaxTokens => new ExtractionOutcome.Truncated(),
-                _ => Parse(response.Text),
-            };
+                case LlmStopReason.Refusal:
+                    outcome = new ExtractionOutcome.Refused(response.StopDetail);
+                    break;
+                case LlmStopReason.MaxTokens:
+                    outcome = new ExtractionOutcome.Truncated();
+                    break;
+                default:
+                    outcome = Parse(SubstituteKey(response.Text, barcode, out evidence));
+                    break;
+            }
 
             IReadOnlyList<ValidationFinding> findings = [];
             if (outcome is ExtractionOutcome.Success parsed)
@@ -349,7 +386,7 @@ public sealed class InvoiceExtractor(
                 }
             }
 
-            var attempt = new ExtractionAttempt(index, kind, promptVersion, outcome, findings, response.Text, response);
+            var attempt = new ExtractionAttempt(index, kind, promptVersion, outcome, findings, response.Text, response, evidence);
             attempts.Add(attempt);
             var budgetLeft = index < maxRepairs;
 
@@ -375,11 +412,11 @@ public sealed class InvoiceExtractor(
                     }
 
                     // Spent: what is still wrong is the last candidate that parsed, not the broken answer.
-                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput);
+                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, lastCandidate.Outcome, lastCandidate.Findings, lastCandidate.RawOutput, barcodeOn, lastCandidate.Key);
 
                 default:
                     // Success, a typed failure, an initial schema_invalid, or a validation failure with no budget left.
-                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, outcome, findings, response.Text);
+                    return Result(context, effective, model, maxRepairs, effort, maxTokens, attempts, outcome, findings, response.Text, barcodeOn, attempt.Key);
             }
         }
 
@@ -391,6 +428,56 @@ public sealed class InvoiceExtractor(
 
     private static IReadOnlyList<ValidationFinding> ErrorsOf(ExtractionAttempt attempt) =>
         [.. attempt.Findings.Where(f => f.Severity == FindingSeverity.Error)];
+
+    /// <summary>
+    /// Puts the barcode key into the model's JSON answer (D-64). Returns the text unchanged, with the evidence that
+    /// says why, when there is no barcode result, the barcode is unreadable or the text is not a JSON object; the
+    /// strict parse then reports a broken answer exactly as it does without a reader.
+    /// </summary>
+    private static string SubstituteKey(string text, BarcodeKeyResult? barcode, out KeyEvidence? evidence)
+    {
+        evidence = null;
+        if (barcode is null)
+        {
+            return text;
+        }
+
+        evidence = new KeyEvidence(null, null, barcode);
+        try
+        {
+            if (JsonNode.Parse(text) is not JsonObject root)
+            {
+                return text;
+            }
+
+            var modelKey = root["access_key"] is JsonValue member && member.TryGetValue<string>(out var value) ? value : null;
+            if (barcode.Status != BarcodeKeyStatus.Decoded || barcode.AccessKey is null)
+            {
+                evidence = new KeyEvidence(KeySources.ModelFallback, modelKey, barcode);
+                return text;
+            }
+
+            root["access_key"] = barcode.AccessKey;
+            evidence = new KeyEvidence(
+                string.Equals(modelKey, barcode.AccessKey, StringComparison.Ordinal) ? KeySources.BarcodeAgreed : KeySources.BarcodeCorrected,
+                modelKey,
+                barcode);
+            return root.ToJsonString();
+        }
+        catch (JsonException)
+        {
+            // Not JSON: the strict parse reports it exactly as it does without a reader.
+            evidence = new KeyEvidence(null, null, barcode);
+            return text;
+        }
+        catch (ArgumentException)
+        {
+            // .NET 10 raises this, lazily on the first member access, for a duplicate property name. The answer goes to
+            // the strict parse untouched and no key source is claimed.
+            evidence = new KeyEvidence(null, null, barcode);
+            return text;
+        }
+    }
 
     private static ExtractionOutcome Parse(string text)
     {
@@ -446,7 +533,9 @@ public sealed class InvoiceExtractor(
         IReadOnlyList<ExtractionAttempt> attempts,
         ExtractionOutcome outcome,
         IReadOnlyList<ValidationFinding> findings,
-        string? rawOutput) =>
+        string? rawOutput,
+        bool barcodeOn,
+        KeyEvidence? key) =>
         new(
             outcome,
             findings,
@@ -459,5 +548,7 @@ public sealed class InvoiceExtractor(
             effort,
             maxTokens,
             effective.OutputSchemaSha256,
-            context.ReferenceDate);
+            context.ReferenceDate,
+            barcodeOn,
+            key);
 }

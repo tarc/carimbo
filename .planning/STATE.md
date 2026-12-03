@@ -1,43 +1,42 @@
 ---
 gsd_state_version: "1.0"
 current_phase: 07
-current_phase_name: Deterministic checks
-status: planning
-stopped_at: Phase 06 complete, ready to plan Phase 07
-last_updated: "2026-11-29T23:20:26.952Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 06 complete, transitioned to Phase 07
-state_head: 0e7d622dcbc86b4d59295ca69df27e962b78e062
+status: completed
+stopped_at: Phase 07 complete — all phases complete
+last_updated: "2026-12-03T21:40:42.372Z"
+last_activity: 2026-12-03
+last_activity_desc: "Phase 07 shipped as PR #14"
+state_head: 7ba817ab958fbac430ecc34ac94f74f501acdf0d
 progress:
   total_phases: 8
-  completed_phases: 7
-  total_plans: 99
-  completed_plans: 99
-  percent: 88
+  completed_phases: 8
+  total_plans: 114
+  completed_plans: 114
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-29)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 07 — Deterministic checks
+**Current focus:** Phase 07 complete — last phase of the roadmap; next: /gsd-ship 07
 
 ## Current Position
 
-Phase: 07 — Deterministic checks
+Phase: 07
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-29 — Phase 06 complete, transitioned to Phase 07
+Status: All phases complete
+Last activity: 2026-12-03 -- Phase 07 shipped as PR #14
 
-Progress: [█████████░] 88%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 99
+- Total plans completed: 114
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -52,6 +51,7 @@ Progress: [█████████░] 88%
 | 04 | 12 | - | - |
 | 05 | 13 | - | - |
 | 06 | 21 | - | - |
+| 07 | 15 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -161,6 +161,21 @@ Progress: [█████████░] 88%
 | Phase 06 P17 | 55min | 3 tasks | 1 files |
 | Phase 06 P20 | 25 min | 2 tasks | 4 files |
 | Phase 06 P18 | 20 min | 3 tasks | 6 files |
+| Phase 07 P01 | 12 min | 2 tasks | 5 files |
+| Phase 07 P02 | 10 min | 3 tasks | 10 files |
+| Phase 07 P06 | 4 min | 2 tasks | 5 files |
+| Phase 07 P03 | 8 min | 3 tasks | 25 files |
+| Phase 07 P04 | 13 min | 3 tasks | 9 files |
+| Phase 07 P07 | 9 min | 3 tasks | 22 files |
+| Phase 07 P05 | 11 min | 3 tasks | 7 files |
+| Phase 07 P09 | 35 min | 2 tasks | 8 files |
+| Phase 07 P08 | 21 min | 3 tasks | 10 files |
+| Phase 07 P10 | n/a (human-run paid step) | 3 tasks | 83 files |
+| Phase 07 P11 | n/a (spans human-run paid steps) | 3 tasks | 6 files |
+| Phase 07 P12 | n/a (human gates) | 3 tasks | 3 files |
+| Phase 07 P13 | n/a (human gates) | 3 tasks | 3 files |
+| Phase 07 P14 | n/a | 3 tasks | 3 files |
+| Phase 07 P15 | n/a (docs plan, CI checkpoint) | 4 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -320,6 +335,30 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-20: both test runs published as recorded; paired McNemar on the test text row is inconclusive (b 0, c 4, p 1/8); Phase 6 spend US$7.96697310 recorded, US$8.10559960 corrected
 - [Phase 06]: Phase 6 spend cited as the billed total US$8.10559960 (not the recorded-convention US$7.96697310): D-61 — Attempt 1 of the Sonnet test run billed US$0.13862650 that the runner did not count
 - [Phase 06]: Sonnet test re-run after an infrastructure stop is allowed when every answered attempt is served from the cache: D-61 — The no-second-look rule protects answered cases; cache keys prove none was re-asked
+- [Phase 07]: D-64 to D-67 recorded before any Phase 7 paid step or test contact: barcode-first key (220 then 300 DPI, substitution before strict parsing, AccessKeyBarcode switch), recipient guard on approves, MEAS-01 as first-pass view (corrects CONTEXT D-12), test look procedure with FREEZE_SHA and count-misses
+- [Phase 07]: 07-02: CA1416 suppressed by a project-scoped NoWarn in Carimbo.Extraction, because class-level SupportedOSPlatform moves the warning to every caller
+- [Phase 07]: 07-02: a duplicate access_key member raises ArgumentException from JsonNode; caught narrowly, the answer reaches the strict parse unchanged with no key source
+- [Phase 07]: 07-02: model_access_key is recorded for barcode_agreed too, and Result.Key is the reported attempt's evidence
+- [Phase 07]: 07-06: get_policy takes no argument, so the recipient guard calls it with {}; on a match the model's approve stands as decided_by model with the guard record attached
+- [Phase 07]: 07-06: a failed or unreadable recipient guard call fails closed as tool_failed / ToolFailure, never the model's approve
+- [Phase 07]: 07-03: the reader is registered with TryAddSingleton after configureServices (a test host's AddSingleton wins); outcome.key is null exactly when effective.access_key_barcode is false; case_overrides layer per-case overrides on the run-wide ones and resume is checked per case
+- [Phase 07]: 07-04: key_source block is additive (no summary_version or grader_version bump); access_key_barcode is graded as the JSON spelling true/false of the echoed switch
+- [Phase 07]: 07-04: the full-dataset e2e sends every test-split case barcode-off through FULL_RUN_FLAGS and asserts barcode outcomes on dev cases only (D-64)
+- [Phase 07]: 07-07: decision-2 adds outcome.recipient_guard (null when the guard did not run) and decided_by recipient_guard; guard_override.json stays the status guard (dc-005), recipient_guard_override.json is the recipient guard (dc-004)
+- [Phase 07]: 07-07: the recipient guard's two calls are counted in guard_tool_calls from outcome.recipient_guard, and the summary reports recipient_guard {checked, overridden} beside accuracy and model_accuracy; grader and summary versions unchanged (additive, null on older runs)
+- [Phase 07]: 07-05: a report whose summary config has no access_key_barcodes replays with overrides.access_key_barcode false; count-misses (keyless, counts only, D-67) shares the _send path and exits 4 with no line on harness errors. Dev count: cases=54 with_miss=0.
+- [Phase 07]: repair_effect: first pass and final rows are taken over the same cases; excluded cases left out of both (07-09)
+- [Phase 07]: first_pass is attempt 0 graded like the final candidate and is labelled as not an independent repair-0 run (D-66, 07-09)
+- [Phase 07]: 07-08: a decision run is told apart by summary_version decision-summary-1; publish reads response.steps[].cache.key for it, and replay --report picks data/decision and the decision projection, refusing --ci-subset and --exclude
+- [Phase 07]: 07-08: just replay starts the Tools host on 127.0.0.1:5090 behind the replay Api (REPLAY_WITH_TOOLS=1) for decision reports, so just replay-all covers them; just decisions takes an optional model
+- [Phase 07]: 07-10: dev re-run with the barcode on moved no case (null result expected by D-64); gate baseline rebuilt from claude-haiku-5-5-dev-20261203t123038z, metrics unchanged; Phase 7 spend US$0
+- [Phase 07]: 07-11: live Haiku 5.5 decision run 8/8 on both views, US$0.00822860; dc-004 rejected by the model itself, so the recipient guard override is shown only by the scripted e2e and golden
+- [Phase 07]: 07-11: just decisions takes a reserve argument (human-decided Rule 3 fix) so a cap below the runner's default reserve of US$0.25 can run
+- [Phase 07]: 07-12: Haiku 5.5 test look taken once (US$0.01543561); compare with Phase 6 shows no significant change (exact McNemar b=0 c=1 p=1); barcode removed two repairs, access_key stays 97/100 (D-09)
+- [Phase 07]: 07-13: Sonnet 5.5 test look taken once and published as measured: no change versus Phase 6 (exact McNemar b=0, c=0, p=1); barcode shows in fewer attempts (141 vs 150), not in correct invoices (D-09, D-52)
+- [Phase 07]: 07-14: the repair-0 dev run is published as an independent sample, labelled per D-66 (compare inconclusive, p 1)
+- [Phase 07]: D-68 records the Phase 7 outcome as null results; Phase 7 spend US$0.69386321 of the US$5 cap
+- [Phase 07]: Phase 7 measured outcomes: both test looks null (Haiku text 57/60 vs 56/60, inconclusive; Sonnet 60/60, no change); barcode corrected 2 Haiku and 8 Sonnet test keys; MEAS-01 first pass 30/54 vs final 32/54
 
 ### Pending Todos
 
@@ -333,12 +372,16 @@ None yet.
 - [Phase 2]: Code review warnings WR-02 to WR-06 and info items IN-01 to IN-08 stay open (02-REVIEW-DISPOSITION.md); none blocked verification. WR-02 (recipient UF "EX" for exports flagged UF_UNKNOWN) and WR-06 (schema-check cannot see new or staged artifacts) are the ones most likely to matter later.
 - [Phase 2]: The 02-13 re-review (02-REVIEW.md, now scoped to the 02-13 delta) adds WR-01 (test_danfe_labels totals-label substring checks cannot fail for VALOR DO ICMS, BASE DE CÁLCULO DO ICMS, DESCONTO) and WR-02 (the recipient-name rule truncates a name containing " - "). Also: RepairFeedback REGIME_CODE_MISMATCH still says "CST column" (a fix needs a new repair-prompt version), and extract-003 is unmeasured live until the next paid run.
 - [Phase 03]: Code review warnings WR-01 to WR-05 and info items IN-01 to IN-03 stay open (03-REVIEW-DISPOSITION.md); none blocked verification.
-- [Phase 03.1]: Code review info items IN-01 to IN-18 stay open (03.1-REVIEW-DISPOSITION.md); all 11 warnings were fixed. The live dc-004 miss (model approved an invoice addressed to another company while citing both ids) is an open, undecided question: a deterministic recipient check or a stronger model comparison. The thinking-block echo is unverified against the live API (D-38); the default claude-haiku-4-5 does not think.
+- [Phase 03.1]: Code review info items IN-01 to IN-18 stay open (03.1-REVIEW-DISPOSITION.md); all 11 warnings were fixed. The live dc-004 miss (model approved an invoice addressed to another company while citing both ids) was resolved in Phase 7 by the deterministic recipient guard (D-65). The thinking-block echo is unverified against the live API (D-38); the default claude-haiku-4-5 does not think.
 - [Phase 04]: Code review warnings WR-01 to WR-04 and info items IN-01 to IN-08 stay open (04-REVIEW-DISPOSITION.md); none blocked verification. WR-01 (`dataset-build --out DIR` deletes unlisted .xml and .pdf files in DIR) and WR-04 (twin `barcode_unreadable` tag inherited from the base can contradict the twin's own flag) are the ones most likely to matter for Phase 5 grading.
 - [Phase 04]: The blur severe/mild contrast is thin (IN-07): one reader transcribed sigma 1.8 and 1.2 equally well. data/dataset is 19,562,414 bytes, 437,586 below the 20,000,000 cap, so any new twin or rendering needs a size decision first (CONTEXT D-12).
 - [Phase 05]: Code review CR-01, WR-01 to WR-04 and IN-01 to IN-06 and IN-08 are fixed; IN-07 was skipped by choice, because the tag list is frozen (05-REVIEW-DISPOSITION.md). D-49 records the follow-ups, including the `--allow-test-split` barrier that Phase 6 must pass deliberately for its first `test` run.
 - [Phase 05]: Found while fixing the flaky toolbox test (quick 261106-5r4): under heavy load, one connect timeout at origin/main surfaced as `protocol_error` rather than `timeout`, so `McpAgentToolbox.Map` can misclassify it. Seen once in 120 runs, cause not investigated, not fixed.
 - [Phase 05]: The dev run stopped at the US$2.50 cap at 51 of 54 cases, against a US$1.2 to 2.2 estimate, because 35 of 51 cases used all three attempts. Phase 6 budgets for a paid full-dataset run should start from US$0.045 per case on this model, not from the skeleton estimate.
+
+- [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 stay open (07-REVIEW-DISPOSITION.md); none blocked verification. WR-01: `model_access_key_correct` is false when the model gave no key, which biases `key_source.model_key_correct`. WR-02: a recipient-guard tool failure drops the status guard's record, so the guard counts undercount. WR-03: the gate's replay identity does not include the barcode switch.
+- [Phase 7]: `usd8` in `python/src/carimbo_evals/results.py` prints a zero as `0E-8`; fix with `format(value, "f")` and a zero test when the results tool is next touched (deferred-items.md).
+- [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 
 ### Quick Tasks Completed
 
@@ -374,6 +417,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T23:40:00Z
-Stopped at: Phase 06 complete, ready to plan Phase 07
+Last session: 2026-12-03T19:30:00.000Z
+Stopped at: Phase 07 complete — all phases complete
 Resume file: None

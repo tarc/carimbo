@@ -1,5 +1,5 @@
 {
-  "contract_version": "3",
+  "contract_version": "4",
   "case_id": "golden-request",
   "reference_date": "2026-10-01",
   "document": {
@@ -13,6 +13,7 @@
     "cache_mode": "off",
     "replicate_salt": "golden-1",
     "effort": "medium",
-    "max_tokens": 32000
+    "max_tokens": 32000,
+    "access_key_barcode": false
   }
 }

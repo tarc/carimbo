@@ -8,6 +8,15 @@ spent (T-05-21).
 
 The seeded answers come from the corruption catalogue the pytest self-tests use
 (``carimbo_evals.corruptions.corrupted``), so this proof cannot drift from them (T-05-22).
+
+The scripted Api decodes the access key barcode of every PDF it is allowed to (Phase 7). DECISIONS
+D-64 forbids any gate run before the freeze from depending on that decoder's result for a
+test-split PDF, so in this file no test-split PDF reaches the decoder: every run that selects
+test-split cases passes ``--allow-test-split`` together with ``--test-split-barcode-off``
+(``FULL_RUN_FLAGS``), and ``_assert_test_split_barcode_off`` checks after each run that the
+switch was sent and echoed off. Test-split expected statuses are those of the pre-Phase-7
+pipeline. Barcode outcomes (``key_source``, ``barcode_status``, correction and fallback) are
+asserted on dev cases only.
 """
 
 from __future__ import annotations
@@ -41,6 +50,9 @@ STARTUP_TIMEOUT_S = 180.0
 # At scripted usage a full run with repairs exceeds the default US$1.00 cap (it stops at case 75
 # of 154), so every scripted run here passes a higher cap. Nothing is spent: the model is scripted.
 MAX_COST_USD = "100"
+# Every run that selects test-split cases lifts the D-48 refusal and sends their barcode switch off
+# (D-64), so no test-split PDF reaches the decoder. Dev cases keep the barcode on.
+FULL_RUN_FLAGS = ("--allow-test-split", "--test-split-barcode-off")
 
 # Kinds the real validators let through as success (silent) and kinds they end validation_failed.
 SILENT = ("text_near_miss", "text_wrong", "tax_code_wrong", "date_wrong")
@@ -298,12 +310,45 @@ def _row(summary: dict[str, Any], scope: str, name: str) -> tuple[int, int]:
     return row["cases"], row["invoices"]
 
 
+def _assert_test_split_barcode_off(run_dir: Path, summary: dict[str, Any]) -> None:
+    """Prove that no test-split decode ran and every dev case ran with the barcode on (D-64).
+
+    The only reads of test-split key fields in this file: the request override, the echoed switch,
+    the absent key evidence, and the graded key fields and key_source scope that follow from them.
+    None of them carries a decode result.
+    """
+    splits = {case["case_id"]: case["split"] for case in _manifest()["cases"]}
+    lines = (run_dir / "cases.jsonl").read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines]
+    assert len(records) == 154
+    for record in records:
+        overrides = record["request"].get("overrides") or {}
+        response = record["response"]
+        if splits[record["case_id"]] == "test":
+            assert overrides.get("access_key_barcode") is False, record["case_id"]
+            if response is not None:
+                assert response["effective"]["access_key_barcode"] is False, record["case_id"]
+                assert response["outcome"]["key"] is None, record["case_id"]
+        else:
+            assert "access_key_barcode" not in overrides, record["case_id"]
+            if response is not None:
+                assert response["effective"]["access_key_barcode"] is True, record["case_id"]
+    for case in summary["cases"]:
+        if splits[case["case_id"]] == "test":
+            assert case["access_key_barcode"] == "false", case["case_id"]
+            assert case["key_source"] is None and case["barcode_status"] is None, case["case_id"]
+    test_block = summary["key_source"]["test"]
+    assert test_block["rows"] == {}
+    assert test_block["unassigned"] == 0
+    assert test_block["model_key_correct"]["n"] == 0
+
+
 def test_ground_truth_for_all_154_cases_grades_to_a_full_summary(
     work_dir: Path, host: tuple[str, str], responses_dir: Path
 ) -> None:
     write_answers(responses_dir, truth_answers())
     run_dir = work_dir / "runs" / "run-truth"
-    summary = _run_and_grade(host, run_dir, "run-truth", "--allow-test-split")
+    summary = _run_and_grade(host, run_dir, "run-truth", *FULL_RUN_FLAGS)
 
     assert len(_recorded_ids(run_dir)) == 154
     assert summary["counts"]["success"] == 154
@@ -331,6 +376,18 @@ def test_ground_truth_for_all_154_cases_grades_to_a_full_summary(
     assert Decimal(summary["totals"]["cost_usd"]) > 0
     assert summary["dataset"]["version"] == "dataset-001"
 
+    # Phase 7: the test split was sent barcode-off and the dev split on (D-64).
+    _assert_test_split_barcode_off(run_dir, summary)
+    assert summary["config"]["access_key_barcodes"] == ["false", "true"]
+    dev = [case for case in summary["cases"] if case["split"] == "dev"]
+    assert all(case["access_key_barcode"] == "true" for case in dev)
+    # The model answered the ground truth, so no dev key needs correcting (CONTEXT D-01, D-03).
+    assert {case["key_source"] for case in dev} <= {"barcode_agreed", "model_fallback"}
+    assert not any(case["key_source"] == "barcode_corrected" for case in dev)
+    block = summary["key_source"]["dev"]
+    in_rows = sum(row["cases"] + row["excluded"] for row in block["rows"].values())
+    assert in_rows + block["unassigned"] == len(dev)
+
 
 def _grade_into(run_dir: Path, out_dir: Path, *extra: str) -> subprocess.CompletedProcess[str]:
     return _evals(
@@ -347,20 +404,52 @@ def _grade_into(run_dir: Path, out_dir: Path, *extra: str) -> subprocess.Complet
     )
 
 
+def _expect_barcode_outcomes(
+    graded: dict[str, dict[str, Any]], statuses: dict[str, str], tags: dict[str, str | None]
+) -> None:
+    """Settle the expected status of each dev digit_transposition case from the run's key_source.
+
+    The scripted Api decodes the barcode for real. A dev case whose barcode decodes is corrected to
+    the DANFE's key and ends success and correct; one whose barcode is unreadable keeps the
+    transposed model key and ends validation_failed (``model_fallback``). Anything else fails. Test
+    cases are not looked at: they were sent barcode-off and keep their pre-Phase-7 statuses.
+    """
+    readable = {case["case_id"]: case["barcode_readable"] for case in _manifest()["cases"]}
+    corrected: list[str] = []
+    fallback: list[str] = []
+    for case_id, tag in sorted(tags.items()):
+        if tag != "digit_transposition" or graded[case_id]["split"] != "dev":
+            continue
+        source = graded[case_id]["key_source"]
+        if source == "barcode_corrected":
+            corrected.append(case_id)
+            statuses[case_id], tags[case_id] = "success", None
+        elif source == "model_fallback":
+            fallback.append(case_id)
+        else:
+            pytest.fail(f"{case_id}: a transposed key ended with key_source {source!r}")
+    assert corrected and fallback, (corrected, fallback)
+    assert all(readable[case_id] is True for case_id in corrected), corrected
+    assert all(readable[case_id] is False for case_id in fallback), fallback
+
+
 def test_seeded_answers_prove_summary_tags_silent_errors_and_compare(
     work_dir: Path, host: tuple[str, str], responses_dir: Path
 ) -> None:
     write_answers(responses_dir, truth_answers())
     truth_dir = work_dir / "runs" / "run-truth-for-compare"
-    _run_and_grade(host, truth_dir, "run-truth", "--allow-test-split")
+    truth_summary = _run_and_grade(host, truth_dir, "run-truth", *FULL_RUN_FLAGS)
+    _assert_test_split_barcode_off(truth_dir, truth_summary)
 
     answers, statuses, tags = seeded_answers()
     write_answers(responses_dir, answers)
     seeded_dir = work_dir / "runs" / "run-seeded"
-    summary = _run_and_grade(host, seeded_dir, "run-seeded", "--allow-test-split")
+    summary = _run_and_grade(host, seeded_dir, "run-seeded", *FULL_RUN_FLAGS)
+    _assert_test_split_barcode_off(seeded_dir, summary)
 
     graded = {case["case_id"]: case for case in summary["cases"]}
     assert set(graded) == set(statuses)
+    _expect_barcode_outcomes(graded, statuses, tags)
     for case_id, status in statuses.items():
         case = graded[case_id]
         assert case["status"] == status, case_id

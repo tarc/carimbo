@@ -33,6 +33,7 @@ CONFIG_KEYS = (
     "replicate_salts",
     "schema_sha256s",
     "pricing_versions",
+    "access_key_barcodes",
 )
 REGRADE_HINT = (
     "regrade both runs with the current grader: "

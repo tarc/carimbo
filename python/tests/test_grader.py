@@ -788,6 +788,7 @@ def test_summary_carries_config_totals_latency_and_dataset(tmp_path: Path) -> No
         "pricing_versions": ["pricing-001"],
         "cache_modes": [],
         "replicate_salts": [],
+        "access_key_barcodes": [],
     }
     assert summary["totals"] == {
         "input_tokens": 3000,

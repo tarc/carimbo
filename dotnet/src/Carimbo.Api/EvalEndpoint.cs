@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Carimbo.Domain;
 using Carimbo.Extraction;
+using Carimbo.Extraction.Barcode;
 using Carimbo.Llm;
 using Carimbo.Validation;
 using Microsoft.AspNetCore.Http.Features;
@@ -27,7 +28,7 @@ internal static class EvalEndpoint
     internal const long MaxBodyBytes = 10 * 1024 * 1024;
 
     private const string ApiKeyHeader = "X-Api-Key";
-    private const string ContractVersion = "3";
+    private const string ContractVersion = "4";
     private const string PdfMediaType = "application/pdf";
 
     /// <summary>
@@ -202,6 +203,19 @@ internal static class EvalEndpoint
             maxTokens = cap;
         }
 
+        // The pipeline switch (D-64): JSON true or false only, absent and JSON null leave the host's setting. The message
+        // is fixed text and never the submitted value (T-07-08).
+        bool? accessKeyBarcode = null;
+        if (request.Overrides?.AccessKeyBarcode is { ValueKind: not JsonValueKind.Null } suppliedSwitch)
+        {
+            if (suppliedSwitch.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                return Invalid("overrides.access_key_barcode", "must be true or false.");
+            }
+
+            accessKeyBarcode = suppliedSwitch.GetBoolean();
+        }
+
         var buffer = new byte[(request.Document.ContentBase64.Length * 3 / 4) + 3];
         if (!Convert.TryFromBase64String(request.Document.ContentBase64, buffer, out var written))
         {
@@ -232,6 +246,7 @@ internal static class EvalEndpoint
                     MaxRepairs = maxRepairs,
                     Effort = effort,
                     MaxTokens = maxTokens,
+                    AccessKeyBarcode = accessKeyBarcode,
                 },
             };
             var result = await extractor.ExtractAsync(pdf, extractionContext, context.RequestAborted);
@@ -442,7 +457,8 @@ internal sealed record EvalOverrides(
     JsonElement? Model = null,
     JsonElement? MaxRepairs = null,
     JsonElement? Effort = null,
-    JsonElement? MaxTokens = null);
+    JsonElement? MaxTokens = null,
+    JsonElement? AccessKeyBarcode = null);
 
 internal sealed record EvalDocument(string MediaType, string ContentBase64);
 
@@ -523,7 +539,8 @@ internal sealed record EvalResponse(
                 pricingVersion,
                 result.ReferenceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 cacheMode,
-                replicateSalt),
+                replicateSalt,
+                result.AccessKeyBarcode),
             EvalOutcome.From(result),
             attempts,
             usage,
@@ -548,22 +565,45 @@ internal sealed record EvalEffective(
     string PricingVersion,
     string ReferenceDate,
     string CacheMode,
-    string? ReplicateSalt);
+    string? ReplicateSalt,
+    bool AccessKeyBarcode);
 
 internal sealed record EvalOutcome(
     string Status,
     JsonNode? Invoice,
     IReadOnlyList<EvalFinding> Findings,
     EvalFailure? Failure,
-    string? RawOutput)
+    string? RawOutput,
+    EvalKey? Key)
 {
+    /// <summary>The key evidence is null exactly when the barcode switch the request ran with was off (D-64).</summary>
     public static EvalOutcome From(ExtractionResult result) => new(
         result.Outcome.Status,
         EvalAttempt.InvoiceOf(result.Outcome),
         [.. result.Findings.Select(EvalFinding.From)],
         EvalAttempt.DescribeFailure(result.Outcome),
-        result.RawOutput);
+        result.RawOutput,
+        result.AccessKeyBarcode && result.Key is { } key ? EvalKey.From(key) : null);
 }
+
+/// <summary>
+/// Where the access key came from (D-01, D-11): the source, the model's own reading and the barcode decode. A key
+/// source is null when the attempt produced no parsed candidate.
+/// </summary>
+internal sealed record EvalKey(string? KeySource, string? ModelAccessKey, EvalBarcode Barcode)
+{
+    public static EvalKey From(KeyEvidence evidence) => new(
+        evidence.KeySource,
+        evidence.ModelAccessKey,
+        new EvalBarcode(
+            JsonNamingPolicy.SnakeCaseLower.ConvertName(evidence.Barcode.Status.ToString()),
+            evidence.Barcode.AccessKey,
+            evidence.Barcode.Dpi,
+            evidence.Barcode.Reason));
+}
+
+/// <summary>The barcode decode: <c>decoded</c> with a key and a resolution, or <c>unreadable</c> with one fixed reason.</summary>
+internal sealed record EvalBarcode(string Status, string? AccessKey, int? Dpi, string? Reason);
 
 internal sealed record EvalFinding(string Field, string RuleId, string Expected, string Actual, string Severity)
 {

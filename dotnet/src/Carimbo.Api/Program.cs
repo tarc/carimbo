@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Carimbo.Agent;
 using Carimbo.Extraction;
+using Carimbo.Extraction.Barcode;
 using Carimbo.Llm;
 using Carimbo.Validation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -131,7 +132,8 @@ public static class CarimboApi
             services.GetRequiredService<ILlmGateway>(),
             services.GetRequiredService<ExtractionContract>(),
             services.GetRequiredService<ExtractionSettings>(),
-            services.GetRequiredService<InvoiceValidator>()));
+            services.GetRequiredService<InvoiceValidator>(),
+            services.GetService<IAccessKeyBarcodeReader>()));
 
         // Like the extractor: a factory over the decorated gateway, so a host without a gateway still starts.
         builder.Services.AddSingleton<IDecisionAgent>(services => new AgentRunner(
@@ -141,6 +143,10 @@ public static class CarimboApi
             services.GetRequiredService<AgentContract>()));
         builder.Services.AddSingleton(pricingTable);
         configureServices?.Invoke(builder.Services);
+
+        // After the host callback, so a test host's own reader wins. One reader serves every request, replay mode
+        // included: the decode is pure and never touches the model (D-64).
+        builder.Services.TryAddSingleton<IAccessKeyBarcodeReader, PdfiumZxingKeyReader>();
 
         // After the host callback, so a test host's own toolbox wins. One MCP session per run, never shared.
         builder.Services.TryAddSingleton<IAgentToolbox>(_ => new McpAgentToolbox(

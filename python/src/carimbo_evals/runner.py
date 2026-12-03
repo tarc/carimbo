@@ -28,12 +28,12 @@ import httpx2
 from carimbo_evals.money import parse_cost
 
 RECORD_VERSION = 3
-CONTRACT_VERSION = "3"
+CONTRACT_VERSION = "4"
 MANIFEST_NAME = "manifest.json"
 EVAL_PATH = "/eval/extractions"
 DECISION_PATH = "/eval/decisions"
 DECISION_RECORD_VERSION = 1
-DECISION_CONTRACT_VERSION = "decision-1"
+DECISION_CONTRACT_VERSION = "decision-2"
 DEFAULT_MAX_COST_USD = Decimal("1.00")
 DEFAULT_RESERVE_USD = Decimal("0.25")
 STOPPED_COST_CAP = "cost_cap"
@@ -212,7 +212,7 @@ def build_payload(
     reference_date: str | None,
     overrides: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """The request body of eval contract 3 for one case.
+    """The request body of eval contract 4 for one case.
 
     ``reference_date`` and ``overrides`` are omitted when ``None`` (``overrides`` also when empty),
     so the host defaults apply. ``data/contract/eval-request.json`` is checked against this builder
@@ -262,7 +262,7 @@ def discover_decision_cases(cases_dir: Path) -> list[DecisionCaseRef]:
 
 
 def build_decision_payload(case_id: str, overrides: Mapping[str, Any] | None) -> dict[str, Any]:
-    """The request body of eval contract decision-1 for one case (D-36).
+    """The request body of eval contract decision-2 for one case (D-36).
 
     ``overrides`` is omitted when ``None`` or empty. There is no document and no reference date:
     the endpoint loads the case itself.
@@ -460,23 +460,46 @@ def _recorded_overrides(record: dict[str, Any]) -> dict[str, Any] | None:
     return recorded if isinstance(recorded, dict) and recorded else None
 
 
+def overrides_for_case(
+    case_id: str,
+    overrides: Mapping[str, Any] | None,
+    case_overrides: Mapping[str, Mapping[str, Any]] | None,
+) -> dict[str, Any] | None:
+    """The overrides one case is sent with: the run-wide ones plus its own entry, which wins.
+
+    ``None`` when the result is empty, so a case with nothing to send carries no ``overrides``
+    member and records ``request.overrides`` as null, exactly as before ``case_overrides`` existed.
+    """
+    merged: dict[str, Any] = dict(overrides or {})
+    if case_overrides:
+        merged.update(case_overrides.get(case_id) or {})
+    return merged or None
+
+
 def _require_same_overrides(
-    cases_path: Path, existing: list[dict[str, Any]], overrides: dict[str, Any] | None
+    cases_path: Path,
+    existing: list[dict[str, Any]],
+    overrides: dict[str, Any] | None,
+    case_overrides: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> None:
     """Refuse to mix cache configurations inside one run directory (T-03-11).
 
-    Nothing has been written when this raises (the torn tail of ``cases.jsonl`` is only dropped
-    after this check passes). A missing, null or empty ``request.overrides``
-    (record_version 2 included) and an empty current dict all mean "no overrides".
+    Each existing record is compared with the overrides its own case would be sent with now
+    (the run-wide ones plus that case's ``case_overrides`` entry), so a resume with another
+    option is refused case by case. Nothing has been written when this raises (the torn tail of
+    ``cases.jsonl`` is only dropped after this check passes). A missing, null or empty
+    ``request.overrides`` (record_version 2 included) and an empty current dict all mean "no
+    overrides".
     """
     for record in existing:
         recorded = _recorded_overrides(record)
-        if recorded != (overrides or None):
+        expected = overrides_for_case(record["case_id"], overrides, case_overrides)
+        if recorded != expected:
             raise RunConfigMismatchError(
                 f"{cases_path}: its records were requested with overrides "
                 f"{json.dumps(recorded, sort_keys=True)} but this run uses "
-                f"{json.dumps(overrides or None, sort_keys=True)}; resume with the same "
-                "flags or choose another --out"
+                f"{json.dumps(expected, sort_keys=True)} for case {record['case_id']}; resume "
+                "with the same flags or choose another --out"
             )
 
 
@@ -517,6 +540,7 @@ async def run_cases(
     resume: bool = False,
     reference_date: str | None = None,
     overrides: dict[str, Any] | None = None,
+    case_overrides: Mapping[str, Mapping[str, Any]] | None = None,
     transport: httpx2.AsyncBaseTransport | None = None,
     on_record: Callable[[dict[str, Any]], None] | None = None,
     spec: RunSpec = EXTRACTION_SPEC,
@@ -559,6 +583,12 @@ async def run_cases(
     ``overrides`` (D-29, for example ``{"cache_mode": "read_only"}``) is sent as the request's
     ``overrides`` member, stored under ``request.overrides`` of every record and in ``run.json``;
     ``None`` or an empty dict sends no ``overrides`` member and the host defaults apply.
+
+    ``case_overrides`` maps a case id to overrides sent with that case only, on top of the
+    run-wide ones (the case's entry wins). Every other case is sent exactly as before, and each
+    record's ``request.overrides`` holds what its own case was sent with. It is how the
+    ``--test-split-barcode-off`` option keeps the barcode decoder away from test-split PDFs
+    (DECISIONS D-64); a resume checks every existing record against its own case's overrides.
     """
     overrides = overrides or None
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -572,7 +602,7 @@ async def run_cases(
                 "or choose another --out"
             )
         existing, torn_tail = _load_existing(cases_path)
-        _require_same_overrides(cases_path, existing, overrides)
+        _require_same_overrides(cases_path, existing, overrides, case_overrides)
 
     started_at = _now()
     spent = Decimal(0)
@@ -691,7 +721,15 @@ async def run_cases(
 
         async def one(case: Any) -> None:
             nonlocal completed, harness_errors
-            record = await _run_one(client, case, run_id, api_key, reference_date, overrides, spec)
+            record = await _run_one(
+                client,
+                case,
+                run_id,
+                api_key,
+                reference_date,
+                overrides_for_case(case.case_id, overrides, case_overrides),
+                spec,
+            )
             # No await below: the record is written and accounted for atomically, so a
             # cancellation can never leave a partial line.
             sink.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")

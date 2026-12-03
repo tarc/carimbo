@@ -1,5 +1,5 @@
 {
-  "contract_version": "decision-1",
+  "contract_version": "decision-2",
   "case_id": "dc-005",
   "trace_id": "7c1d3e5f9a2b4c6d8e0f1a2b3c4d5e6f",
   "effective": {
@@ -54,6 +54,7 @@
         "latency_ms": 0
       }
     },
+    "recipient_guard": null,
     "tool_failure": null,
     "failure": null,
     "raw_output": "{\"evidence\":[{\"source\":\"get_invoice\",\"ref\":\"recipient.tax_id\",\"value\":\"CARIMBO0000177\"},{\"source\":\"get_policy\",\"ref\":\"buyer_cnpj\",\"value\":\"CARIMBO0000177\"}],\"reason\":\"The recipient is the buyer and no rule matches.\",\"outcome\":\"approve\",\"cause\":\"none\"}"

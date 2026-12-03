@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "374e49ce8269987fd6bdc106732ef630d4736b76f99a73e77fdb10e0b0014cd6",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "e923dfb0e361001ed923b54a09e2caedece926c0a3ff397fa858f92397149b49",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:03.976Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002231260794945895000180550020003578061059260251\u0022,\u0022number\u0022:357806,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002294945895000180\u0022,\u0022name\u0022:\u0022Guerra SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022416004433882\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250242842000128\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Pinto IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022518698588459\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00162\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002237.8090\u0022,\u0022unit_price\u0022:\u002238.9700\u0022,\u0022total\u0022:\u00221473.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00285\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002222.1200\u0022,\u0022unit_price\u0022:\u002259.3200\u0022,\u0022total\u0022:\u00221312.16\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222785.58\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222785.58\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002231260794945895000180550020003578061059260251\u0022,\u0022number\u0022:357806,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-07-04\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002294945895000180\u0022,\u0022name\u0022:\u0022Guerra SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022416004433882\u0022,\u0022uf\u0022:\u0022MG\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002250242842000128\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Pinto IND\u00DASTRIA SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022518698588459\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00162\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220400\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002237.8090\u0022,\u0022unit_price\u0022:\u002238.9700\u0022,\u0022total\u0022:\u00221473.42\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00285\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002222.1200\u0022,\u0022unit_price\u0022:\u002259.3200\u0022,\u0022total\u0022:\u00221312.16\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00222785.58\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00222785.58\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 647,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7626,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg6uMokPwSwVhaWineW",
+    "latency_ms": 4126.2324,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.02830900",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

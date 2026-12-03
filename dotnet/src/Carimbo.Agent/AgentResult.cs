@@ -30,6 +30,9 @@ public enum AgentDecidedBy
 
     /// <summary>The step budget ran out; code escalated with cause step_budget_exhausted.</summary>
     StepBudget,
+
+    /// <summary>The recipient guard replaced an approve with reject / none: the extracted recipient is not the buyer (D-65).</summary>
+    RecipientGuard,
 }
 
 /// <summary>
@@ -62,6 +65,18 @@ public sealed record AgentStep(
 /// <summary>The status guard's result: the status it read, whether it changed the model's verdict, and its own call.</summary>
 public sealed record AgentGuard(string ExtractionStatus, bool Overridden, AgentToolCall ToolCall);
 
+/// <summary>
+/// The recipient guard's result (D-65): the recipient tax id and the buyer CNPJ it compared with rule 2's ordinal
+/// comparison, whether they matched, whether the model's approve was replaced by reject, and its own two calls.
+/// </summary>
+public sealed record AgentRecipientGuard(
+    string RecipientTaxId,
+    string BuyerCnpj,
+    bool Matched,
+    bool Overridden,
+    AgentToolCall InvoiceCall,
+    AgentToolCall PolicyCall);
+
 /// <summary>The tool failure behind a tool_failed escalation. <paramref name="Source"/> is "model", "guard" or "list".</summary>
 public sealed record AgentToolFailure(string Tool, string Source, string ErrorKind, string ErrorMessage);
 
@@ -83,4 +98,5 @@ public sealed record AgentResult(
     string PromptVersion,
     int MaxSteps,
     string SchemaSha256,
-    string? ToolsSha256);
+    string? ToolsSha256,
+    AgentRecipientGuard? RecipientGuard = null);

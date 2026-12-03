@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "3ff058a94f4e2f0e42fb44e7bf56130fa70b85bdd3d5ea5d29b6fe3e4a800247",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "bde5edda415b353338ba35e131b992adcd19c0895c1565245af394a2ccfad6de",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T17:57:47.949Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002233260483316602000180550090003790271677012370\u0022,\u0022number\u0022:379027,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-04-30\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002283316602000180\u0022,\u0022name\u0022:\u0022Fernandes COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022645945775785\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002234730399000188\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Costela COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022991376271238\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00191\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.4600\u0022,\u0022unit_price\u0022:\u0022316.0660\u0022,\u0022total\u0022:\u002216896.89\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00286\u0022,\u0022description\u0022:\u0022CANETA ESFEROGRAFICA AZUL\u0022,\u0022ncm\u0022:\u002296081000\u0022,\u0022cst_csosn\u0022:\u0022051\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u002210.8500\u0022,\u0022unit_price\u0022:\u0022137.5870\u0022,\u0022total\u0022:\u00221492.82\u0022,\u0022icms_base\u0022:\u00221492.82\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022179.15\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00312\u0022,\u0022description\u0022:\u0022LAMPADA LED 9W\u0022,\u0022ncm\u0022:\u002285395200\u0022,\u0022cst_csosn\u0022:\u0022051\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002226.0633\u0022,\u0022unit_price\u0022:\u002290.4100\u0022,\u0022total\u0022:\u00222356.38\u0022,\u0022icms_base\u0022:\u00222356.38\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022282.78\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00488\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002224.0900\u0022,\u0022unit_price\u0022:\u0022101.8860\u0022,\u0022total\u0022:\u00222454.43\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00223849.20\u0022,\u0022icms_amount\u0022:\u0022461.93\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002223200.52\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002223200.52\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-05-30\u0022,\u0022amount\u0022:\u002211600.26\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-06-29\u0022,\u0022amount\u0022:\u002211600.26\u0022}]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002233260483316602000180550090003790271677012370\u0022,\u0022number\u0022:379027,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-04-30\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002283316602000180\u0022,\u0022name\u0022:\u0022Fernandes COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022645945775785\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002234730399000188\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Costela COM\u00C9RCIO SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022991376271238\u0022,\u0022uf\u0022:\u0022SP\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00191\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.4600\u0022,\u0022unit_price\u0022:\u0022316.0660\u0022,\u0022total\u0022:\u002216896.89\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00286\u0022,\u0022description\u0022:\u0022CANETA ESFEROGRAFICA AZUL\u0022,\u0022ncm\u0022:\u002296081000\u0022,\u0022cst_csosn\u0022:\u0022051\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u002210.8500\u0022,\u0022unit_price\u0022:\u0022137.5870\u0022,\u0022total\u0022:\u00221492.82\u0022,\u0022icms_base\u0022:\u00221492.82\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022179.15\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00312\u0022,\u0022description\u0022:\u0022LAMPADA LED 9W\u0022,\u0022ncm\u0022:\u002285395200\u0022,\u0022cst_csosn\u0022:\u0022051\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002226.0633\u0022,\u0022unit_price\u0022:\u002290.4100\u0022,\u0022total\u0022:\u00222356.38\u0022,\u0022icms_base\u0022:\u00222356.38\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022282.78\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00488\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u0022050\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u002224.0900\u0022,\u0022unit_price\u0022:\u0022101.8860\u0022,\u0022total\u0022:\u00222454.43\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00223849.20\u0022,\u0022icms_amount\u0022:\u0022461.93\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002223200.52\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002223200.52\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-05-30\u0022,\u0022amount\u0022:\u002211600.26\u0022},{\u0022number\u0022:\u0022002\u0022,\u0022due_date\u0022:\u00222026-06-29\u0022,\u0022amount\u0022:\u002211600.26\u0022}]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 998,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7860,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXenRyfhujgWwv3Pnz1t",
+    "latency_ms": 5511.5181,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03240400",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

@@ -36,6 +36,7 @@ SCENARIOS = {
     "cache_hit",
     "cache_miss",
     "overrides",
+    "barcode_corrected",
 }
 STATUSES = {
     "success",
@@ -68,7 +69,7 @@ def test_there_are_golden_responses() -> None:
 def test_every_golden_response_parses_with_the_strict_models(path: Path) -> None:
     response = EvalResponse.model_validate_json(path.read_text(encoding="utf-8"))
 
-    assert response.contract_version == "3"
+    assert response.contract_version == "4"
 
 
 def test_an_extra_top_level_member_is_rejected() -> None:
@@ -148,6 +149,7 @@ def test_the_overrides_fixture_echoes_every_override_of_the_request() -> None:
     assert effective.replicate_salt == request.overrides.replicate_salt
     assert effective.effort == request.overrides.effort
     assert effective.max_tokens == request.overrides.max_tokens
+    assert effective.access_key_barcode == request.overrides.access_key_barcode
     assert effective.reference_date == request.reference_date
     assert _responses()["overrides"].case_id == request.case_id
 
@@ -172,11 +174,60 @@ def test_every_other_golden_echoes_the_host_default_max_tokens() -> None:
     assert all(r.effective.max_tokens == 16000 for r in others.values())
 
 
-def test_the_request_example_is_contract_3() -> None:
+def test_the_request_example_is_contract_4() -> None:
     request = EvalRequest.model_validate_json(REQUEST.read_text(encoding="utf-8"))
 
-    assert request.contract_version == "3"
+    assert request.contract_version == "4"
     assert request.overrides is not None
+    assert request.overrides.access_key_barcode is False
+
+
+def test_the_corrected_barcode_scenario_pins_the_key_evidence() -> None:
+    response = _responses()["barcode_corrected"]
+
+    assert response.effective.access_key_barcode is True
+    assert response.outcome.status == "success"
+    assert response.outcome.invoice is not None
+    key = response.outcome.key
+    assert key is not None
+    assert key.key_source == "barcode_corrected"
+    assert key.barcode.status == "decoded"
+    assert key.barcode.dpi == 220
+    assert key.barcode.reason is None
+    assert key.barcode.access_key == response.outcome.invoice.access_key
+    assert key.model_access_key is not None
+    assert key.model_access_key != response.outcome.invoice.access_key
+
+
+def test_an_extra_member_inside_the_key_evidence_is_rejected() -> None:
+    body = _load("barcode_corrected.json")
+    body["outcome"]["key"]["surprise"] = 1
+
+    with pytest.raises(ValidationError) as caught:
+        EvalResponse.model_validate_json(json.dumps(body))
+
+    assert "surprise" in str(caught.value)
+
+
+def test_a_missing_barcode_inside_the_key_evidence_is_rejected() -> None:
+    body = _load("barcode_corrected.json")
+    del body["outcome"]["key"]["barcode"]
+
+    with pytest.raises(ValidationError) as caught:
+        EvalResponse.model_validate_json(json.dumps(body))
+
+    assert "barcode" in str(caught.value)
+
+
+def test_every_golden_but_the_overrides_one_echoes_the_barcode_on() -> None:
+    responses = _responses()
+
+    others = {name: r for name, r in responses.items() if name != "overrides"}
+    assert others
+    assert all(r.effective.access_key_barcode is True for r in others.values())
+    assert all(r.outcome.key is not None for r in others.values())
+    assert responses["overrides"].effective.access_key_barcode is False
+    assert responses["overrides"].outcome.key is None
 
 
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda path: path.name)

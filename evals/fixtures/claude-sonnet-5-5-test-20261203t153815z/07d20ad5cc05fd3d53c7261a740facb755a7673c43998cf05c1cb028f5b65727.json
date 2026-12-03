@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "07d20ad5cc05fd3d53c7261a740facb755a7673c43998cf05c1cb028f5b65727",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "b209b754643742fe5fc19003fc4af450ee554e006be1f4af36ebb80edd83e1e5",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:26.955Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002241260195460520001935500200099689614721058299\u0022,\u0022number\u0022:996896,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-01-17\u0022,\u0022operation_nature\u0022:\u0022VENDA DE PRODUCAO DO ESTABELECIMENTO COM ENTREGA FUTURA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002295460520000193\u0022,\u0022name\u0022:\u0022Garcia CONTINENTAL IND\u00DASTRIA SERVI\u00C7OS da Paz SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022050146771138\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u0022YD528655000140\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Rosa FRONTEIRA PLANALTO COM\u00C9RCIO CENTRAL SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00196\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2 ELETROMECANICO DURABILIDADE MODELO GARANTIA PARA LOTE QUALIDADE AUTOEXTINGUIVEL\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002210.1049\u0022,\u0022unit_price\u0022:\u002249.1843\u0022,\u0022total\u0022:\u0022497.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022497.00\u0022,\u0022freight\u0022:\u0022122.71\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00229.13\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022610.58\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002241260195460520001935500200099689614721058299\u0022,\u0022number\u0022:996896,\u0022series\u0022:2,\u0022issue_date\u0022:\u00222026-01-17\u0022,\u0022operation_nature\u0022:\u0022VENDA DE PRODUCAO DO ESTABELECIMENTO COM ENTREGA FUTURA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002295460520000193\u0022,\u0022name\u0022:\u0022Garcia CONTINENTAL IND\u00DASTRIA SERVI\u00C7OS da Paz SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022050146771138\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u0022YD528655000140\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022da Rosa FRONTEIRA PLANALTO COM\u00C9RCIO CENTRAL SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RS\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00196\u0022,\u0022description\u0022:\u0022REGISTRO ESFERA LATAO 1/2 ELETROMECANICO DURABILIDADE MODELO GARANTIA PARA LOTE QUALIDADE AUTOEXTINGUIVEL\u0022,\u0022ncm\u0022:\u002284818095\u0022,\u0022cst_csosn\u0022:\u00220103\u0022,\u0022cfop\u0022:\u00226102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002210.1049\u0022,\u0022unit_price\u0022:\u002249.1843\u0022,\u0022total\u0022:\u0022497.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u0022497.00\u0022,\u0022freight\u0022:\u0022122.71\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00229.13\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u0022610.58\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 614,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7674,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg8Z3VK8G4nULfDDrEt",
+    "latency_ms": 4738.4349,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.02809900",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

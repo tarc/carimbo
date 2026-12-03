@@ -27,6 +27,7 @@ from typing import Any
 from carimbo_evals import compare
 from carimbo_evals.slices import SLICES
 from carimbo_evals.stats import nearest_rank
+from carimbo_evals.summary import KEY_SOURCES
 from carimbo_evals.tags import TAG_ORDER
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -535,6 +536,91 @@ def _render_tags(args: dict[str, str], repo_root: Path) -> str:
     return "\n".join(_table(["model", "row", *TAG_ORDER], rows))
 
 
+def _render_key_source(args: dict[str, str], repo_root: Path) -> str:
+    """One row per key source that occurs, then the unassigned and model-key counts (D-03, D-11).
+
+    A summary without a ``key_source`` block (a Phase 6 run) is refused, never shown as zeros.
+    """
+    scope = _scope(args["scope"])
+    summary = _load_summary(args["source"], repo_root)
+    block = _scope_block(summary, "key_source", scope)
+    rows = block.get("rows")
+    if not isinstance(rows, dict):
+        raise ResultsError(f"run {summary['run_id']} key_source.{scope}: expected a rows object")
+    stray = [name for name in rows if name not in KEY_SOURCES]
+    if stray:
+        raise ResultsError(f"key_source.{scope}: unknown key source {stray[0]!r}")
+    header = ["key source", "cases", "invoices", "correct", "rate", "95% CI"]
+    lines = _table(
+        header,
+        [
+            [name, *_counts_cells(_checked_counts(f"key_source.{scope}.{name}", rows[name]))]
+            for name in KEY_SOURCES
+            if name in rows
+        ],
+    )
+    model = block.get("model_key_correct")
+    if not isinstance(model, dict) or "correct" not in model or "n" not in model:
+        raise ResultsError(f"key_source.{scope}.model_key_correct: expected correct and n")
+    unassigned = block.get("unassigned")
+    if unassigned is None:
+        raise ResultsError(f"key_source.{scope}: expected unassigned")
+    return "\n".join(
+        [
+            *lines,
+            "",
+            f"Unassigned: {_int(unassigned)} cases ran with the barcode on and have no key source.",
+            f"The model's own key correct on {_int(model['correct'])} of {_int(model['n'])} cases "
+            "that carry one.",
+        ]
+    )
+
+
+def _render_repair_effect(args: dict[str, str], repo_root: Path) -> str:
+    """First pass against final over the same cases, then what repair fixed and damaged (D-66).
+
+    The first-pass row is labelled as what repair budget 0 yields on the same answers, and a line
+    below the table says it is not an independent repair-0 run. A summary without a
+    ``repair_effect`` block (before Phase 7) is refused, never shown as zeros.
+    """
+    scope = _scope(args["scope"])
+    summary = _load_summary(args["source"], repo_root)
+    block = _scope_block(summary, "repair_effect", scope)
+    where = f"run {summary['run_id']} repair_effect.{scope}"
+    first = _checked_counts(f"{where}.first_pass", block.get("first_pass"))
+    final = _checked_counts(f"{where}.final", block.get("final"))
+    for key in ("repaired_cases", "repair_fixed", "repair_damaged_cases"):
+        if key not in block:
+            raise ResultsError(f"{where}: expected {key}")
+    for key in ("repair_fixed_values", "repair_damaged_values"):
+        if key not in block:
+            raise ResultsError(f"{where}: expected {key}")
+    budgets = summary.get("config", {}).get("max_repairs")
+    budget = budgets[0] if isinstance(budgets, list) and len(budgets) == 1 else None
+    final_label = "final" if budget is None else f"final (repair budget {_int(budget)})"
+    lines = _table(
+        ["row", "cases", "invoices", "correct", "rate", "95% CI"],
+        [
+            ["first pass (repair budget 0 on the same answers)", *_counts_cells(first)],
+            [final_label, *_counts_cells(final)],
+        ],
+    )
+    return "\n".join(
+        [
+            *lines,
+            "",
+            f"Repaired cases: {_int(block['repaired_cases'])}.",
+            f"Fixed: {_int(block['repair_fixed'])} cases, {_int(block['repair_fixed_values'])} "
+            "values.",
+            f"Damaged: {_int(block['repair_damaged_cases'])} cases, "
+            f"{_int(block['repair_damaged_values'])} values.",
+            "",
+            "The first pass is attempt 0 graded like the final answer: what repair budget 0 "
+            "yields on the same first answers, not an independent repair-0 run (D-66).",
+        ]
+    )
+
+
 # --- blocks --------------------------------------------------------------------------------
 
 
@@ -551,6 +637,8 @@ KINDS: dict[str, Kind] = {
     "slices": Kind(("source", "scope"), _render_slices),
     "fields": Kind(("source", "scope"), _render_fields),
     "tags": Kind(("sources", "scope"), _render_tags),
+    "key_source": Kind(("source", "scope"), _render_key_source),
+    "repair_effect": Kind(("source", "scope"), _render_repair_effect),
 }
 
 

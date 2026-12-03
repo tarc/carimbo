@@ -147,10 +147,10 @@ def decision_body(
     outcome: str = "approve",
     cause: str = "none",
 ) -> dict[str, Any]:
-    """A decision-1 body: two steps (tool_use with two model calls, then end_turn)."""
+    """A decision-2 body: two steps (tool_use with two model calls, then end_turn)."""
     half = "0.00500000"
     return {
-        "contract_version": "decision-1",
+        "contract_version": "decision-2",
         "case_id": case_id,
         "trace_id": TRACE_ID,
         "effective": {
@@ -173,6 +173,7 @@ def decision_body(
                 "overridden": False,
                 "tool_call": _tool_call("get_extraction_status", source="guard"),
             },
+            "recipient_guard": None,
             "tool_failure": None,
             "failure": None,
             "raw_output": None,
@@ -268,15 +269,15 @@ def test_discover_names_the_missing_case_file(tmp_path: Path) -> None:
 
 def test_decision_payload_has_no_overrides_member_when_none() -> None:
     assert build_decision_payload("dc-001", None) == {
-        "contract_version": "decision-1",
+        "contract_version": "decision-2",
         "case_id": "dc-001",
     }
     assert build_decision_payload("dc-001", {}) == {
-        "contract_version": "decision-1",
+        "contract_version": "decision-2",
         "case_id": "dc-001",
     }
     assert build_decision_payload("dc-001", {"model": "claude-haiku-4-5"}) == {
-        "contract_version": "decision-1",
+        "contract_version": "decision-2",
         "case_id": "dc-001",
         "overrides": {"model": "claude-haiku-4-5"},
     }
@@ -302,7 +303,7 @@ async def test_one_case_run_writes_a_decision_record(tmp_path: Path) -> None:
 
     assert report.completed == 1 and report.harness_errors == 0
     assert seen[0]["path"] == "/eval/decisions"
-    assert seen[0]["body"] == {"contract_version": "decision-1", "case_id": "dc-001"}
+    assert seen[0]["body"] == {"contract_version": "decision-2", "case_id": "dc-001"}
     assert seen[0]["headers"]["x-api-key"] == API_KEY
     assert seen[0]["headers"]["traceparent"].startswith("00-")
 
@@ -387,20 +388,20 @@ def test_decision_response_accepts_the_mock_body_and_rejects_extras() -> None:
 def test_decision_request_is_strict() -> None:
     assert (
         DecisionRequest.model_validate(
-            {"contract_version": "decision-1", "case_id": "dc-001"}
+            {"contract_version": "decision-2", "case_id": "dc-001"}
         ).overrides
         is None
     )
     DecisionRequest.model_validate(
         {
-            "contract_version": "decision-1",
+            "contract_version": "decision-2",
             "case_id": "dc-001",
             "overrides": {"model": "claude-haiku-4-5", "cache_mode": "read_only"},
         }
     )
     with pytest.raises(ValidationError):
         DecisionRequest.model_validate(
-            {"contract_version": "decision-1", "case_id": "dc-001", "overrides": {"x": 1}}
+            {"contract_version": "decision-2", "case_id": "dc-001", "overrides": {"x": 1}}
         )
 
 
@@ -652,7 +653,7 @@ async def test_overrides_are_sent_and_recorded(tmp_path: Path) -> None:
     assert record["request"]["overrides"] == overrides
     DecisionRequest.model_validate(
         seen[0]["body"]
-    )  # the runner's body is a valid decision-1 request
+    )  # the runner's body is a valid decision-2 request
 
 
 async def test_the_client_read_timeout_covers_a_full_agent_loop(

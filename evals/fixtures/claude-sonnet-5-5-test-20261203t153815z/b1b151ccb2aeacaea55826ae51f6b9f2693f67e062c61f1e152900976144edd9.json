@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "b1b151ccb2aeacaea55826ae51f6b9f2693f67e062c61f1e152900976144edd9",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "6d33c31737435e6ba86c86919e5bbd1a008edc39e07b62b5ce40c217d707a6fe",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T17:58:02.374Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002241260754926668000193550090006697581789617550\u0022,\u0022number\u0022:669758,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-07-18\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002254926668000193\u0022,\u0022name\u0022:\u0022Marques DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002253113793000111\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Gomes DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00173\u0022,\u0022description\u0022:\u0022CANETA ESFEROGRAFICA AZUL\u0022,\u0022ncm\u0022:\u002296081000\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u00226.9260\u0022,\u0022unit_price\u0022:\u0022299.6200\u0022,\u0022total\u0022:\u00222075.17\u0022,\u0022icms_base\u0022:\u00222075.17\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022373.53\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00246\u0022,\u0022description\u0022:\u0022CAIXA DE PAPELAO ONDULADO\u0022,\u0022ncm\u0022:\u002248191000\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u00223.6920\u0022,\u0022unit_price\u0022:\u002232.2316\u0022,\u0022total\u0022:\u0022119.00\u0022,\u0022icms_base\u0022:\u0022119.00\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u002221.42\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00337\u0022,\u0022description\u0022:\u0022PARAFUSO SEXTAVADO ACO ZINC\u0022,\u0022ncm\u0022:\u002273181500\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002231.2190\u0022,\u0022unit_price\u0022:\u0022442.7060\u0022,\u0022total\u0022:\u002213820.84\u0022,\u0022icms_base\u0022:\u002213820.84\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00222487.75\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00463\u0022,\u0022description\u0022:\u0022MANGUEIRA DE JARDIM 20M\u0022,\u0022ncm\u0022:\u002239173100\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002234.5543\u0022,\u0022unit_price\u0022:\u0022308.1124\u0022,\u0022total\u0022:\u002210646.61\u0022,\u0022icms_base\u0022:\u002210646.61\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00221916.39\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u002226661.62\u0022,\u0022icms_amount\u0022:\u00224799.09\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002226661.62\u0022,\u0022freight\u0022:\u002295.22\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002257.91\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002226698.93\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-17\u0022,\u0022amount\u0022:\u002226698.93\u0022}]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002241260754926668000193550090006697581789617550\u0022,\u0022number\u0022:669758,\u0022series\u0022:9,\u0022issue_date\u0022:\u00222026-07-18\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002254926668000193\u0022,\u0022name\u0022:\u0022Marques DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022ISENTO\u0022,\u0022uf\u0022:\u0022PR\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002253113793000111\u0022,\u0022tax_id_kind\u0022:\u0022cnpj\u0022,\u0022name\u0022:\u0022Gomes DISTRIBUI\u00C7\u00C3O SINTETICA LTDA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00173\u0022,\u0022description\u0022:\u0022CANETA ESFEROGRAFICA AZUL\u0022,\u0022ncm\u0022:\u002296081000\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022CX\u0022,\u0022quantity\u0022:\u00226.9260\u0022,\u0022unit_price\u0022:\u0022299.6200\u0022,\u0022total\u0022:\u00222075.17\u0022,\u0022icms_base\u0022:\u00222075.17\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u0022373.53\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00246\u0022,\u0022description\u0022:\u0022CAIXA DE PAPELAO ONDULADO\u0022,\u0022ncm\u0022:\u002248191000\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u00223.6920\u0022,\u0022unit_price\u0022:\u002232.2316\u0022,\u0022total\u0022:\u0022119.00\u0022,\u0022icms_base\u0022:\u0022119.00\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u002221.42\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00337\u0022,\u0022description\u0022:\u0022PARAFUSO SEXTAVADO ACO ZINC\u0022,\u0022ncm\u0022:\u002273181500\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002231.2190\u0022,\u0022unit_price\u0022:\u0022442.7060\u0022,\u0022total\u0022:\u002213820.84\u0022,\u0022icms_base\u0022:\u002213820.84\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00222487.75\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00463\u0022,\u0022description\u0022:\u0022MANGUEIRA DE JARDIM 20M\u0022,\u0022ncm\u0022:\u002239173100\u0022,\u0022cst_csosn\u0022:\u0022090\u0022,\u0022cfop\u0022:\u00226101\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002234.5543\u0022,\u0022unit_price\u0022:\u0022308.1124\u0022,\u0022total\u0022:\u002210646.61\u0022,\u0022icms_base\u0022:\u002210646.61\u0022,\u0022icms_rate\u0022:\u002218.00\u0022,\u0022icms_amount\u0022:\u00221916.39\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u002226661.62\u0022,\u0022icms_amount\u0022:\u00224799.09\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u002226661.62\u0022,\u0022freight\u0022:\u002295.22\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u002257.91\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u002226698.93\u0022},\u0022installments\u0022:[{\u0022number\u0022:\u0022001\u0022,\u0022due_date\u0022:\u00222026-08-17\u0022,\u0022amount\u0022:\u002226698.93\u0022}]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 995,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7885,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXeoTYT5JJqyS8evpY8C",
+    "latency_ms": 6077.7252,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03243650",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

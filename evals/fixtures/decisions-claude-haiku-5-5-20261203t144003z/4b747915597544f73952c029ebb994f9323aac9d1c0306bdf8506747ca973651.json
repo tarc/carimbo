@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "4b747915597544f73952c029ebb994f9323aac9d1c0306bdf8506747ca973651",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:22.295Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022validation_failed\u0022}],\u0022reason\u0022:\u0022The extraction status is validation_failed, not success, so rule 1 applies first and the case is escalated without evaluating the later rules. The validator also reports two error-severity findings (ITEM_ARITH and TOTAL_SUM_PRODUCTS) that need human review.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022extraction_not_success\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS6wcKEAgUGAI4AUIIdGhpbmtpbmcSDGCA9BfUUXsY9J9izRoMZZZppDMHWh\u002Bw4yRTIjDFlsKw2O3Ue8/D2Ade\u002B2HsWsbFxkuD7AE2c/sE2Go/yvYsb7nFaW6lHWMqubg37\u002BkqiAepLZmOULTJ2/kfCFPgjq/qx3fxZIraw9Jalid0glYtnFNr02h6CcdSe0TnbAt6jj4uV7vJ7DqLQzQQRpQimGDn4h6mbizk9ePC4jz89hu5dYi3vel9bd2CE8MTlidfGRpVhvc0HREMDuir7vi28UNpv/028R/WxYRddtWm8a\u002B3IDNp4hzaDCy1bg7ii6QdxEEu9cbokwjalDEl85wQcMzzhWLoUFlqCiE4jBvG68SvFvB7WQU3stdNZ2g2w8dJCpEvN1ezinoLr6I4hHp0G/ZUof4p0YxSdWK6vEOxUFEP0/GPSu0KTfyO7f\u002BO6pSLdePG6QCpQgmFgSxY//g32oQIkX1c4eqkvJGYnVE9ocFI3Sx6jFxrXHrZtnYAUgTf\u002BnT0GcH0ynreaCwwv6VHTGtKi3U/CfzyiRvBE0QXJu5W/aMthoxenIasw62AxEO7lYA3wxciZga/knI/fFzBEJ4jQ21nfedmHz5u92BoAY\u002BCzPEQFWOOEmd/CDUE0Y6fTd80XciygiCU0tDJlXr2oMMFOS7NOMTeHG8VRZ\u002B5C7kCwnNxAtHJyRG29Nhnocuex\u002BPf5pPExa0RF/A1ZpnUW7rYKsv7TuCIvE1SCRxc/spIA8y\u002B7Q5HfP6enkFVLBIX5bg7JwWOsMzetWkhFraAM5pEgMhMN384XEpBs1l/bouX7FUU7G8wmcF5vj0UFxdTm9bxWzJETqT3P7g8W7AvZBot6PkDYOKaSyxiQ7ZANRKVeRTnAZPqTLM1Hkm7L8QptjlgRdaR0S1SkGF2KlUwxaNq0citjSPzHHePZpA6q4ciQearSH5c2bRwl/itg3\u002BlgeRxzozuZ6Ftom69rHNrAckMav3GN1\u002BVVUIiInNgm69I/CgTPbcyqST8jcIPSxrLZ5Q4lZO\u002BvSc0Z4AYpDEobKhLbS5NmI09PNiQ0tDymn/qdQwEDI83LzWCPmyy8x3xRhgh3UAC8Fu/Lq6es1sAcCGO9pOzTlFd/vNWERNg1k9FzCIKbvrbbMqlrK4yfFvfjyhavU4nkq6ndNP1aAURK5WgeqpnFGxwpFFqTv\u002BVRmDGh7CiC9J/dzLNB4U97WY90jqbwdmgrrBiyXIdSZXQ4VDWZmJS2A7mHAaBKUzl/sWH7LatPbIEhtMsyEGMduV2Pd/HHKAZtVR4WSZsWVx1SvgdUWrimPRjR0sFiDoGC6YyURsz0hRWgLdwGAE=",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022validation_failed\u0022}],\u0022reason\u0022:\u0022The extraction status is validation_failed, not success, so rule 1 applies first and the case is escalated without evaluating the later rules. The validator also reports two error-severity findings (ITEM_ARITH and TOTAL_SUM_PRODUCTS) that need human review.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022extraction_not_success\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3481,
+      "output_tokens": 251,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexyRFRsCHDWAN1BZeRe",
+    "latency_ms": 1774.9951,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00047360",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

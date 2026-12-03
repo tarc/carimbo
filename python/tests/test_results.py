@@ -382,3 +382,187 @@ def test_derived_metrics_agree_with_the_grader_and_with_the_headline_block() -> 
 def test_derived_metrics_refuse_bad_arguments(name: str, args: list[str]) -> None:
     with pytest.raises(results.ResultsError):
         results.DERIVED[name](load(LIVE), args)
+
+
+# --- Phase 7: the key_source table -----------------------------------------------------------
+
+
+def _key_summary() -> dict[str, Any]:
+    """A copy of the committed dev summary with a key_source block (the grader's shape)."""
+
+    def row(cases: int, correct: int) -> dict[str, Any]:
+        return {
+            "cases": cases,
+            "invoices": cases,
+            "excluded": 0,
+            "correct": correct,
+            "rate": correct / cases,
+            "ci95": [0.25, 0.75],
+        }
+
+    summary = copy.deepcopy(load(LIVE))
+    summary["key_source"] = {
+        "dev": {
+            "rows": {
+                "model_fallback": row(4, 1),
+                "barcode_agreed": row(20, 11),
+                "barcode_corrected": row(3, 3),
+            },
+            "unassigned": 2,
+            "model_key_correct": {"correct": 21, "n": 27},
+            "by_barcode_readable": {"true": {"barcode_agreed": 20}, "false": {}},
+        }
+    }
+    return summary
+
+
+def _key_root(tmp_path: Path, summary: dict[str, Any]) -> tuple[Path, str]:
+    return tmp_path, write_summary(tmp_path, "phase7", summary)
+
+
+def test_key_source_block_lists_the_sources_in_declared_order_with_the_summary_counts(
+    tmp_path: Path,
+) -> None:
+    root, source = _key_root(tmp_path, _key_summary())
+
+    block = results.render_block("key_source", {"source": source, "scope": "dev"}, root)
+
+    lines = block.splitlines()
+    assert cells(lines[0]) == ["key source", "cases", "invoices", "correct", "rate", "95% CI"]
+    order = [line.split("|")[1].strip() for line in lines[2:5]]
+    assert order == ["barcode_agreed", "barcode_corrected", "model_fallback"]
+    assert cells(row_line(block, "barcode_agreed"))[1:] == [
+        "20",
+        "20",
+        "11",
+        "55.0%",
+        "[25.0%, 75.0%]",
+    ]
+    assert cells(row_line(block, "model_fallback"))[1:] == [
+        "4",
+        "4",
+        "1",
+        "25.0%",
+        "[25.0%, 75.0%]",
+    ]
+    assert "Unassigned: 2" in block
+    assert "model's own key correct on 21 of 27 cases" in block
+
+
+def test_key_source_block_omits_a_source_that_does_not_occur(tmp_path: Path) -> None:
+    summary = _key_summary()
+    del summary["key_source"]["dev"]["rows"]["barcode_corrected"]
+    root, source = _key_root(tmp_path, summary)
+
+    block = results.render_block("key_source", {"source": source, "scope": "dev"}, root)
+
+    assert "barcode_corrected" not in block
+
+
+def test_a_summary_without_a_key_source_block_is_refused_not_rendered_as_zeros() -> None:
+    with pytest.raises(results.ResultsError, match="key_source"):
+        results.render_block("key_source", {"source": LIVE, "scope": "dev"}, REPO_ROOT)
+
+
+def test_key_source_refuses_a_scope_the_block_lacks_and_malformed_rows(tmp_path: Path) -> None:
+    summary = _key_summary()
+    root, source = _key_root(tmp_path, summary)
+    with pytest.raises(results.ResultsError, match="key_source"):
+        results.render_block("key_source", {"source": source, "scope": "test"}, root)
+
+    broken = _key_summary()
+    del broken["key_source"]["dev"]["rows"]["barcode_agreed"]["ci95"]
+    other, source = tmp_path / "other", None
+    other.mkdir()
+    source = write_summary(other, "broken", broken)
+    with pytest.raises(results.ResultsError, match="barcode_agreed"):
+        results.render_block("key_source", {"source": source, "scope": "dev"}, other)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [{"scope": "dev"}, {"source": LIVE}, {"source": LIVE, "scope": "dev", "row": "text"}],
+)
+def test_key_source_refuses_missing_and_unknown_arguments(args: dict[str, str]) -> None:
+    with pytest.raises(results.ResultsError, match="block key_source"):
+        results.render_block("key_source", args, REPO_ROOT)
+
+
+def test_key_source_block_round_trips_through_rewrite(tmp_path: Path) -> None:
+    root, source = _key_root(tmp_path, _key_summary())
+    text = document(begin("key_source", source=source, scope="dev"))
+
+    written = results.rewrite(text, root)
+
+    assert written != text
+    assert results.block_problems(written, root) == []
+
+
+# --- Phase 7: the repair_effect table ----------------------------------------------------------
+
+
+def _repair_summary() -> dict[str, Any]:
+    """A copy of the committed dev summary with a repair_effect block (the grader's shape)."""
+
+    def row(correct: int) -> dict[str, Any]:
+        return {
+            "cases": 40,
+            "invoices": 38,
+            "excluded": 0,
+            "correct": correct,
+            "rate": correct / 40,
+            "ci95": [0.25, 0.75],
+        }
+
+    summary = copy.deepcopy(load(LIVE))
+    summary["repair_effect"] = {
+        "dev": {
+            "definition": "first_pass is attempt 0 ... not an independent run (D-66)",
+            "first_pass": row(10),
+            "final": row(18),
+            "left_out": 0,
+            "repaired_cases": 31,
+            "repair_fixed": 9,
+            "repair_damaged_cases": 2,
+            "repair_fixed_values": 14,
+            "repair_damaged_values": 3,
+            "fixed_fields": {"issuer.cnpj": 5},
+            "damaged_fields": {"items[].quantity": 3},
+        }
+    }
+    return summary
+
+
+def test_repair_effect_block_labels_the_first_pass_as_the_same_answers_not_a_second_run(
+    tmp_path: Path,
+) -> None:
+    summary = _repair_summary()
+    summary["config"]["max_repairs"] = [2]
+    root, source = _key_root(tmp_path, summary)
+
+    block = results.render_block("repair_effect", {"source": source, "scope": "dev"}, root)
+
+    lines = block.splitlines()
+    assert cells(lines[0]) == ["row", "cases", "invoices", "correct", "rate", "95% CI"]
+    first = row_line(block, "first pass (repair budget 0 on the same answers)")
+    assert cells(first)[1:] == ["40", "38", "10", "25.0%", "[25.0%, 75.0%]"]
+    final = row_line(block, "final (repair budget 2)")
+    assert cells(final)[1:] == ["40", "38", "18", "45.0%", "[25.0%, 75.0%]"]
+    assert "Repaired cases: 31." in block
+    assert "Fixed: 9 cases, 14 values." in block
+    assert "Damaged: 2 cases, 3 values." in block
+    assert "not an independent repair-0 run" in block
+
+
+def test_repair_effect_refuses_a_summary_without_the_block_naming_it() -> None:
+    with pytest.raises(results.ResultsError, match="repair_effect"):
+        results.render_block("repair_effect", {"source": LIVE, "scope": "dev"}, REPO_ROOT)
+
+
+def test_repair_effect_refuses_a_malformed_block(tmp_path: Path) -> None:
+    summary = _repair_summary()
+    del summary["repair_effect"]["dev"]["final"]["rate"]
+    root, source = _key_root(tmp_path, summary)
+
+    with pytest.raises(results.ResultsError, match="repair_effect"):
+        results.render_block("repair_effect", {"source": source, "scope": "dev"}, root)

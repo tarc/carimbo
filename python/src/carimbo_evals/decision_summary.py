@@ -145,6 +145,7 @@ def build_summary(
         c["decision_schema_valid"] for c in cases if c.get("decision_schema_valid") is not None
     ]
     guarded = [c for c in cases if c.get("guard_overridden") is not None]
+    recipient_guarded = [c for c in cases if c.get("recipient_guard_overridden") is not None]
     answered = sum(c["answered_steps"] for c in cases if c.get("answered_steps") is not None)
     hits = sum(c["cache_hits"] for c in cases if c.get("cache_hits") is not None)
     steps = _ints(cases, "steps")
@@ -173,6 +174,10 @@ def build_summary(
         "guard": {
             "checked": len(guarded),
             "overridden": sum(1 for c in guarded if c["guard_overridden"]),
+        },
+        "recipient_guard": {
+            "checked": len(recipient_guarded),
+            "overridden": sum(1 for c in recipient_guarded if c["recipient_guard_overridden"]),
         },
         "escalation": _escalation(cases),
         "steps": {**_spread(steps), "total": sum(steps)},
@@ -207,6 +212,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
     cause = summary["cause_accuracy"]
     citations = summary["citations"]
     guard = summary["guard"]
+    recipient_guard = summary["recipient_guard"]
     totals = summary["totals"]
     cache = summary["cache"]
     steps = summary["steps"]
@@ -228,6 +234,8 @@ def render_markdown(summary: dict[str, Any]) -> str:
         f"- citations valid: {citations['valid']}/{citations['n']} "
         f"({citations['uncited']} uncited)",
         f"- guard: {guard['overridden']} overrides in {guard['checked']} checked",
+        f"- recipient guard: {recipient_guard['overridden']} overrides in "
+        f"{recipient_guard['checked']} checked",
         f"- steps: total {steps['total']}, median {median_steps}",
         f"- tool calls: {calls['model_total']} model, {calls['guard_total']} guard",
         f"- cost: US${_money(totals['incurred_cost_usd'])} incurred, "
@@ -236,9 +244,9 @@ def render_markdown(summary: dict[str, Any]) -> str:
         f"- tokens in/out: {totals['input_tokens']}/{totals['output_tokens']}",
         f"- grader: {summary['grader_version']}, labels {summary['labelling_version'] or '-'}",
         "",
-        "| case | expected | decision | correct | cause ok | citations ok | guard | steps "
-        "| tool calls | incurred |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| case | expected | decision | correct | cause ok | citations ok | guard | rguard "
+        "| steps | tool calls | incurred |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for case in summary["cases"]:
         expected = case["expected_decision"]
@@ -251,6 +259,12 @@ def render_markdown(summary: dict[str, Any]) -> str:
             decided = case["status"]
         overridden = case.get("guard_overridden")
         guard_text = "-" if overridden is None else ("overridden" if overridden else "pass")
+        recipient_overridden = case.get("recipient_guard_overridden")
+        recipient_text = (
+            "-"
+            if recipient_overridden is None
+            else ("overridden" if recipient_overridden else "pass")
+        )
         model_calls = case.get("model_tool_calls")
         lines.append(
             "| "
@@ -263,6 +277,7 @@ def render_markdown(summary: dict[str, Any]) -> str:
                     _flag(case.get("cause_correct")),
                     _flag(case.get("citations_valid")),
                     guard_text,
+                    recipient_text,
                     "-" if case.get("steps") is None else str(case["steps"]),
                     "-" if model_calls is None else str(model_calls),
                     str(case.get("incurred_cost_usd") or "-"),

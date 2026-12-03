@@ -2,6 +2,8 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Carimbo.Domain;
+using Carimbo.GroundTruth;
 using Carimbo.Llm;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -49,6 +51,7 @@ public class GoldenResponseTests
             ["cache_hit"] = CacheHit,
             ["cache_miss"] = CacheMiss,
             ["overrides"] = Overrides,
+            ["barcode_corrected"] = BarcodeCorrected,
         };
 
     public static IEnumerable<object[]> ScenarioNames => Scenarios.Keys.Order().Select(name => new object[] { name });
@@ -99,7 +102,7 @@ public class GoldenResponseTests
         try
         {
             var path = Path.Combine(directory.FullName, "success.json");
-            var fresh = Render(JsonNode.Parse("""{"contract_version":"3","latency_ms":0}""")!);
+            var fresh = Render(JsonNode.Parse("""{"contract_version":"4","latency_ms":0}""")!);
             File.WriteAllBytes(path, fresh);
             AssertGolden(path, fresh, update: false);
 
@@ -314,5 +317,36 @@ public class GoldenResponseTests
         var json = await ReadJsonAsync(response);
         json["latency_ms"] = 0;
         return json;
+    }
+
+    /// <summary>
+    /// A readable dev DANFE (nfe-0002) whose scripted answer has two adjacent digits of the access key swapped: the
+    /// barcode key replaces it, the response says so and keeps what the model read (D-01, D-11, D-64).
+    /// </summary>
+    private static async Task<JsonNode> BarcodeCorrected()
+    {
+        var dataset = Path.Combine(FindRepoRoot(), "data", "dataset");
+        var pdf = await File.ReadAllBytesAsync(Path.Combine(dataset, "nfe-0002.pdf"), TestContext.Current.CancellationToken);
+        var invoice = NfeXmlMapper.Load(Path.Combine(dataset, "nfe-0002.xml"));
+        var answer = JsonNode.Parse(JsonSerializer.Serialize(invoice, Wire.Options))!.AsObject();
+        answer["access_key"] = Transpose(invoice.AccessKey);
+
+        await using var host = await StartAsync(Answering(answer.ToJsonString()));
+        return await PostAsync(host, Body(caseId: "golden-barcode-corrected", pdf: pdf));
+    }
+
+    private static string Transpose(string key)
+    {
+        for (var i = 0; i + 1 < key.Length; i++)
+        {
+            if (key[i] != key[i + 1])
+            {
+                var chars = key.ToCharArray();
+                (chars[i], chars[i + 1]) = (chars[i + 1], chars[i]);
+                return new string(chars);
+            }
+        }
+
+        throw new InvalidOperationException("The key has no adjacent different characters.");
     }
 }

@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "bb482b3f5de26ea2c8142cc835b0ff3409b8c36c57d524805c8f4798d9950212",
+  "key_fields": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "extract-003",
+    "repair_prompt_version": null,
+    "schema_sha256": "acad30b02c8e53842992fbea8f1ad59827c5b3194d10ef8d2a526bce258f3328",
+    "document_sha256": "87814b84caf825c0882b000c09e8c7329886d1527766c4c4d0185aadccc8584f",
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 0,
+    "effort": "medium"
+  },
+  "recorded_at": "2026-11-29T18:15:36.867Z",
+  "response": {
+    "text": "{\u0022access_key\u0022:\u002233260506395118000142550040007058261697264415\u0022,\u0022number\u0022:705826,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-05-28\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002206395118000142\u0022,\u0022name\u0022:\u0022Cirino SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022742115620311\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002289133889368\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Vinicius Cirino SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00157\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00229839.0977\u0022,\u0022unit_price\u0022:\u0022627048.2471\u0022,\u0022total\u0022:\u00226169588965.83\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00258\u0022,\u0022description\u0022:\u0022MOUSE OPTICO USB\u0022,\u0022ncm\u0022:\u002284716053\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.1000\u0022,\u0022unit_price\u0022:\u002247.0853\u0022,\u0022total\u0022:\u00222500.23\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00375\u0022,\u0022description\u0022:\u0022MOUSE OPTICO USB\u0022,\u0022ncm\u0022:\u002284716053\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002235.1000\u0022,\u0022unit_price\u0022:\u002247.0853\u0022,\u0022total\u0022:\u00221652.69\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00452\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00223.2200\u0022,\u0022unit_price\u0022:\u0022262.3743\u0022,\u0022total\u0022:\u0022844.85\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00546\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00223.2200\u0022,\u0022unit_price\u0022:\u0022262.7343\u0022,\u0022total\u0022:\u0022846.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00226169594809.60\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00226169594809.60\u0022},\u0022installments\u0022:[]}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022access_key\u0022:\u002233260506395118000142550040007058261697264415\u0022,\u0022number\u0022:705826,\u0022series\u0022:4,\u0022issue_date\u0022:\u00222026-05-28\u0022,\u0022operation_nature\u0022:\u0022VENDA DE MERCADORIA\u0022,\u0022issuer\u0022:{\u0022cnpj\u0022:\u002206395118000142\u0022,\u0022name\u0022:\u0022Cirino SERVI\u00C7OS SINTETICA LTDA\u0022,\u0022ie\u0022:\u0022742115620311\u0022,\u0022uf\u0022:\u0022RJ\u0022},\u0022recipient\u0022:{\u0022tax_id\u0022:\u002289133889368\u0022,\u0022tax_id_kind\u0022:\u0022cpf\u0022,\u0022name\u0022:\u0022Vinicius Cirino SINTETICA\u0022,\u0022ie\u0022:null,\u0022uf\u0022:\u0022RJ\u0022},\u0022items\u0022:[{\u0022code\u0022:\u0022D00157\u0022,\u0022description\u0022:\u0022DETERGENTE NEUTRO 5L\u0022,\u0022ncm\u0022:\u002234022000\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00229839.0977\u0022,\u0022unit_price\u0022:\u0022627048.2471\u0022,\u0022total\u0022:\u00226169588965.83\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00258\u0022,\u0022description\u0022:\u0022MOUSE OPTICO USB\u0022,\u0022ncm\u0022:\u002284716053\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002253.1000\u0022,\u0022unit_price\u0022:\u002247.0853\u0022,\u0022total\u0022:\u00222500.23\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00375\u0022,\u0022description\u0022:\u0022MOUSE OPTICO USB\u0022,\u0022ncm\u0022:\u002284716053\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022UN\u0022,\u0022quantity\u0022:\u002235.1000\u0022,\u0022unit_price\u0022:\u002247.0853\u0022,\u0022total\u0022:\u00221652.69\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00452\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00223.2200\u0022,\u0022unit_price\u0022:\u0022262.3743\u0022,\u0022total\u0022:\u0022844.85\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022},{\u0022code\u0022:\u0022D00546\u0022,\u0022description\u0022:\u0022TINTA ACRILICA 18L\u0022,\u0022ncm\u0022:\u002232091010\u0022,\u0022cst_csosn\u0022:\u00220102\u0022,\u0022cfop\u0022:\u00225102\u0022,\u0022unit\u0022:\u0022LT\u0022,\u0022quantity\u0022:\u00223.2200\u0022,\u0022unit_price\u0022:\u0022262.7343\u0022,\u0022total\u0022:\u0022846.00\u0022,\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_rate\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022ipi_rate\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022}],\u0022totals\u0022:{\u0022icms_base\u0022:\u00220.00\u0022,\u0022icms_amount\u0022:\u00220.00\u0022,\u0022icms_st_base\u0022:\u00220.00\u0022,\u0022icms_st_amount\u0022:\u00220.00\u0022,\u0022products_total\u0022:\u00226169594809.60\u0022,\u0022freight\u0022:\u00220.00\u0022,\u0022insurance\u0022:\u00220.00\u0022,\u0022discount\u0022:\u00220.00\u0022,\u0022other_expenses\u0022:\u00220.00\u0022,\u0022ipi_amount\u0022:\u00220.00\u0022,\u0022invoice_total\u0022:\u00226169594809.60\u0022},\u0022installments\u0022:[]}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 1387,
+      "output_tokens": 1074,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 7803,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-sonnet-5-5",
+    "model_returned": "claude-sonnet-5-5",
+    "provider_message_id": "msg_011ChXg9BqKM3uAAHBz3ixgK",
+    "latency_ms": 6031.3484,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.03302150",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

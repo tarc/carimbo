@@ -7,8 +7,12 @@ readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them 
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -342,8 +346,9 @@ def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
 
 def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host() -> None:
     justfile = _read("justfile")
-    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write":'
-    run = r"^_decisions-run max_cost cache_mode:"
+    decisions = r'^decisions max_cost="1\.00" cache_mode="read_write" model="" reserve="0\.25":'
+    run = r'^_decisions-run max_cost cache_mode model="" reserve="0\.25":'
+
     assert re.search(decisions, justfile, flags=re.MULTILINE)
     assert re.search(run, justfile, flags=re.MULTILINE)
     recipes = _recipes()
@@ -351,6 +356,11 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     body = "\n".join(recipes["_decisions-run"])
     assert body.count("--max-cost-usd {{ max_cost }}") == 1
     assert body.count("--cache-mode {{ cache_mode }}") == 1
+    # The reserve always reaches the runner: the approved one is in force, never the 0.25 default.
+    assert body.count('--reserve-usd "${reserve}"') == 1
+    # The model is optional: `--model` is passed only when one is given (D-65).
+    assert body.count('model_args=(--model "${model}")') == 1
+    assert body.count('"${model_args[@]}"') == 1
     assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
     assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
     assert REPLAY_DIR_OVERRIDE in body
@@ -359,6 +369,146 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     assert "carimbo-evals grade-decisions" in body
     for name in ("README.md", "AGENTS.md"):
         assert "just decisions 1.00 read_only" in _read(name), f"{name} lacks the replay command"
+        assert "just decisions 0.20 read_write claude-haiku-5-5 0.03" in _read(name), name
+
+
+def test_decisions_recipe_forwards_the_reserve_after_an_optional_model() -> None:
+    # An empty MODEL must not shift RESERVE into its place: the public recipe passes both quoted,
+    # as the positional arguments $3 and $4 (IN-04), not as text just interpolates into the script.
+    recipes = _recipes()
+    public = "\n".join(recipes["decisions"])
+    forwarded = '_decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"'
+    assert public.count(forwarded) == 2, (
+        "both the read_only and the keyed call forward MODEL and RESERVE quoted"
+    )
+    assert "_decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}" not in public
+
+
+def test_decisions_recipes_read_model_and_reserve_as_positional_arguments() -> None:
+    # IN-04: `{{ model }}` and `{{ reserve }}` were pasted into the script text before the regex
+    # checks ran, so a value with a quote or a semicolon executed first. As `$3` and `$4` they are
+    # data, and the checks run on them before anything uses them.
+    justfile = _read("justfile")
+    for name in ("decisions", "_decisions-run"):
+        assert re.search(
+            rf"^\[positional-arguments\]\n{name} max_cost=?", justfile, flags=re.MULTILINE
+        ), f"{name} lacks [positional-arguments]"
+    recipes = _recipes()
+    for name in ("decisions", "_decisions-run"):
+        body = "\n".join(recipes[name])
+        assert "{{ model }}" not in body, name
+        assert "{{ reserve }}" not in body, name
+    run = "\n".join(recipes["_decisions-run"])
+    assert run.count('reserve="$4"') == 1
+    assert run.count('model="$3"') == 1
+    # The checks come before the first use of either value.
+    assert run.index('reserve="$4"') < run.index('--reserve-usd "${reserve}"')
+    assert run.index("is not a model id") < run.index('model_args=(--model "${model}")')
+
+
+def test_empty_array_expansions_in_the_decision_and_replay_recipes_are_set_u_safe() -> None:
+    # IN-04: under `set -u`, bash before 4.4 aborts on "${empty[@]}"; the portable form is
+    # ${arr[@]+"${arr[@]}"}. These arrays are empty on the default path.
+    recipes = _recipes()
+    for name, array in (
+        ("_decisions-run", "model_args"),
+        ("_decisions-run", "replay_env"),
+        ("_skeleton-run", "replay_env"),
+        ("_dev-split-run", "replay_env"),
+        ("_with-replay-api", "tools_env"),
+    ):
+        body = "\n".join(recipes[name])
+        portable = f'${{{array}[@]+"${{{array}[@]}}"}}'
+        assert portable in body, f"{name} lacks the set -u safe form of {array}"
+        bare = f'"${{{array}[@]}}"'
+        assert body.count(bare) == body.count(portable), f"{name} expands {array} bare somewhere"
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+def test_just_decisions_passes_the_reserve_in_the_order_given() -> None:
+    def dry_run(*args: str) -> str:
+        done = subprocess.run(
+            ["just", "--dry-run", "decisions", *args],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stderr
+
+    # MODEL and RESERVE are the positional arguments $3 and $4 (IN-04), so the dry run shows the
+    # forwarding, and the refusal tests below pin which value lands in which position.
+    forwarded = '_decisions-run 0.20 read_write "$3" "$4"'
+    assert forwarded in dry_run("0.20", "read_write", "claude-haiku-5-5", "0.03")
+    assert forwarded in dry_run("0.20", "read_write", "", "0.03")
+    assert '_decisions-run 1.00 read_write "$3" "$4"' in dry_run()
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (("0.20", "read_only", "", "0.30"), "above the cost cap"),
+        (("1.00", "read_only", "", "abc"), "is not a decimal amount"),
+        (("1.00", "read_only", "", "-0.03"), "is not a decimal amount"),
+        (("1.00", "read_only", "not a model", "0.25"), "is not a model id"),
+        (("1.00", "read_only", "claude-haiku-5-5;", "0.25"), "is not a model id"),
+    ],
+)
+def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
+    args: tuple[str, ...], message: str
+) -> None:
+    # The refusal comes before the hosts are built, so this test starts nothing and reads no key.
+    done = subprocess.run(
+        ["just", "decisions", *args],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
+    assert message in done.stderr
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+@pytest.mark.parametrize("field", ["model", "reserve"])
+def test_just_decisions_never_executes_a_model_or_reserve_value(tmp_path: Path, field: str) -> None:
+    # IN-04: the value is data. Before, `model="{{ model }}"` pasted it into the script, so
+    # `x"; touch MARKER; "` ran the touch before the regex refused it. The refusal still comes
+    # before any host is built, so this starts nothing and reads no key.
+    marker = tmp_path / "marker"
+    hostile = f'x"; touch {marker}; "'
+    model, reserve = (hostile, "0.25") if field == "model" else ("", hostile)
+    done = subprocess.run(
+        ["just", "decisions", "1.00", "read_only", model, reserve],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
+    assert not marker.exists()
+
+
+def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host_behind_it() -> (
+    None
+):
+    recipes = _recipes()
+    replay = "\n".join(recipes["replay"])
+    assert '"${version}" = "decision-summary-1"' in replay
+    assert replay.count("REPLAY_WITH_TOOLS=1") == 1
+    assert replay.count("--cases data/decision") == 1
+    assert replay.count("--cases data/dataset") == 1
+    body = "\n".join(recipes["_with-replay-api"])
+    # The Tools host is started only on request, on loopback, with the cases read-only, and the Api
+    # and every command it serves keep both provider-key variables unset (D-12, D-53).
+    assert 'REPLAY_WITH_TOOLS:-0}" = "1"' in body
+    assert 'tools_url="http://127.0.0.1:5090"' in body
+    assert body.count('Tools__CasesDirectory="${PWD}/data/decision"') == 1
+    assert body.count('Agent__ToolsUrl="${tools_url}/mcp"') == 1
+    assert body.count("env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY") >= 4
+    assert "model gateway: replay-only" in body
 
 
 def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
@@ -574,7 +724,11 @@ def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the
         r'^skeleton max_cost="1\.00" max_repairs="2" cache_mode="read_write":$', justfile, re.M
     )
     assert re.search(r'^dev-split max_cost="2\.50" cache_mode="read_write":$', justfile, re.M)
-    assert re.search(r'^decisions max_cost="1\.00" cache_mode="read_write":$', justfile, re.M)
+    assert re.search(
+        r'^decisions max_cost="1\.00" cache_mode="read_write" model="" reserve="0\.25":$',
+        justfile,
+        re.M,
+    )
     assert _test_split_leaks(justfile) == []
 
 

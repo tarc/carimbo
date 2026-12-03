@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Synthetic Dataset** - 150+ seeded, varied and degraded cases with validated ground truth, manifest and fixed CI subset (completed 2026-10-29)
 - [x] **Phase 5: Comparable Measurement** - Full graders, confidence intervals, silent-error rate, failure taxonomy and run comparison (completed 2026-11-06)
 - [x] **Phase 6: Gated CI and Results** - Fork-safe PR gate from committed fixtures, budgeted live tier, published two-model results and failure analysis (completed 2026-11-29)
-- [ ] **Phase 7: Deterministic checks** - Barcode access key at intake, recipient guard on the agent, measured against the Phase 6 baseline
+- [x] **Phase 7: Deterministic checks** - Barcode access key at intake, recipient guard on the agent, measured against the Phase 6 baseline (completed 2026-12-03)
 
 ## Phase Details
 
@@ -376,10 +376,45 @@ Plans:
   4. The change is designed from dev evidence only. The one test run pre-declared in Phase 6 D-03, on the same model(s) as the baseline, is compared with the Phase 6 baseline using `compare` and McNemar, and the result is published.
   5. If budget allows, a repair budget 0 vs 2 ablation on the dev split is published.
 
-**Plans:** 0 plans
+**Plans:** 15/15 plans complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 7 to break down)
+**Wave 1**
+- [x] 07-01-PLAN.md — D-64 to D-67 recorded before any paid step or test contact (barcode design, guard, MEAS-01 correction, test-look procedure); docs range to D-67 (wave 1)
+- [x] 07-02-PLAN.md — Tracer: PDFtoImage + ZXingCpp reader (ladder 220, 300) and the per-attempt key substitution in InvoiceExtractor (wave 1)
+- [x] 07-06-PLAN.md — Tracer: recipient guard in AgentRunner, dc-004 approve becomes reject (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 07-03-PLAN.md — Eval contract 4: outcome.key, effective and override access_key_barcode, golden barcode_corrected, Python models and runner (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 07-04-PLAN.md — key_source grading, additive summary block, compare config key, results kind, full-dataset e2e (wave 3)
+- [x] 07-07-PLAN.md — Decision contract decision-2 with recipient_guard, decision grader and summary, dc-004 e2e (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 07-05-PLAN.md — Replay off-switch for Phase 6 reports and keyless counts-only `just count-misses` (wave 4)
+- [x] 07-09-PLAN.md — MEAS-01: first_pass per case and the repair_effect block and table; repair-0 flag precedence (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 07-08-PLAN.md — Decision reports: publish, keyless replay, `just decisions` model argument, replay-all coverage (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 07-10-PLAN.md — Paid dev re-run with the barcode on after approval, published; dev evidence; gate rebuilt from it (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 07-11-PLAN.md — Paid Haiku 5.5 decision run with the guard after approval, published and replayed keyless (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 07-12-PLAN.md — The pre-declared test look on Haiku 5.5: freeze, counted misses, approval, human run, compare and McNemar (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 07-13-PLAN.md — The pre-declared test look on Sonnet 5.5, same procedure (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 07-14-PLAN.md — Optional literal repair-0 dev run behind its own approval, or a recorded skip (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 07-15-PLAN.md — D-68, RESULTS Phase 7 section and the README narrative (Status row and verification bullet after verification) (wave 11)
 
 ## Planning Notes
 
@@ -414,4 +449,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 4 → 5 → 6 → 7
 | 4. Synthetic Dataset | 12/12 | Complete    | 2026-10-29 |
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
-| 7. Deterministic checks | 0/TBD | Not started | - |
+| 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
