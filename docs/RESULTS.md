@@ -10,6 +10,14 @@ The published runs, each with its fixtures:
 
 Every published run replays without a provider key: `just replay <run>` for one run, and `just replay-all` for all of them.
 
+The Phase 7 runs, each with its fixtures, are reported in the Phase 7 section below, against the Phase 6 runs above:
+
+- Haiku 5.5, dev, barcode on: `claude-haiku-5-5-dev-20261203t123038z` ([summary](evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.md))
+- Haiku 5.5, dev, repair budget 0<!--unmeasured-->, an independent sample: `claude-haiku-5-5-dev-repair0-20261203t174116z` ([summary](evals/reports/claude-haiku-5-5-dev-repair0-20261203t174116z/summary.md))
+- Haiku 5.5, test, barcode on: `claude-haiku-5-5-test-20261203t151033z` ([summary](evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.md))
+- Sonnet 5.5, test, barcode on: `claude-sonnet-5-5-test-20261203t153815z` ([summary](evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.md))
+- Haiku 5.5, eight decision cases, recipient guard on: `decisions-claude-haiku-5-5-20261203t144003z` ([summary](evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.md))
+
 ## Headline (test split)
 
 <!--results:begin headline sources=evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json,evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json scope=test-->
@@ -269,11 +277,146 @@ On the text row the exact paired test above is **inconclusive**: Sonnet 5.5 is c
 ### What is not measured
 
 - Replicates and a noise floor (MEAS-02): one run per model, so no estimate of run-to-run variation, and no comparison of a model with itself.
-- A repair ablation (MEAS-01): the repair loop is on in both runs, and the counts of repaired cases say nothing about what it is worth.
+- A repair ablation (MEAS-01): the repair loop is on in both of these Phase 6 runs, and the counts of repaired cases say nothing about what it is worth. The Phase 7 section reports the first-pass view on dev.
 - The image rows beyond 5<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /headline/test/image/invoices int--> invoices, and any production DANFE: every case is synthetic and every DANFE a homologation document.
-- The Phase 7 checks, the barcode-decoded access key and the recipient guard: none is in these numbers. The one further look at the holdout is pre-declared for Phase 7 and runs against these runs (D-52).
+- The Phase 7 checks, the barcode-decoded access key and the recipient guard: none is in these Phase 6 numbers. The one further look at the holdout that D-52 pre-declared was taken in Phase 7 against these runs, and the Phase 7 section reports it (D-67).
 - Thinking per case: no committed field records it, so the caption under the headline table is its only record.
 - The Sonnet 5.5 run is the second attempt at the test split. The first stopped on a provider workspace spend limit, not on the model, and no case that had an answer was asked again: the 27<!--fig evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json /cache/hits int--> answered attempts of this run that were served from the cache are exactly the attempts the model had answered in the first attempt (D-61).
+
+## Phase 7: deterministic checks
+
+Phase 7 added two checks that code makes and a model cannot overrule: the access key read from the DANFE's `Code 128` barcode at intake (D-64), and a recipient guard on the agent (D-65). Both were designed from dev evidence and the Phase 3.1 dc-004 miss only, and D-64 stated before any Phase 7 look that the expected gain on the baseline models was small, because Haiku 5.5 already read `access_key` correctly on 54<!--fig evals/reports/claude-haiku-5-5-dev-20261129t032614z/summary.json /field_accuracy/access_key/correct int--> of 54<!--fig evals/reports/claude-haiku-5-5-dev-20261129t032614z/summary.json /field_accuracy/access_key/n int--> dev cases. This section reports what the runs measured, the null results included, each from a committed `summary.json`. The runs, their spend and their verdicts are also recorded in D-68.
+
+### Where the access key came from
+
+Every case records where its final key came from: `barcode_agreed` (the barcode decoded to a valid key and the model's key equals it), `barcode_corrected` (decoded, and the model's key was different, missing or not a string) or `model_fallback` (the barcode was unreadable, so the model's key stands). The model-fallback cases are reported as their own row, and their rate is not the barcode's rate.
+
+**Haiku 5.5, dev.**
+
+<!--results:begin key_source source=evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json scope=dev-->
+| key source | cases | invoices | correct | rate | 95% CI |
+|---|---|---|---|---|---|
+| barcode_agreed | 38 | 30 | 29 | 76.3% | [58.7%, 88.0%] |
+| model_fallback | 16 | 3 | 3 | 18.8% | [2.2%, 70.4%] |
+
+Unassigned: 0 cases ran with the barcode on and have no key source.
+The model's own key correct on 54 of 54 cases that carry one.
+<!--results:end-->
+
+On dev the barcode agreed with the model in 38<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /key_source/dev/rows/barcode_agreed/cases int--> cases and corrected it in none, because the model's own key was already right in every case. The 16<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /key_source/dev/rows/model_fallback/cases int--> `model_fallback` cases are the ones whose barcode was unreadable: they rest on 3<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /key_source/dev/rows/model_fallback/invoices int--> invoices, and 3<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /key_source/dev/rows/model_fallback/correct int--> of those cases are correct.
+
+**Haiku 5.5, test.**
+
+<!--results:begin key_source source=evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json scope=test-->
+| key source | cases | invoices | correct | rate | 95% CI |
+|---|---|---|---|---|---|
+| barcode_agreed | 73 | 59 | 59 | 80.8% | [69.0%, 88.9%] |
+| barcode_corrected | 2 | 2 | 2 | 100.0% | [34.2%, 100.0%] |
+| model_fallback | 25 | 5 | 2 | 8.0% | [0.7%, 51.8%] |
+
+Unassigned: 0 cases ran with the barcode on and have no key source.
+The model's own key correct on 95 of 100 cases that carry one.
+<!--results:end-->
+
+On the test split the barcode agreed with the model in 73<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /key_source/test/rows/barcode_agreed/cases int--> cases, corrected the model's key in 2<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /key_source/test/rows/barcode_corrected/cases int--> and was unreadable in 25<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /key_source/test/rows/model_fallback/cases int-->. The fallback row rests on 5<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /key_source/test/rows/model_fallback/invoices int--> invoices, so its interval is wide and its cases are not independent.
+
+**Sonnet 5.5, test.**
+
+<!--results:begin key_source source=evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json scope=test-->
+| key source | cases | invoices | correct | rate | 95% CI |
+|---|---|---|---|---|---|
+| barcode_agreed | 67 | 55 | 63 | 94.0% | [84.5%, 97.9%] |
+| barcode_corrected | 8 | 7 | 7 | 87.5% | [50.5%, 98.0%] |
+| model_fallback | 25 | 5 | 13 | 52.0% | [18.2%, 84.1%] |
+
+Unassigned: 0 cases ran with the barcode on and have no key source.
+The model's own key correct on 92 of 100 cases that carry one.
+<!--results:end-->
+
+On the test split the barcode agreed with the model in 67<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /key_source/test/rows/barcode_agreed/cases int--> cases, corrected the model's key in 8<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /key_source/test/rows/barcode_corrected/cases int--> and was unreadable in 25<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /key_source/test/rows/model_fallback/cases int-->, again on 5<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /key_source/test/rows/model_fallback/invoices int--> invoices.
+
+`schema_valid_jsonschema` and `schema_valid_pydantic` grade the model's raw text, which the barcode substitution never edits (DECISIONS D-64), so a case that ends `success` after its key was substituted can show `schema_valid` false. The key source and the schema validity of one case are therefore read separately.
+
+### Paired comparison with Phase 6 (test)
+
+Each look is the one pre-declared at the test split for that model (D-52, D-67): the same cases, the same prompt and the Phase 6 answers served from the cache wherever the request was unchanged, so the exact McNemar test on the text row isolates the code change from model drift. The test covers case sampling only. A null result is a result, and both looks are reported as measured.
+
+**Haiku 5.5.**
+
+<!--results:begin paired first=evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json second=evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json scope=test row=text-->
+| row | cases | b | c | exact p | verdict |
+|---|---|---|---|---|---|
+| test text | 60 | 0 | 1 | 1 (about 1.0000) | inconclusive |
+
+b: correct in the first run only; c: correct in the second run only; exact McNemar test, alpha 0.05.
+
+This covers case sampling only, not run-to-run model variation.
+<!--results:end-->
+
+The text row is correct on 57<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /headline/test/text/correct int--> of 60<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /headline/test/text/cases int--> cases in the Phase 7 run against 56<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /headline/test/text/correct int--> of 60<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /headline/test/text/cases int--> in Phase 6, and the verdict is **inconclusive**: one case is correct in the Phase 7 run only (`b = 0`, `c = 1`, exact `p = 1`), and it is nfe-0081. That case became correct on a new third attempt in `items[5].unit_price`, a field the barcode does not touch, so the flip is model variation on a re-asked attempt and is not credited to the barcode. The barcode did not move the held-out score on Haiku 5.5: `access_key` is correct on 97<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /field_accuracy/access_key/correct int--> of 100<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /field_accuracy/access_key/n int--> cases in both runs.
+
+**Sonnet 5.5.**
+
+<!--results:begin paired first=evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json second=evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json scope=test row=text-->
+| row | cases | b | c | exact p | verdict |
+|---|---|---|---|---|---|
+| test text | 60 | 0 | 0 | 1 (about 1.0000) | no change |
+
+b: correct in the first run only; c: correct in the second run only; exact McNemar test, alpha 0.05.
+
+This covers case sampling only, not run-to-run model variation.
+<!--results:end-->
+
+The text row is correct on 60<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /headline/test/text/correct int--> of 60<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /headline/test/text/cases int--> cases in both runs and the verdict is **no change**: no case is correct in one run only (`b = 0`, `c = 0`, exact `p = 1`), and no case changed correctness or status. The Phase 6 Sonnet 5.5 run already ended with the right key in every case, so the final score had no headroom on this field: `access_key` is correct on 100<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /field_accuracy/access_key/correct int--> of 100<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /field_accuracy/access_key/n int--> cases in both runs.
+
+**Image rows, descriptive only.** The exact test covers the text row, and the McNemar verdicts above say nothing about the image rows. For those rows `compare` prints descriptive lists of cases that improved, regressed or changed field, and no new statistic is applied, because the image cases are renderings of 5<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /headline/test/image/invoices int--> invoices and are not independent samples (D-67). Haiku 5.5 is correct on 6<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /headline/test/image/correct int--> of 40<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /headline/test/image/cases int--> image cases in the Phase 7 run and in Phase 6 (6<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /headline/test/image/correct int--> of 40<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /headline/test/image/cases int-->), and the only case on any list is the text case nfe-0081. Sonnet 5.5 is correct on 23<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /headline/test/image/correct int--> of 40<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /headline/test/image/cases int--> image cases in the Phase 7 run and in Phase 6 (23<!--fig evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json /headline/test/image/correct int--> of 40<!--fig evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json /headline/test/image/cases int-->), and every list is empty. The lists show no gain and no loss on the image rows.
+
+**Where the barcode does show.** In the number of answered attempts, not in correct invoices. Haiku 5.5 answered 130<!--fig evals/reports/claude-haiku-5-5-test-20261203t151033z/summary.json /attempts/total int--> attempts against 132<!--fig evals/reports/claude-haiku-5-5-test-20261129t163716z/summary.json /attempts/total int--> in Phase 6 and Sonnet 5.5 answered 141<!--fig evals/reports/claude-sonnet-5-5-test-20261203t153815z/summary.json /attempts/total int--> against 150<!--fig evals/reports/claude-sonnet-5-5-test-20261129t181259z/summary.json /attempts/total int-->, which fits a corrected key being right at the first attempt where Phase 6 needed a repair attempt (checked case by case for the two corrected cases of Haiku 5.5, not for Sonnet 5.5). These counts describe the runs and are not a tested effect; the Haiku 5.5 count also includes the new attempts of nfe-0081.
+
+### Repair effect on dev (MEAS-01)
+
+<!--results:begin repair_effect source=evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json scope=dev-->
+| row | cases | invoices | correct | rate | 95% CI |
+|---|---|---|---|---|---|
+| first pass (repair budget 0 on the same answers) | 54 | 30 | 30 | 55.6% | [38.2%, 71.7%] |
+| final (repair budget 2) | 54 | 30 | 32 | 59.3% | [41.6%, 74.8%] |
+
+Repaired cases: 12.
+Fixed: 2 cases, 9 values.
+Damaged: 1 cases, 6 values.
+
+The first pass is attempt 0 graded like the final answer: what repair budget 0 yields on the same first answers, not an independent repair-0 run (D-66).
+<!--results:end-->
+
+The first-pass row is repair budget 0<!--unmeasured--> on the same first answers: the first attempt graded like the final answer, so it is paired with the final row by construction and costs nothing extra (D-66). On dev, Haiku 5.5 is correct on 30<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/first_pass/correct int--> of 54<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/first_pass/cases int--> cases at the first pass and 32<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/final/correct int--> at the end. Of the 12<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/repaired_cases int--> repaired cases, 2<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/repair_fixed int--> were fixed (wrong at the first pass, correct at the end) and 1<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/repair_damaged_cases int--> was damaged (correct at the first pass, wrong at the end). The gap is two cases on 30<!--fig evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json /repair_effect/dev/final/invoices int--> invoices, and no test is applied to it.
+
+The optional literal run with repair budget 0<!--unmeasured--> is a separate, independent sample: its requests are not served from the cache (the budget is part of the cache key, D-66), so it is not paired with the repair-2 run, and its difference from that run mixes the repair budget with run-to-run drift that `compare` cannot separate.
+
+<!--results:begin paired first=evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.json second=evals/reports/claude-haiku-5-5-dev-repair0-20261203t174116z/summary.json scope=dev row=text-->
+| row | cases | b | c | exact p | verdict |
+|---|---|---|---|---|---|
+| dev text | 30 | 2 | 1 | 1 (about 1.0000) | inconclusive |
+
+b: correct in the first run only; c: correct in the second run only; exact McNemar test, alpha 0.05.
+
+This covers case sampling only, not run-to-run model variation.
+<!--results:end-->
+
+The repair-0 run is correct on 30<!--fig evals/reports/claude-haiku-5-5-dev-repair0-20261203t174116z/summary.json /headline/dev/pooled/correct int--> of 54<!--fig evals/reports/claude-haiku-5-5-dev-repair0-20261203t174116z/summary.json /headline/dev/pooled/cases int--> dev cases, the same total as the first-pass view, but the two are not the same cases, so the equal totals are consistent with the first-pass view and do not confirm it case by case. The paired verdict on the dev text row is inconclusive, over case sampling only. Whether repair improves accuracy is not settled by either view.
+
+### The recipient guard on the decision run
+
+One live run of the decision cases on Haiku 5.5 with the guard on (`decisions-claude-haiku-5-5-20261203t144003z`, US$0.00822860<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/run.json /spent_usd usd8-->). The same answers give two views: the model alone and the final decision with the guard. Final-decision accuracy is 8<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /accuracy/correct int--> of 8<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /accuracy/n int--> and model-alone accuracy is 8<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /model_accuracy/correct int--> of 8<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /model_accuracy/n int-->. The recipient guard checked 2<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /recipient_guard/checked int--> model approvals and overrode 0<!--fig evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.json /recipient_guard/overridden int-->.
+
+The guard overrides approvals only: a model approve of dc-004 becomes reject, and a model reject or escalate stands, so dc-004 is never approved (D-05, D-65). In this run the model itself rejected dc-004, so the branch taken is "a model reject stands" and the guard did not override anything. The live run therefore does not show the override: that is shown only by the scripted dc-004 end-to-end test and the golden responses, which hand the guard a model approve. What the live run measures is that Haiku 5.5 does not make the dc-004 mistake with this prompt, in one run with no replicates; the Phase 3.1 miss was on Haiku 4.5, so the model differs too, and model output is not reproducible run to run.
+
+**The guard's limit.** A recipient misread as exactly the buyer's id passes the guard: it compares the extracted recipient tax id with the buyer's, so a misread that happens to equal the buyer's id is out of its reach (CONTEXT D-07). Nothing in this run tests that case.
+
+### What Phase 7 does and does not show
+
+- The barcode and the guard are in the pipeline and measured. On the held-out test split neither model's text-row verdict is significant: one inconclusive, one no change. The image rows have no test and show no change in either list.
+- The two test looks were taken once per model and published whatever they showed. No run was chosen among several, and the test split has now been looked at twice per model in total, with no further look declared.
+- Not measured: replicates and a noise floor (MEAS-02), so every comparison above covers case sampling only; decision evals at scale; a recipient misread as exactly the buyer's id; and any production DANFE, because every case is synthetic.
 
 ## Reproduce
 
