@@ -126,7 +126,7 @@ No separate Wave 0 plan: the frameworks and fixtures exist, and each new test fi
 - [ ] Feedback latency under 10 s for the per-task quick commands (measured for two of them in RESEARCH; the e2e, replay and `just check` steps take longer)
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** validated 2026-12-03 (validate-phase audit: 43 tasks, 0 gaps; `just check` green at 33e05ff, GitHub CI dotnet, python and contract success on f9317d5)
+**Approval:** validated 2026-12-03 (validate-phase audit: 43 tasks, 0 gaps; `just check` green at 33e05ff, GitHub CI dotnet, python and contract success on f9317d5); re-audited 2026-12-03 after the eight code review fixes (WR-01 to WR-03, IN-01 to IN-05): each fix carries tests in files already in the map, 0 gaps, `just check` and `just replay-gate` green at 3047776
 
 ## Execution Notes
 
