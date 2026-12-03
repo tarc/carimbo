@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "dc12200fe1e93e6e9572cab8dccb48f4b709e127639a7b5f158a7aedef304986",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:14.554Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022TAX_CODE_UNSUPPORTED\u0022,\u0022value\u0022:\u0022warning\u0022}],\u0022reason\u0022:\u0022Extraction succeeded and the recipient tax_id matches the buyer CNPJ, but the validator returned a warning-severity finding (TAX_CODE_UNSUPPORTED on items[0].cst_csosn, actual 010), so the case must be escalated under the policy warning rule.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022policy_warning\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS2AkKEAgUGAI4AUIIdGhpbmtpbmcSDPD4iMI3smHJRPRIIBoMLELQPgdN3OEn0Cf3IjCzxZqGaHqeW4q82F2V4XkRk7dOvb4a/2aaQ\u002B0FWqJyEbixs8RYspaWbrtRTI7s0XIq9QjFgc1hUm1qNWOxECUo5ktrG4pAaq3NksT2mgO4AOODNkN3fvs9JKUu1lNeOLOsG4tBxjH6F1w9ACrR1sOyz/v3A9cjCOO/URYFNBp3GojRCwQN1tPaOWcpktvp/F3b2CPj4xheVf8JnmOWDov5C9AVYIQWOWapwg1dJ96kXP5fCmCykGyUfM1j2FFfWIi/OzfN/oAtsoqs3aCaDdiUQSCo4UBdpOVJnxBEf2e3JXpmAfrAGQXAp\u002BceJuAr\u002BDyyM8fSzJDeTNVjszZIqKge80iZcgkEo1HJN584aFrigEPbXHXnawr0RWSWfNUB2YKi/0iLAIEg4Y/3bd1FN4AMcP\u002Boh0nOHZnmd/Iq5fIsXssWQFOkm3Gwx9YDjKmQqIK7g1RUD5kN5K\u002BV5uEfBDrmm6kfhMowl7uKK3XoYfIhWqHiWF8hAfwsjUtbezj5xCNvF08V/uoJ6LEsExuAUmB1vrefPg0trEKIV71Uqodj9zQ0yuEwYOkc3UXMB3ndHXiUSumXlcoZcGa06mSOn7m6gbgBQ5QW5pFFoslBL1MC1zrQWfcpH8BBmXE7\u002BRU4ZvpjshdKvNPccyQnFJ5LIROy9Y71snSNiTH64Zz0Gikro7R11YxrNL\u002BWx35WzysNFuVbt9pm92raQYRr0TabKN8ypeAdxOro4FNXbaO\u002B1nQ5y\u002BaDd8xIHJ4hp/ZyykphitdeCjPxUVkJD36H0ozQ5zz9FrtIdNikRNI/eur5Si5oFuWALHNdhAobh73uNbOy/D9V7mLLIoUJ2UAuIhE7S6ugvabc/UmKdX5W4MA22eTMbxph0752fuGYqxvv\u002ByJl6KPZU30f394nvtMqA/mgcUz49jjLDf6984LrloPKaIv/gTdYNzFzBiED5Lm5e\u002BgZ1ma\u002BvxnYLRN1qkHQ32AaMwVy7tL94JkIUFZqanLJR/fqt/aBnj0E9TYq3iyk9PE6Q7PMoTH6\u002BZ4mziUTdwYJWakXnLfWKrsWMqB5kwGO1fvycO4G4H9hxkolV4UdOM0FvGxuBke3wHOMrMzBtd6gBI76xPo49nS/4JgjAF9mU1oBnO4FXqcV48q6dZ/FUeYen6l0RMfKYticqDZ0oegcthPOqbELNxT9GkIhOHFy2TAW7tDh3wj/Uw0e9b5P/k3tHNq9Io4gEKvMX9w0c3bGOarbEaHtMBIH1BK\u002BDVyD7smyfWGZi6JmzJxyFl0grxTsBTAp\u002BMvo5gUALtRBz54d0RBFfsYamxEAVeCQuuvd97eKL6wD2ORB/2RK9aG5NuIaXgkrR\u002BkYjkDwz8khwfIysQfCkVgBFDeCQrTgsG7YV79ieObEdBoGMoEKwrCkeJ01oFqnrD8kt/Odoa3r55M7/B/bTep7ji6GBk0Nzsc0n77sgpb0hn4xSnd7Lz5lcwBSsZMxLBp26q0F9JuDNr0vU7uypFgDomR8cvAV5AbZrOksgmXxRIsAo1oxG9lXrqZ2t/dTcBvOk\u002BucfKyM29q4MrB1GwClvqhQGt73zNZGuBTAS2PDKG6EHMKwGAE=",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022TAX_CODE_UNSUPPORTED\u0022,\u0022value\u0022:\u0022warning\u0022}],\u0022reason\u0022:\u0022Extraction succeeded and the recipient tax_id matches the buyer CNPJ, but the validator returned a warning-severity finding (TAX_CODE_UNSUPPORTED on items[0].cst_csosn, actual 010), so the case must be escalated under the policy warning rule.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022policy_warning\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3628,
+      "output_tokens": 507,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexxnJBZN7isUfpPDLv3",
+    "latency_ms": 2668.9077,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00061630",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

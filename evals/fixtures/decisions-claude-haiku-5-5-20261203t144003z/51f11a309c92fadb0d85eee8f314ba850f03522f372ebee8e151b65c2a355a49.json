@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "51f11a309c92fadb0d85eee8f314ba850f03522f372ebee8e151b65c2a355a49",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:13.739Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u002269979991000100\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022}],\u0022reason\u0022:\u0022The extraction succeeded, but the invoice recipient tax_id 69979991000100 does not exactly match the buyer CNPJ CARIMBO0000177 in the policy, so rule 2 rejects the invoice before the other rules are checked.\u0022,\u0022outcome\u0022:\u0022reject\u0022,\u0022cause\u0022:\u0022none\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQS9AYKEAgUGAI4AUIIdGhpbmtpbmcSDMPymkOopoXDajlF8hoMZc8XUBuCFzHHvfdMIjATw6YMKzo9uMfrERVPIkw30KDoV7C4uozQF/Czlse7mrZqg9eIsEM2Oajv0X4kgSAqkQbFyZ3EfuzntQ33F3885fnCPg9HVEwxS9BsrGvBKcNHDADvgKOAZFY2aNcUtJGiMoXnV3sw3LSkRI6OvuylDOhxjgN10dtARqSF0NJad3oO3K/Pbcl3qW\u002BZEtqEiPNsoJIVjGUyZVhgjTiR1Aqrp3DBXBUChPieLpmkPeQk1GV0KTXZuIkggcsiPpufdBz3EqVlMlgly5YpjrR/4BFNVPLDex8CkxpJnVZfOYgEWwzBIPCRBxc1pMf5afWosbi\u002BnQiIoMgDlUjU7NOKcI8/buoagXO6BNoJgi2mFjPnQO81FdX\u002BqMuvtEdirwI8nwnVmwCGIB1YtqRToHKGEBv6t5HjbS/Kntw1n1jQJP2CISU8xTgR9ysnN4SlvW\u002BY4eS0DeiqgKuqlltVhzbRmwHLUy8xY9OpjlkL6DMCogyID4YTo3LaISY2bWW5mGUNCmMcBCReMvSMWGqhWOOaqfO26qaB8IbIh7rX2YKgVaWXCpBsYdcBwIRPjdACkRFl2j1\u002BWE8vDVVKp3ff0J09EicrlVT99ECBi46LCcTwTthq6XA5T0hIK0oHm5pcfGcOhSkEzhybZC3oItsSPQB7uoEYoO80RMKBYjlNeWUHC/i52RgGHTjbr0A1Hy8E61aTGfzWoecxbAe2jscVwYISqJmGQ3NAsLH4cQC35\u002BGy6/tQDQKLqBN2MsWlCkbJmWVfuJSninBPZ78n1STdCsGqDsJdl0qYDAC7P7f2onco40yCyCJln98n3O2iPWTbNSLd/O8d0Q2yYIhwkfK5/VsSR02ZxaBuPxxw2ckSvHbs4U2f84fWptyRDZ53MD7eP84nmIXTDLc8V5k/x/fz6bwLu2tUt5ZE2ZvpDGVpuU\u002ByQ7qs70QhoXqt1CU4wh7w/cak6FBSblqOBH5p6H59PzWLj0SalcFDpI2B72M/Wl2fM9GLZZ90Z6tCbZG\u002B7Tp6NtvQuqA8nkdMeIHY5NY8PgeU8aAWF0hdob2D11Qi02gGaDe476z4BnPMCVycsp/AQH83zK/YKRWf9W0ieASQVctGVlDSJ1lCkhgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u002269979991000100\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022}],\u0022reason\u0022:\u0022The extraction succeeded, but the invoice recipient tax_id 69979991000100 does not exactly match the buyer CNPJ CARIMBO0000177 in the policy, so rule 2 rejects the invoice before the other rules are checked.\u0022,\u0022outcome\u0022:\u0022reject\u0022,\u0022cause\u0022:\u0022none\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3347,
+      "output_tokens": 290,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexxpGW1NYMsA3NF3rx1",
+    "latency_ms": 1382.4358,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00047970",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

@@ -281,6 +281,7 @@ Phase 6: US$8.10559960<!--unmeasured--> billed, against the one-time US$12 cap o
 ### Phase 7 published runs
 
 - [`claude-haiku-5-5-dev-20261203t123038z`](evals/reports/claude-haiku-5-5-dev-20261203t123038z/summary.md): the 54 dev cases on Haiku 5.5 with the barcode on (D-64), Phase 6 answers reused through the cache.
+- [`decisions-claude-haiku-5-5-20261203t144003z`](evals/reports/decisions-claude-haiku-5-5-20261203t144003z/summary.md): the 8 decision cases on Haiku 5.5 with the recipient guard (D-65).
 
 ### Not measured yet
 

@@ -1,0 +1,47 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "472c8b6e754b859cb1ecec21743b8a980a82d223f8138097aa2479d925ce70ef",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:16.672Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022refused\u0022},{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022failure.kind\u0022,\u0022value\u0022:\u0022refused\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022invoice\u0022,\u0022value\u0022:\u0022null\u0022}],\u0022reason\u0022:\u0022The extraction status is refused rather than success, so rule 1 applies and the case is escalated without evaluating the tax ID, validator findings or limit.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022extraction_not_success\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022refused\u0022},{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022failure.kind\u0022,\u0022value\u0022:\u0022refused\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022invoice\u0022,\u0022value\u0022:\u0022null\u0022}],\u0022reason\u0022:\u0022The extraction status is refused rather than success, so rule 1 applies and the case is escalated without evaluating the tax ID, validator findings or limit.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022extraction_not_success\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 2558,
+      "output_tokens": 166,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011Chexy2xVAvQEZKGbdLdbp",
+    "latency_ms": 1353.4397,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00033880",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

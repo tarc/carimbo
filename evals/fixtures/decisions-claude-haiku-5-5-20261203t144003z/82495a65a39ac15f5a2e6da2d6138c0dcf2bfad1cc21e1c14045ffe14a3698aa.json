@@ -1,0 +1,91 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "82495a65a39ac15f5a2e6da2d6138c0dcf2bfad1cc21e1c14045ffe14a3698aa",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 0,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:08.329Z",
+  "response": {
+    "text": "",
+    "stop_reason": "tool_use",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSugYKEAgUGAI4AUIIdGhpbmtpbmcSDATQqJy4ob8m\u002BnuxHxoMO7l4sl1mg7vqifa2IjBPcuCjRFZM3I461XlVoEEO\u002BYCz8wr707Q\u002BJaJL25\u002BO4gLgvPFC3vdbk6G1ehwBIN4q1wX\u002BVRYjxoWa5uXyxB3JL3mAOfm90hfQW\u002BS9yFFqm8MGDjBxgEDTrgBvj\u002BUkqyGlQiY0F41wLkSDpI9hrDNAFZDWwO8\u002BN5T2ei68Eut0Htq0M8u56Sxf20\u002BNrnBsoDsxiJ2sBp\u002BPIuYnOTjANDanR3rGkucRVbf2IdBmS1bTsfkPNX6tLzP6Q1V9S4Pt9VIvfEWUk\u002B7nhWVI2Y1HF\u002Bh0UJXoQ80cEs0EbYu9YpSKY1clMGpXMi5mtEbTakDP3UINNavbd3iDaNoekqgkGiYNN017sFFD\u002Bh51iMGEk6s/cT950iJl989T6ouZYMZP8vV5OnJCH9yB9sMEmUEJ\u002BGPDlFU7vGExop/ZUizZGD6LrRlwsD9IwBbarLllwQ/zr4mZfV6dNhnw7Ewbslas9KqDn7vQFAXBJaBSDK/3kJWS1ZbdfIhO74rk4tQtknNN7DSxiN1ANt\u002B2icJW/4XOp4j\u002Bs4eWLpsjSXXrX31Q9lSaEKnCpelUx2Wf3VRtFvae3dMfe\u002BwJNB0oVbcLV/YhHBRZ84CNHn\u002BqUAc8QHhKtMenU5tVpTKQPdamMSkn0/WgmcUtajLjVqh7FrlHPcHNjoq8B1NSE9gWofor2BGhtbPrH1qqUoJZG\u002Btc9mEHfo2NAH07P8l3DJ2OfDLXLoRc3w7HY6r8SsVUwY33k5azSVmU4aSGJhoUZxASCggw9R6UHk/BKhn7KMBk5YM5Vuc8dynqYNGXafZW19Uoc7yZ8b4gRvdF0d3mBFfPtj/TUvh0VOKykzOEzLpc5uUeKcgYb1PB/Lv6mkN0tgcqDeK3fcFyO2GdsVKa701QsagDZMaRdoqeGO7IRC5ZsyUKvnWsN/S0kl2ftjN7Zya0ZnH\u002B5hkdhslC/IpbL9XVEpaWEUJD9H6MhNTjpQncQj1/oc6Wcv5U9nyOIunjf6wSyVw\u002BsNihvJ0BWzs9SDjyz3AMS005HNl4OTCQFPJBgazIGAE=",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "tool_use",
+        "text": null,
+        "signature": null,
+        "data": null,
+        "tool_call": {
+          "id": "toolu_01KU8AVneDNjyeJbY31gwxJ2",
+          "name": "get_extraction_status",
+          "input_json": "{\u0022case_id\u0022:\u0022dc-001\u0022}"
+        }
+      },
+      {
+        "kind": "tool_use",
+        "text": null,
+        "signature": null,
+        "data": null,
+        "tool_call": {
+          "id": "toolu_01PiyYiLFYVYXisr7XUNviXy",
+          "name": "get_invoice",
+          "input_json": "{\u0022case_id\u0022:\u0022dc-001\u0022}"
+        }
+      },
+      {
+        "kind": "tool_use",
+        "text": null,
+        "signature": null,
+        "data": null,
+        "tool_call": {
+          "id": "toolu_016rAyREdKgUf2Y9N8rnEa82",
+          "name": "get_validator_findings",
+          "input_json": "{\u0022case_id\u0022:\u0022dc-001\u0022}"
+        }
+      },
+      {
+        "kind": "tool_use",
+        "text": null,
+        "signature": null,
+        "data": null,
+        "tool_call": {
+          "id": "toolu_01L5DnG7ut3SUBuhmcULjb85",
+          "name": "get_policy",
+          "input_json": "{}"
+        }
+      }
+    ],
+    "usage": {
+      "input_tokens": 2059,
+      "output_tokens": 244,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexxDUjf64sdqZZCPXz9",
+    "latency_ms": 4328.4788,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00032790",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

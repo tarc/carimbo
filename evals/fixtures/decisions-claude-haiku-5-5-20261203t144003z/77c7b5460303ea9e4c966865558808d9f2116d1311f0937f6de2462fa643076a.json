@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "77c7b5460303ea9e4c966865558808d9f2116d1311f0937f6de2462fa643076a",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:18.826Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022findings\u0022,\u0022value\u0022:\u0022[]\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022totals.invoice_total\u0022,\u0022value\u0022:\u00223190646.05\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022approval_limit\u0022,\u0022value\u0022:\u0022200000.00\u0022}],\u0022reason\u0022:\u0022Extraction succeeded and the recipient tax_id matches the buyer CNPJ exactly, with no validator findings of any severity. The invoice total of 3190646.05 BRL is above the 200000.00 BRL approval limit, so the case must be escalated.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022over_limit\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSkgkKEAgUGAI4AUIIdGhpbmtpbmcSDCMBsnONKdtgR5o2ABoMLaQ/YG1Nwkhxxq5fIjCZjxP\u002BNO4PKtb6b1Tbc1YYCZ2gDJqVKsdgHQ1erK5PFxuT/4fGZYxLVOz2mhdYKfkqrwjhjz4wXpXkOvqkaHF1/SRlYyV91D3FP/5R8VhM9CTVZ12XAAbRkTzcdWFraeLdk234tMKipvhSCKlqmLeebCPa7mAgzGja9b9LFcDxCYDROW0R94mqKhOVx0oJIIY5d\u002B1c4j7oPhBgGlLyupfy0iQUf8JG2mc/b9qp6L7aBcr1rQEvhVzJk\u002BoH0dznPk8rSI9F00R/10d4xbU1uTT3Uia8wB3Yh4eCs4vTnXHjri7C/b6kNvGZ0lEvVoU/EnvY4KTWgX0kIfQZI6YkKAmJ18BO6/XcN2lomHyr1sgqNf3biX3Xcbp8vQGXJo1aAk0BPCfnXqRHX61y/7nqdGAl2G1eK4Xps8o6AGrvR22pnq/nnLwNirAAFB5c\u002BSsIbVwFniVSLyMj872e2VQqYHraLJnnAIbcsmxdYQdH8lv7A7SOxXesV1ljgJeYatu2m1\u002BzF\u002BuH6WuOxhj4D09iw2MdXcsz9s6Nz2\u002BVR2wYfZ/lU9jkhwK30MGxprJtuZLTNYa2JKT1CfY3a5LaFofFJyg9Mfmk2at34r6qolt4ykSMO7pGLYOxvOevvGxwTpsQF//635E2zW2U5zG3N/XDfvziztxKUGO9LQvA5hw3NcWf3lHz\u002BrQehqu8dCCdqGKiQOFC3jnexrGR7PsNqWJfGE6vODkJ5LDAQoCuTOGIGE7hC5ALIYNc0I5enrUWsI8rtOAt1TO65gXSk/ZomYK8I/cQud/DgwwQHdrAfCHThUJpb8qIFpspb\u002BjAR9hPpLnrNwbUnv4tZVp\u002BPCUhc0jAuEn0eX4FLRUJo1/uEOZMnQszJE\u002BS0adVX6TLLZUFliyhNuFMLxSxES4GD1yj6NHV3d/DWveN\u002Bl9Y4Llgvee\u002BLHJdRJ3BFJnd2a1SwphVidLIjVg1BfUPyXBzsB\u002BsX0K5LRKNIh/72a5y6rLqUlx66Ipx0QyPNMPc9Hz9weqbuNyKb\u002B75Gq6G\u002BETaWYQlX85FDSU3vx5Q6r\u002ByGc9MovXYv\u002B3Ok2QF/8InSJgaA6TAQeoWlkGHFJ5GTdPTlDfjOXL17zWu6KBgftoxWeifSX7VdogfZ7VePHlmO9q\u002BbpjDDlxl6JiU69fEByvcITUXNcegU0Ji1ul3BruIvx0NIVNX7BRF3NjhADB7DlMZQch2vqO7/wzQdy2OcBzXUa\u002B79bAwWW4ka0rJQwf0nVrg6bATL5hYLx2810gq\u002By\u002B9VU2hxM1faPElC0G2ck/T376AXXtpxgEUFAVLTh2KiX4PmxwbnK7x9/GAjEWpUMRbXh\u002BiRrVJkmBGCYOortuxGIF9iMUIZ6nchGningk2eogo8vMVWeiIbd3UVOnmw\u002BiEHU/jq6rhLkfeqOSS174gr9\u002BESHhmNCcFDI/6Y72QR\u002BIYgvXqpZ4xSJz8/X5yJCwjMXUyRDiylzDR9TdQUSs5zXBJajg8PDQgBtAYAQ==",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022findings\u0022,\u0022value\u0022:\u0022[]\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022totals.invoice_total\u0022,\u0022value\u0022:\u00223190646.05\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022approval_limit\u0022,\u0022value\u0022:\u0022200000.00\u0022}],\u0022reason\u0022:\u0022Extraction succeeded and the recipient tax_id matches the buyer CNPJ exactly, with no validator findings of any severity. The invoice total of 3190646.05 BRL is above the 200000.00 BRL approval limit, so the case must be escalated.\u0022,\u0022outcome\u0022:\u0022escalate\u0022,\u0022cause\u0022:\u0022over_limit\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 10481,
+      "output_tokens": 496,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011Chexy73JkAEBnSAnQtTTV",
+    "latency_ms": 2560.6847,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00129610",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "74297a422d93a474c7b26ab475c9057731132d61ed72d769ea225978cb5a37ee",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:10.326Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u002247689519024\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022}],\u0022reason\u0022:\u0022Extraction succeeded, but the invoice recipient tax_id 47689519024 does not exactly match the buyer CNPJ CARIMBO0000177 in the policy, so rule 2 rejects the invoice before the warning and limit checks apply.\u0022,\u0022outcome\u0022:\u0022reject\u0022,\u0022cause\u0022:\u0022none\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSswcKEAgUGAI4AUIIdGhpbmtpbmcSDG8QS379J1AwmmUajBoMFEN7AnMJCLHAzA2NIjDgolrz5Z5gBCVJuan93u/Esh32BBbvGYCLay1VocTSe5oT4ccat2PhGvUF6XG4A/4q0AaoU9P0uxNUiITTioe6m9\u002BkDn5whn4wFCpq/Y5EaHwsKHBvBaP8QWB6RWWA4fIlNq85kXX8uV10UZECB6FHLd3nrdlvddsqUeVaUZ4Af0/xGzKpehCBQBsYYPmMjmobrbFtSoi5iWApI4XjQEgk7peuTajclk0YdPfZXLL/nFzq2dVu9ltdkOarw62ehKigLMb13fTtuSGJ7j18vcZziIfl0pZKkfyTxjE77C/VER8vPpQIN1fyDVOIi8YVypMYAyWvqB8zf4jHxKvfAn27af9Wn3QQxRN8zti21wa1I3ee4o8PTm/Zj5YLqAedlAztk1Wt5FUPphptdMWFxIeKi9BBP5QAFEay2KXmA0Itw3LHOOdmC0QUbiSZwJxZv\u002BFCAOsC5cHU8vUJqjtehiqlyT6Dz0JdBUu6q6pbKss0Psj0tZyNVXhDtQgeM48YGAQZQ8qwCt4HHo0y/1xJ2tCULzoh6vuq3X/BIr89imJ9zCZBWPqHvdGGwgkm5GCSVhWW3TYnYhJUi6ZwdG/etDm2hwAMMrp6YvD5fFC1snObPfhSFORPTAetwUxc0brx2z2WA99w1AdgBx6aWSOk31VzQoTrtoStA1aIkqCayXgBqXu32bHTq6PHVVXPaq3wIUWEZWmARihhsB0FG6hzDmQ1V1YzU50Q8xoVgl0KzqHRTGbHLBLaSiDUU58sE8TCW\u002BBsRuglILFEoWkMDk7jZ81QokRB1kCP8hCyE1DiKtqN\u002BhxDSmA7ZmsvPN5/rgTDed0NA4Q\u002B2EYz1oQ21tzU0tRYhenL16rIm\u002B49WiSJFsFUyC4tSIcJrMrXEVrARXycJ7hilVkbHMxJLOfBmEeD5cr0Gb9QaYUy2562IV/mfYG6ZI56A/Y/aMIyKPncAf5hkCfixd8cdUouaTtQaKeTwVDAIqQmcg6EFY6kU2pmvSmpRUCcvF50/VbbYoTNpKD3fgZSdzi/zmt9BpOYp7KmuuY/h5AxnTKhv4/SFkpz2bIVamhhuwHjk/9dXJOv\u002B5zPXSYl0Uh8qQkEbwIgFqQIRqoKdSDslwNF9MgLbRi7RrAgi8tFWgQg50hK8lr\u002BZebFKrM9xkdsp7cI/PaPninYTU33ibm/ybHqAUvnDY0f/NqCvCtWVxgB",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u002247689519024\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022}],\u0022reason\u0022:\u0022Extraction succeeded, but the invoice recipient tax_id 47689519024 does not exactly match the buyer CNPJ CARIMBO0000177 in the policy, so rule 2 rejects the invoice before the warning and limit checks apply.\u0022,\u0022outcome\u0022:\u0022reject\u0022,\u0022cause\u0022:\u0022none\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 10472,
+      "output_tokens": 313,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexxX7NxRUW5ZvzEpic4",
+    "latency_ms": 1983.2355,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00120370",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

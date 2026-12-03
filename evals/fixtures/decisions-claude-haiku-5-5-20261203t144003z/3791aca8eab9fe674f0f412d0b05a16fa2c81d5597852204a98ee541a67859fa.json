@@ -1,0 +1,54 @@
+{
+  "entry_version": "llm-cache-entry-3",
+  "key": "3791aca8eab9fe674f0f412d0b05a16fa2c81d5597852204a98ee541a67859fa",
+  "key_fields": {
+    "model": "claude-haiku-5-5",
+    "prompt_version": "agent-001",
+    "repair_prompt_version": null,
+    "schema_sha256": "34c5ef7869984da2491b8ad907ee014abec6db7368120bdb24b87e41c97a7bde",
+    "document_sha256": null,
+    "replicate_salt": "",
+    "follow_up_count": 2,
+    "tool_count": 4,
+    "effort": null
+  },
+  "recorded_at": "2026-12-03T14:40:10.995Z",
+  "response": {
+    "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022findings\u0022,\u0022value\u0022:\u0022[]\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022totals.invoice_total\u0022,\u0022value\u0022:\u0022194615.23\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022approval_limit\u0022,\u0022value\u0022:\u0022200000.00\u0022}],\u0022reason\u0022:\u0022Extraction succeeded, the recipient tax_id matches the buyer CNPJ exactly, and there are no validator findings. The invoice total of 194615.23 is within the 200000.00 approval limit, so the invoice is approved.\u0022,\u0022outcome\u0022:\u0022approve\u0022,\u0022cause\u0022:\u0022none\u0022}",
+    "stop_reason": "end_turn",
+    "stop_detail": null,
+    "blocks": [
+      {
+        "kind": "thinking",
+        "text": "",
+        "signature": "CAQSyQkKEAgUGAI4AUIIdGhpbmtpbmcSDB5dQ0LW4cuXrOKW6BoMmjjtLPsKsvNmBjvQIjBROzNnLBtGW7KDrio7rTUm7JkxrX15FFfrlCgKgwOD/aaxV1J1MXmYjIaIZf\u002BzTSoq5gjc7jxDkLhDf12WpEHcyjbLA0vE3UmSgponPg4QFtY6MwB0TDsj8NekeXAj4rDQZj4BaJa02X9SYkDy89ROeBvfvn8kHj8kM0CSzRxedYZQnZmKcc7Gb1Wvpagd9TclNahHxC43FZX3I8db3MZD/S7u/VGbBCUx4f9Vh/mlkiqbE7Ud7UZMGOzB/8dJ6/ehwZ2Qc7Az7\u002BsT9yAtIGRsyu72hVl/FujcwQZ93nz4PEktcjyK9bCWd4UWy\u002BxSqhpVY0KFzIc6rNwEbK6985NKGF0qCp9Q3D0MED4NSM5V0FrKpRwy9U47lm27/NiADTW\u002BAlWQ/t6MFqnaVdM87o\u002B/JVsznA3cLP7ZiGNHEpmJxLGH80NSHdeQ1\u002BKIH6i9o3Tdl3vicmOg/vmXullEpeeGMi2pOvCTQZQLoxPSTaKbU6PnZEM7E2LMf18O/OVE3j33JhCWJOp8VFEzi7hIduKOqvLz8P5\u002BKHxJsFFqpXxruvGoNWnQH7BZQI710U1NcGkgoRKz\u002Bf5loJoMM6J2AHozy8Bn1ayzV6OOx3xJdkmSh\u002BdAkPDyndtnVwGaz3WlFqRfj/Il4QEGJMifvXuEaRVz4Ici7pHyargJWbf\u002Baz9M1Qofg4l1oRdNG1\u002BtFCjUHHNB//FCOTl9bUre71/8A\u002Bcq96sOzWCuSZ\u002BcaU2a0C1MHbyu0NWlY9iZuXNjj3gR/DsLxbVq69EGt2N19tLiFPcd4hkmCg/IoU9oYpR2IhU\u002Bkoq\u002BhSjRJ2hwlxT16nbH5dlgeGuLg8n63KkffczgAir9EWw8wFgDvKdBKzmcvddVBZu0qE\u002Bl3NB6DPFKGPydvcL4ka3PooHLs\u002B1Gu4FeF98rKAY62eg3rXJ7YFu/YzKd0QZdwhAMKf6eKkyZXX8lhulYYM41reZultPQQ2yrxhfFDsbB8XBb9\u002BM2dpzoW2LJwZEyo65dMYk26uPsKMxXC\u002BAyRLcApN1bMIHaDj0euctmaSxchrPFlGP1BLExtgvsEUh7/G8HqlI9MXnYt9yQMJUPHv5aholfTUSaPi5gA45Wwv5zr3xAr9yMKDWw0yZZzCGulKNigsTJ15gbnLaqrxhVYeP1Vpe\u002BKd/p88pDwuryVzwRTq9Wm2UWpqt0jhD9GJffKnFsC7B3JU190qFshlgwh\u002BHHs\u002BtQg/u3ohQsi92E3zIAGZaFhsxOKxKsJ\u002BydRYKU4gaHS4RqN95zzx3fGlHkbxOinXesQ5dv6sV1DgM2YNa2bzxTt6GlbQZODBZTnK\u002BV4z0IbUKdb3vmDixZAfVlFcwqpk8HFIVyLDaEh733cHQnI3faHICuC5WuFViczSf0iTaj2eu\u002B18GmLhN7fb63UjkQyHRy/IC01L\u002BIfcjfu7o8Wpm3KkKwdgPHDVXPvIJ8rYxmIMhl1so7WvlVKm8E1BZaZVozLwH6pzKu2pYK7ZNckO50H3d4/QsxbL0Z2sMuCSGK8wIAKkRp1nP8wHVTKOYa7kIQN6S\u002BGaKxnUNOYJ2Co4vLCaJtGAE=",
+        "data": null,
+        "tool_call": null
+      },
+      {
+        "kind": "text",
+        "text": "{\u0022evidence\u0022:[{\u0022source\u0022:\u0022get_extraction_status\u0022,\u0022ref\u0022:\u0022status\u0022,\u0022value\u0022:\u0022success\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022recipient.tax_id\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022buyer_cnpj\u0022,\u0022value\u0022:\u0022CARIMBO0000177\u0022},{\u0022source\u0022:\u0022get_validator_findings\u0022,\u0022ref\u0022:\u0022findings\u0022,\u0022value\u0022:\u0022[]\u0022},{\u0022source\u0022:\u0022get_invoice\u0022,\u0022ref\u0022:\u0022totals.invoice_total\u0022,\u0022value\u0022:\u0022194615.23\u0022},{\u0022source\u0022:\u0022get_policy\u0022,\u0022ref\u0022:\u0022approval_limit\u0022,\u0022value\u0022:\u0022200000.00\u0022}],\u0022reason\u0022:\u0022Extraction succeeded, the recipient tax_id matches the buyer CNPJ exactly, and there are no validator findings. The invoice total of 194615.23 is within the 200000.00 approval limit, so the invoice is approved.\u0022,\u0022outcome\u0022:\u0022approve\u0022,\u0022cause\u0022:\u0022none\u0022}",
+        "signature": null,
+        "data": null,
+        "tool_call": null
+      }
+    ],
+    "usage": {
+      "input_tokens": 3331,
+      "output_tokens": 514,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0
+    },
+    "model_requested": "claude-haiku-5-5",
+    "model_returned": "claude-haiku-5-5",
+    "provider_message_id": "msg_011ChexxX8cgAwY7UbRZy3nU",
+    "latency_ms": 2654.7987,
+    "original_http_attempts": 1,
+    "cost": {
+      "amount_usd": "0.00059010",
+      "pricing_version": "anthropic-2026-11-12",
+      "warning": null
+    }
+  }
+}

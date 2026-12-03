@@ -1,0 +1,9 @@
+case_id,expected,decision,correct,model_decision_correct,decided_by,guard_overridden,recipient_guard_overridden,steps,cost_usd,latency_ms
+dc-001,approve,approve,true,true,model,false,false,2,0.00091800,7433
+dc-002,reject,reject,true,true,model,false,,2,0.00154360,6778
+dc-003,escalate,escalate,true,true,model,false,,2,0.00094120,4171
+dc-004,reject,reject,true,true,model,false,,2,0.00081760,2732
+dc-005,escalate,escalate,true,true,guard,false,,2,0.00066820,2932
+dc-006,escalate,escalate,true,true,model,false,,2,0.00163750,4273
+dc-007,approve,approve,true,true,model,false,false,2,0.00088450,3725
+dc-008,escalate,escalate,true,true,guard,false,,2,0.00081800,3461
