@@ -199,6 +199,29 @@ public class BarcodeKeyReaderTests
         Assert.Null(PdfiumZxingKeyReader.ChooseKey(["123", wrongDigit, string.Empty], 220));
     }
 
+    [Fact]
+    public void A_failed_gray_conversion_decodes_nothing_instead_of_throwing()
+    {
+        // SKBitmap.Copy returns null when the conversion or the allocation fails; the page then yields no text, which
+        // the reader reports as no_symbol, and nothing escapes (IN-05).
+        using var page = new SKBitmap(8, 8);
+
+        var texts = PdfiumZxingKeyReader.DecodeCode128(page, _ => null);
+
+        Assert.Empty(texts);
+    }
+
+    [Fact]
+    public void A_gray_page_with_no_barcode_decodes_to_no_text()
+    {
+        using var page = new SKBitmap(64, 64);
+        page.Erase(SKColors.White);
+
+        var texts = PdfiumZxingKeyReader.DecodeCode128(page, bitmap => bitmap.Copy(SKColorType.Gray8));
+
+        Assert.Empty(texts);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static string ValidKey(string prefix43) =>

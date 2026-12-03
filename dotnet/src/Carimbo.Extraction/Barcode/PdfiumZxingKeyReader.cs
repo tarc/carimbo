@@ -23,7 +23,7 @@ public sealed class PdfiumZxingKeyReader : IAccessKeyBarcodeReader
 
     /// <summary>Reads with the real zxing-cpp decode. This is the constructor the Api composes.</summary>
     public PdfiumZxingKeyReader()
-        : this(DecodeCode128)
+        : this(bitmap => DecodeCode128(bitmap, ToGray))
     {
     }
 
@@ -109,12 +109,25 @@ public sealed class PdfiumZxingKeyReader : IAccessKeyBarcodeReader
         return decode(bitmap);
     }
 
-    private static IReadOnlyList<string> DecodeCode128(SKBitmap bitmap)
+    private static SKBitmap? ToGray(SKBitmap bitmap) => bitmap.Copy(SKColorType.Gray8);
+
+    /// <summary>
+    /// Decodes the Code 128 texts of one rendered page. <paramref name="toGray"/> is the gray conversion, a parameter so
+    /// a test can make it fail: <see cref="SKBitmap.Copy(SKColorType)"/> returns null when the conversion or the
+    /// allocation fails, and that is "nothing decoded" (no_symbol), not a null dereference that would escape the
+    /// never-throws-for-document-content contract.
+    /// </summary>
+    internal static IReadOnlyList<string> DecodeCode128(SKBitmap bitmap, Func<SKBitmap, SKBitmap?> toGray)
     {
-        using var gray = bitmap.Copy(SKColorType.Gray8);
+        using var gray = toGray(bitmap);
+        if (gray is null)
+        {
+            return [];
+        }
 
         // The reader keeps its TryHarder, TryRotate and TryDownscale defaults: switching them off decoded 0 of 54 (RESEARCH).
-        var view = new ImageView(gray.GetPixels(), gray.Info.Width, gray.Info.Height, ImageFormat.Lum);
+        // The row stride is passed rather than assumed to be tight: Skia pads Gray8 rows only if it ever chooses to.
+        var view = new ImageView(gray.GetPixels(), gray.Info.Width, gray.Info.Height, ImageFormat.Lum, gray.RowBytes);
         var reader = new BarcodeReader { Formats = BarcodeFormat.Code128 };
         return [.. reader.From(view).Select(result => result.Text)];
     }
