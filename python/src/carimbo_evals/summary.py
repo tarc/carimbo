@@ -336,7 +336,8 @@ def key_source_block(cases: list[dict[str, Any]]) -> dict[str, Any]:
     ``rows`` has one :func:`correct_row` per source that occurs, in the order barcode_agreed,
     barcode_corrected, model_fallback, so the model-fallback cases are their own row.
     ``unassigned`` counts the cases that ran with the barcode switch on and have no key source (an
-    infrastructure failure or a harness error). ``model_key_correct`` counts, over the cases that
+    infrastructure failure, a harness error, or an outcome that never parsed a candidate: refused,
+    truncated, non-JSON or schema invalid). ``model_key_correct`` counts, over the cases that
     carry the model's own key reading, how many read it right. ``by_barcode_readable`` crosses the
     key source with the manifest's ``barcode_readable`` flag. A scope with no key evidence has empty
     rows and zero counts.

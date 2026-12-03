@@ -234,8 +234,12 @@ def _key_evidence(
         "access_key_barcode": None if not isinstance(switch, bool) else str(switch).lower(),
         "key_source": source if isinstance(source, str) else None,
         "barcode_status": status if isinstance(status, str) else None,
-        "model_access_key_correct": _same_id(
-            key.get("model_access_key"), truth.expected("access_key")
+        # A key object without a source (refused, truncated, non-JSON, infrastructure failure)
+        # carries no model reading, so the verdict is None, not False.
+        "model_access_key_correct": (
+            _same_id(key.get("model_access_key"), truth.expected("access_key"))
+            if isinstance(source, str)
+            else None
         ),
     }
 

@@ -159,6 +159,27 @@ def test_tracer_the_block_has_a_row_per_source_and_reconciles(tmp_path: Path) ->
     assert summary["summary_version"] == 4 and summary["grader_version"] == "grader-003"
 
 
+def test_a_key_object_without_a_source_leaves_the_model_key_verdict_null(tmp_path: Path) -> None:
+    """The endpoint emits ``outcome.key`` for a refusal too, with no source and no model key."""
+    nothing = {"status": "no_symbol", "access_key": None, "dpi": None, "reason": None}
+    refused = _record(
+        INFRA,
+        switch=True,
+        key={"key_source": None, "model_access_key": None, "barcode": nothing},
+        status="refused",
+    )
+
+    summary = _grade(tmp_path, [*_records()[:3], refused])
+
+    case = _by_id(summary)[INFRA]
+    assert case["status"] == "refused" and case["key_source"] is None
+    assert case["barcode_status"] == "no_symbol"
+    assert case["model_access_key_correct"] is None
+    block = summary["key_source"]["overall"]
+    assert block["unassigned"] == 1
+    assert block["model_key_correct"] == {"correct": 2, "n": 3}
+
+
 def test_a_scope_without_key_evidence_has_empty_rows_and_zero_counts(tmp_path: Path) -> None:
     summary = _grade(tmp_path, [_record(AGREED, switch=None, key=None)])
 
