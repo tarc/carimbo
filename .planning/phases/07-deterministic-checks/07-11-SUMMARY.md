@@ -78,3 +78,14 @@ Treated by Task 2's "stopped" path: nothing spent, return to Task 1 after a fres
 - CHECK_SHA (new): `38dc9aa21ad6052b4c368ba53f178d4d5725a519` (replaces `eed77e437c8c4081f5e8aa5224096efa554a970e`, which is superseded: the tree outside .planning changed).
 - Recorded at (UTC): 2026-12-03T13:32:08Z. No provider key is set in the agent's shell (checked by presence only).
 - A new `approve-spend` is required against this CHECK_SHA; the earlier one (`approve-spend 0.20 0.03`, 2026-12-03T13:17:15Z) is consumed.
+
+## Spend approval (attempt 2)
+
+- Reply (verbatim, typed by the human): `approve-spend 0.20 0.03`
+- Decision: `approve-spend`
+- CAP: US$0.20
+- RESERVE: US$0.03
+- Approved at (UTC): 2026-12-03T14:38:18Z
+- Verify commands against CHECK_SHA `38dc9aa21ad6052b4c368ba53f178d4d5725a519`: `git diff --quiet CHECK_SHA HEAD -- . ':(exclude).planning'` exit 0; `test -z "$(git status --porcelain -- . ':(exclude).planning')"` exit 0.
+- Phase 7 spend so far: US$0. Spend so far plus the cap is US$0.20, at most the Phase 7 cap of US$5.
+- Workspace limit and month-to-date spend (D-61): not stated in the approval reply (not stated at 07-10 or the first 07-11 approval either).
