@@ -116,7 +116,9 @@ def _single(summary: dict[str, Any], config_key: str) -> list[Any]:
     return [value for value in values if value is not None]
 
 
-def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[str, Any]:
+def build_overrides(
+    run_json: dict[str, Any], summary: dict[str, Any], *, rebuild_barcode: bool = True
+) -> dict[str, Any]:
     """The overrides a replay sends: the run's own, minus its cache mode, plus ``read_only``.
 
     ``model``, ``prompt_version``, ``max_repairs`` (as an integer) and ``effort`` missing from
@@ -128,7 +130,9 @@ def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[s
     report graded before Phase 7 has no such entry and was produced with no barcode check, so it
     replays with the switch off (the host's default is on, which would change the request and miss
     every fixture). A single ``"true"`` or ``"false"`` is sent as that boolean; more than one
-    value, or any other value, is refused.
+    value, or any other value, is refused. ``rebuild_barcode=False`` skips that step and leaves
+    ``access_key_barcode`` as ``run.json`` has it (absent when it has none): ``count_misses`` sets
+    the switch itself, so a report whose recorded switch is not one value must not be refused there.
     """
     recorded = run_json.get("overrides")
     overrides = dict(recorded) if isinstance(recorded, dict) else {}
@@ -164,7 +168,7 @@ def build_overrides(run_json: dict[str, Any], summary: dict[str, Any]) -> dict[s
                 ) from None
         else:
             overrides[key] = values[0]
-    if overrides.get("access_key_barcode") is None:
+    if rebuild_barcode and overrides.get("access_key_barcode") is None:
         overrides["access_key_barcode"] = _recorded_barcode_switch(summary)
     overrides["cache_mode"] = "read_only"
     return overrides
@@ -826,7 +830,7 @@ def count_misses(
     problems = verify_fixtures(fixtures_dir)
     if problems:
         raise ReplayRefusal(f"fixtures {fixtures_dir} failed verification: " + "; ".join(problems))
-    overrides = build_overrides(run_json, summary)
+    overrides = build_overrides(run_json, summary, rebuild_barcode=False)
     overrides["access_key_barcode"] = True
     max_repairs = overrides.get("max_repairs")
     budget = max_repairs if isinstance(max_repairs, int) else DEFAULT_MAX_REPAIRS

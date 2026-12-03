@@ -126,18 +126,20 @@ def _fixtures(tmp_path: Path, *, tampered: bool = False) -> Path:
     return fixtures
 
 
-def _report(tmp_path: Path, case_ids: list[str]) -> Path:
+def _report(
+    tmp_path: Path, case_ids: list[str], *, barcode_switches: list[str] | None = None
+) -> Path:
     """A published report of ``case_ids``: just the members the replay side reads."""
     report = tmp_path / "reports" / "demo"
     report.mkdir(parents=True)
-    summary = {
-        "config": {
-            "models_requested": ["claude-haiku-5-5"],
-            "prompt_versions": ["extract-003"],
-            "max_repairs": ["2"],
-        },
-        "cases": [{"case_id": case_id} for case_id in case_ids],
+    config: dict[str, Any] = {
+        "models_requested": ["claude-haiku-5-5"],
+        "prompt_versions": ["extract-003"],
+        "max_repairs": ["2"],
     }
+    if barcode_switches is not None:
+        config["access_key_barcodes"] = barcode_switches
+    summary = {"config": config, "cases": [{"case_id": case_id} for case_id in case_ids]}
     (report / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
     run = {"overrides": {"model": "claude-haiku-5-5"}, "reference_date": "2026-10-01"}
     (report / "run.json").write_text(json.dumps(run), encoding="utf-8")
@@ -208,6 +210,25 @@ def test_every_request_carries_the_barcode_on_read_only_and_a_zero_cost_cap(
     assert seen["max_cost_usd"] == Decimal(0)
     assert seen["reserve_usd"] == Decimal(0)
     assert seen["on_record"] is None
+
+
+def test_a_mixed_barcode_switch_report_is_counted_not_refused(tmp_path: Path) -> None:
+    """count_misses sets the switch itself, so the recorded ``["false","true"]`` is not needed."""
+    ids = _dev_ids(3)
+    host = MissHost({ids[0]: 0})
+    report = _report(tmp_path, ids, barcode_switches=["false", "true"])
+    result = _count(tmp_path, report, host)
+    assert result.cases == 3
+    assert result.with_miss == 1
+    assert [post["overrides"]["access_key_barcode"] for post in host.posts] == [True] * 3
+
+
+def test_replay_itself_still_refuses_a_mixed_barcode_switch(tmp_path: Path) -> None:
+    report = _report(tmp_path, _dev_ids(2), barcode_switches=["false", "true"])
+    summary = json.loads((report / "summary.json").read_text(encoding="utf-8"))
+    run_json = json.loads((report / "run.json").read_text(encoding="utf-8"))
+    with pytest.raises(ReplayRefusal, match="access_key_barcodes holds 2 values"):
+        replay.build_overrides(run_json, summary)
 
 
 @pytest.mark.parametrize("mode", ["live", None], ids=["live-host", "host-without-mode-route"])
