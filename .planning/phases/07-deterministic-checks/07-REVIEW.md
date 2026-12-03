@@ -2,191 +2,82 @@
 phase: 07-deterministic-checks
 reviewed: 2026-12-03T00:00:00Z
 depth: standard
-files_reviewed: 56
+files_reviewed: 15
 files_reviewed_list:
-  - dotnet/Directory.Packages.props
-  - dotnet/src/Carimbo.Agent/AgentResult.cs
+  - README.md
   - dotnet/src/Carimbo.Agent/AgentRunner.cs
-  - dotnet/src/Carimbo.Api/DecisionEndpoint.cs
-  - dotnet/src/Carimbo.Api/EvalEndpoint.cs
-  - dotnet/src/Carimbo.Api/Program.cs
-  - dotnet/src/Carimbo.Extraction/Barcode/IAccessKeyBarcodeReader.cs
-  - dotnet/src/Carimbo.Extraction/Barcode/KeyEvidence.cs
   - dotnet/src/Carimbo.Extraction/Barcode/PdfiumZxingKeyReader.cs
-  - dotnet/src/Carimbo.Extraction/Carimbo.Extraction.csproj
-  - dotnet/src/Carimbo.Extraction/InvoiceExtractor.cs
-  - dotnet/tests/Carimbo.Agent.Tests/AgentTerminalStateTests.cs
   - dotnet/tests/Carimbo.Agent.Tests/RecipientGuardTests.cs
-  - dotnet/tests/Carimbo.Api.Tests/Carimbo.Api.Tests.csproj
-  - dotnet/tests/Carimbo.Api.Tests/DecisionEndpointTests.cs
-  - dotnet/tests/Carimbo.Api.Tests/DecisionGoldenResponseTests.cs
-  - dotnet/tests/Carimbo.Api.Tests/DecisionTracingTests.cs
-  - dotnet/tests/Carimbo.Api.Tests/EvalEndpointTests.cs
-  - dotnet/tests/Carimbo.Api.Tests/GoldenResponseTests.cs
   - dotnet/tests/Carimbo.Extraction.Tests/BarcodeKeyReaderTests.cs
-  - dotnet/tests/Carimbo.Extraction.Tests/BarcodeOverrideTests.cs
-  - dotnet/tests/Carimbo.Extraction.Tests/Carimbo.Extraction.Tests.csproj
-  - dotnet/tests/Carimbo.Extraction.Tests/ExtractorTests.cs
+  - evals/gate/ci-subset.json
   - justfile
-  - python/src/carimbo_evals/cli.py
-  - python/src/carimbo_evals/compare.py
-  - python/src/carimbo_evals/contract.py
-  - python/src/carimbo_evals/decision_contract.py
-  - python/src/carimbo_evals/decision_grader.py
-  - python/src/carimbo_evals/decision_summary.py
+  - python/src/carimbo_evals/gate.py
   - python/src/carimbo_evals/grader.py
-  - python/src/carimbo_evals/publish.py
-  - python/src/carimbo_evals/repair_effect.py
   - python/src/carimbo_evals/replay.py
-  - python/src/carimbo_evals/results.py
-  - python/src/carimbo_evals/runner.py
   - python/src/carimbo_evals/summary.py
-  - python/tests/test_contract_golden.py
   - python/tests/test_count_misses.py
-  - python/tests/test_decision_contract.py
-  - python/tests/test_decision_grader.py
-  - python/tests/test_decision_runner.py
-  - python/tests/test_e2e_decision_replay.py
-  - python/tests/test_e2e_decisions.py
-  - python/tests/test_e2e_fake.py
-  - python/tests/test_e2e_full_dataset.py
-  - python/tests/test_grader.py
+  - python/tests/test_gate.py
   - python/tests/test_key_source.py
-  - python/tests/test_publish.py
-  - python/tests/test_repair_effect.py
-  - python/tests/test_replay.py
   - python/tests/test_repo_layout.py
-  - python/tests/test_results.py
-  - python/tests/test_runner.py
-  - python/tests/test_summary_v4.py
-  - python/tests/test_tags.py
 findings:
   critical: 0
-  warning: 3
-  info: 5
-  total: 8
+  warning: 1
+  info: 3
+  total: 4
   necessity: 0
 status: issues_found
 ---
 
-# Phase 7: Code Review Report
+# Phase 7: Code Review Report (re-review after the eight review fixes)
 
 **Reviewed:** 2026-12-03
 **Depth:** standard
-**Files Reviewed:** 56
-**Status:** issues_found
+**Files Reviewed:** 15
 
 ## Summary
 
-Reviewed the Phase 7 diff (`ed62300..HEAD`) across the .NET barcode reader, the key substitution in the extractor, the recipient guard, contract 4 / decision-2, the Python grader, summary, replay, count-misses, publish and the justfile recipes. The core mechanics hold up on tracing. The barcode reader checks its pixel budget before rendering and is NaN-safe. Key substitution handles duplicate JSON properties and non-object roots, and leaves the model's bytes untouched. The recipient guard fails closed. It can turn an approve into a reject but never produces an approve. Replay, overrides and the per-case override resume check are consistent.
+This is an incremental re-review of the changes made by the eight review fixes (WR-01 to WR-03, IN-01 to IN-05), taken from `git diff-tree -p 2b6d368 HEAD`. I read the changed hunks and their surroundings. Nothing was re-run, since `just check` and `just replay-gate` were reported green.
 
-No critical issues. The three warnings are a metric that is biased by how key evidence is graded, a recipient-guard failure path that discards the status-guard record, and a gate identity that does not cover the new request-shaping switch. The info items are documentation and robustness points.
+All eight fixes do what their commit messages say. I found no regression in the fixed code:
 
-Not re-reported: the `usd8` zero formatting, the `just decisions` reserve argument and the `skeleton`/`dev-split` reserve defaults.
+- **WR-01** (`grader.py`): `model_access_key_correct` is `None` only when `key_source` is not a string. The `summary.py` consumer (line 350) already filters on `is not None`, so the denominator is correct.
+- **WR-02** (`AgentRunner.cs`): `statusGuard` is always in scope and non-null at the four `ToolFailed` call sites in `RecipientGuardAsync`. The status-guard and listing failures, which come before any guard record exists, correctly keep the null default. `DecisionEndpoint.cs` and `decision_contract.py` accept a guard together with `tool_failure`, and the grader's `guard_tool_calls` simply counts the now-present status call.
+- **WR-03** (`gate.py`, baseline): The key is added to `IDENTITY_CONFIG_KEYS`. `compare.py` already lists it, so the two identity lists agree. The baseline diff is the single added key.
+- **IN-02 and IN-03** (`replay.py`): `from None` keeps the ids out of the chained message. `select_case_ids` and the other refusals in the `count_misses` path name no case id. `rebuild_barcode=False` only skips the barcode rebuild, and the switch is forced to `True` right after.
+- **IN-04** (`justfile`): `$3` and `$4` are read from positional arguments, so they are no longer interpolated into the script text. The `${arr[@]+"${arr[@]}"}` idiom is correct. `key_env` always holds `env`, so it needs no guard.
+- **IN-05** (`PdfiumZxingKeyReader.cs`): A null gray copy returns an empty list. `using var` on a null value is legal. The `ImageView` is consumed inside the `using` scope, because the result is materialized by the collection expression.
+
+What remains is documentation drift the README edit left behind, plus two small leftovers around IN-04 and WR-01. No necessity findings.
+
+Note for the orchestrator: `README.md` line 349 cites the previous review as "0 critical issues, 3 warnings and 5 info findings". This report replaces that file, so the cited counts will no longer describe it unless the README or the disposition record is updated.
 
 ## Warnings
 
-### WR-01: `model_access_key_correct` is false for cases where the model gave no key at all, which biases `key_source.model_key_correct`
+### WR-01: README still says Phase 7 "is in progress" in two places, contradicting the Status row set to Complete in the same commit
 
-**File:** `python/src/carimbo_evals/grader.py:218-241` (also `python/src/carimbo_evals/summary.py:339-349`, `dotnet/src/Carimbo.Extraction/InvoiceExtractor.cs:354,364`)
-**Issue:** When the barcode switch is on, the endpoint emits `outcome.key` for every outcome. That includes refused, truncated, non-JSON and infrastructure-failure outcomes, which carry `key_source: null` and `model_access_key: null`. This follows from `new KeyEvidence(null, null, barcode)` at lines 354 and 364, and from `EvalOutcome.From` emitting `Key` whenever `AccessKeyBarcode && Key is not null`.
-
-`_key_evidence` treats any dict `key` as evidence. It computes `_same_id(key.get("model_access_key"), expected)`, and `_same_id` returns `False` for `None`. Those cases therefore get `model_access_key_correct = False`, not `None`.
-
-`key_source_block` then counts them in `assessed` as cases where the model's key was wrong. The result is an inflated `n` and a deflated `correct` in "The model's own key correct on X of N cases that carry one" (`results._render_key_source`). The docstring says "over the cases that carry the model's own key reading", which these cases do not.
-
-The `INFRA` fixture in `test_key_source.py` uses `key=None`, so the real endpoint shape is not exercised. The published dev run has no such case, so the defect is latent. A refusal or truncation in a test-split or Sonnet run would trigger it.
-
-The `unassigned` docstring ("an infrastructure failure or a harness error") is also incomplete. Refused, truncated, non-JSON and schema-invalid outcomes with no source are counted there too.
-
-**Fix:**
-```python
-source = key.get("key_source")
-...
-"model_access_key_correct": (
-    _same_id(key.get("model_access_key"), truth.expected("access_key"))
-    if isinstance(source, str)   # a candidate was parsed, so the model's key (or its absence) is a reading
-    else None
-),
-```
-Add a `test_key_source.py` case whose record carries `key: {key_source: None, model_access_key: None, barcode: {...}}` with status `refused`. Update the `unassigned` wording in the `key_source_block` docstring.
-
-### WR-02: A recipient-guard tool failure drops the status guard's record, so the guard counts undercount
-
-**File:** `dotnet/src/Carimbo.Agent/AgentRunner.cs:313-348` (via `ToolFailed`, lines 503-531)
-**Issue:** The recipient guard runs after the status guard has already succeeded and produced `statusGuard`, which holds the `get_extraction_status` call. Every failure path in `RecipientGuardAsync` (the invoice call, the policy call, an unreadable recipient, an unreadable buyer) goes through `ToolFailed(...)`. `ToolFailed` hard-codes `Guard = null` and `RecipientGuard = null`.
-
-For a case the status guard passed, the result then claims no guard ran. This has three consequences:
-- `outcome.guard` is null, so `guard_overridden` is `None` in the decision grader. `summary.guard.checked` undercounts and the markdown `guard` column shows `-`.
-- The status guard's tool call is in neither `steps` (the guard calls are not appended there) nor `outcome.guard`. `_guard_tool_calls` and `tool_calls.guard_total` drop it.
-- The recipient guard's own `invoice_call` / `policy_call` records survive only inside `tool_failure`.
-
-The data is correct for the escalation itself (`decided_by: tool_failure`). The recorded evidence of what ran is incomplete, and the published guard counts are wrong whenever this path occurs. `RecipientGuardTests` presumably assert the decision, not these fields.
-
-**Fix:** Give `ToolFailed` an optional `AgentGuard? statusGuard = null` parameter and pass `statusGuard` from the four calls in `RecipientGuardAsync`:
-```csharp
-private AgentResult ToolFailed(AgentToolFailure failure, Decision? modelDecision, IReadOnlyList<AgentStep> steps,
-    string? rawOutput, string model, string? toolsSha256, AgentGuard? statusGuard = null) =>
-    new(AgentStatus.Decided, CodeDecision(...), modelDecision, AgentDecidedBy.ToolFailure,
-        statusGuard, failure, null, rawOutput, steps, model, contract.PromptVersion,
-        settings.MaxSteps, contract.OutputSchemaSha256, toolsSha256);
-```
-Add a test that asserts `Guard` is non-null when the recipient guard's `get_invoice` fails.
-
-### WR-03: The gate's replay identity does not include the barcode switch
-
-**File:** `python/src/carimbo_evals/gate.py:38-46` (the gap was introduced by this phase's new request-shaping option)
-**Issue:** Phase 7 added `access_key_barcode` as a per-request pipeline switch. `summary.CONFIG_KEYS` and `compare.CONFIG_KEYS` now carry `access_key_barcodes`, and `replay.build_overrides` rebuilds it from the published summary. `gate.IDENTITY_CONFIG_KEYS` still lists only the older keys.
-
-The gate promises an exact baseline: "identity, case set and every integer metric". A replay whose switch differs from the baseline's source run is not reported as an identity difference. It passes whenever the integer scores happen to coincide, for example for cases where the barcode changes nothing. A baseline recorded barcode-off could then silently be satisfied by a barcode-on replay.
-
-Ordinary operation is self-consistent, because `build_overrides` takes the switch from the published summary. The identity check exists precisely to catch drift, though, and `compare` already treats this key as a difference.
-
-**Fix:** Add `"access_key_barcodes"` to `IDENTITY_CONFIG_KEYS`. Bump `gate-baseline-1` only if existing baselines must be rewritten. A baseline with the key absent would need `[]` on both sides, which `summary_identity` already normalises. Add a `test_gate.py` case where the replay summary has `access_key_barcodes: ["true"]` against a baseline with `[]` or `["false"]`.
+**File:** `README.md:5` and `README.md:86`
+**Issue:** The fix commit changed the Status table row to `Complete (2026-12-03)` (line 18). Line 5 still reads "Phase 7, Deterministic checks, is in progress until its verification." Line 86, at the end of the "Deterministic checks (Phase 7)" section, still reads "The phase is in progress until verification." `python/tests/test_readme_drift.py` checks the Status rows against the ROADMAP but not these sentences, so the gate passes. The README is the document reviewers read first, and the project rules require it to reflect the completed phase before `/gsd-ship`. The same file now says both Complete and in progress.
+**Fix:** Rewrite both sentences in the past tense and state the Phase 7 completion date, as the Phase 6 sentence in line 5 does ("Phase 7, Deterministic checks, is complete (2026-12-03)"). In line 86, drop the last sentence or replace it with "The phase is complete (2026-12-03)."
 
 ## Info
 
-### IN-01: README still names the decision contract `decision-1`
+### IN-01: IN-04 closed the injection for MODEL and RESERVE only; `max_cost` and `cache_mode` are still pasted into the same scripts before any check
 
-**File:** `README.md:49`
-**Issue:** The endpoint, `decision_contract.py`, `runner.DECISION_CONTRACT_VERSION` and `data/contract/decision-request.json` all moved to `decision-2`. The README bullet "Decision eval contract (decision-1)" is stale. `test_readme_drift.py` does not catch it.
-**Fix:** Update the heading to `decision-2` and mention the `recipient_guard` block, or word it as "the decision contract".
+**File:** `justfile:829-832, 853-854, 875`
+**Issue:** In `decisions` and `_decisions-run`, `{{ max_cost }}` and `{{ cache_mode }}` are still interpolated into the script text, unquoted in `exec ... _decisions-run {{ max_cost }} ...` and inside `awk -v cap="{{ max_cost }}"`. They are validated nowhere. `just decisions '1.00; touch x'` therefore still executes a command, the very behaviour the new test `test_just_decisions_never_executes_a_model_or_reserve_value` pins as fixed for the other two parameters. The new comment above the recipe, "never interpolated into its text", is accurate only for MODEL and RESERVE. This is the user's own local CLI and not a trust boundary, and the fix report states that `max_cost` and `cache_mode` were left interpolated on purpose, so this is documentation and consistency, not exploitability.
+**Fix:** Either word the comment as "MODEL and RESERVE (the free-text arguments)", or read all four as `$1` to `$4`. If you switch to `$1` and `$2`, keep `KEYLESS_READ_ONLY_PAIRS` in sync, because the keyless pin on the shared `{{ cache_mode }}` text would change.
 
-### IN-02: `count-misses` can print case ids on refusal, contrary to the "no case id" promise
+### IN-02: `_key_evidence` docstring still says the three outcome-derived members are `None` only without `outcome.key`
 
-**File:** `python/src/carimbo_evals/replay.py:435` surfaced by `python/src/carimbo_evals/cli.py` `count_misses_command` (the `refused: {exc}` path)
-**Issue:** The command and D-67 state that it prints no case id. A selection with a case missing from `--cases` raises `ReplayRefusal("no case files in ... for: <ids>")`. The CLI echoes that verbatim to stderr. The ids are not sensitive data, but this breaks the stated invariant for a held-out report.
-**Fix:** For `count-misses`, either catch the missing-case refusal and print only the count of missing cases, or document that refusals may name ids.
+**File:** `python/src/carimbo_evals/grader.py:215-220`
+**Issue:** After WR-01 the fourth member, `model_access_key_correct`, is also `None` when `outcome.key` exists but carries no source (refused, truncated, non-JSON, schema invalid). The comment at lines 236-237 says so, but the function docstring, which is what readers of the contract consult, still describes the old rule ("None without it").
+**Fix:** Add to the docstring: "`model_access_key_correct` is also `None` when the key object has no source, because the model's reading was never parsed."
 
-### IN-03: `count_misses` refuses a mixed-switch report although it overwrites the switch
+### IN-03: The portable-array test pins three arrays but not the two other `replay_env` sites IN-04 changed
 
-**File:** `python/src/carimbo_evals/replay.py:167-168, 829-830`
-**Issue:** `count_misses` calls `build_overrides`, which calls `_recorded_barcode_switch`. That raises `ReplayRefusal` when `config.access_key_barcodes` has more than one value, for example `["false","true"]` from a full dataset run that used `--test-split-barcode-off`. The next line then sets `overrides["access_key_barcode"] = True` unconditionally, so the recorded value is never needed.
-**Fix:** Let `build_overrides` take `rebuild_barcode: bool = True`, or have `count_misses` pass `{**run_json, "overrides": {**recorded, "access_key_barcode": True}}` so the `is None` branch is skipped.
-
-### IN-04: `justfile` empty-array expansions under `set -u` fail on bash older than 4.4, and the model regex runs after interpolation
-
-**File:** `justfile` (`_decisions-run`: `"${model_args[@]}"`; `_with-replay-api`: `"${tools_env[@]}"`)
-**Issue:**
-- Both arrays are empty in the default path. On bash 3.2 (macOS `/usr/bin/env bash` without devenv or Nix bash) and 4.0-4.3, `"${arr[@]}"` of an empty array under `set -u` aborts with "unbound variable". Linux CI and the Nix shell are unaffected. The project states that it must work for an external reviewer.
-- The `model` argument is validated with `[[ ... =~ ^[A-Za-z0-9._-]+$ ]]`, but `model="{{ model }}"` is textually interpolated by just before bash runs. A value containing `"` or `;` is executed before the check, so the regex does not protect anything. This is local-only (the caller already controls the shell), the same as the existing unquoted `{{ max_cost }}`. Do not rely on the check as a sanitiser.
-
-**Fix:** Use the portable form `${model_args[@]+"${model_args[@]}"}` and `${tools_env[@]+"${tools_env[@]}"}`. Pass `model` and `reserve` as environment variables, or through `$1`/`$2` of a `[positional-arguments]` recipe, as `_with-replay-api` already does for `fixtures`.
-
-### IN-05: `PdfiumZxingKeyReader.DecodeCode128` can dereference a null bitmap, which would escape the "never throws for document content" contract
-
-**File:** `dotnet/src/Carimbo.Extraction/Barcode/PdfiumZxingKeyReader.cs:114-117`
-**Issue:** `SKBitmap.Copy(SKColorType)` returns `null` when the conversion or allocation fails. `using var gray = bitmap.Copy(...)` followed by `gray.GetPixels()` would then throw `NullReferenceException`. `Read` catches only `PdfException`, so the exception would surface as a 500 for a hostile or oversized page that squeaks under the pixel budget. A 25 MP page needs about 100 MB for BGRA plus 25 MB for the gray copy per concurrent request.
-
-The `ImageView` also assumes a tight row stride and does not pass `gray.RowBytes`. Skia allocates tight Gray8 rows today, so this is harmless, but it is implicit.
-
-**Fix:**
-```csharp
-using var gray = bitmap.Copy(SKColorType.Gray8)
-    ?? throw new PdfException("The page could not be converted to gray.");   // or return [] and let the ladder move on
-var view = new ImageView(gray.GetPixels(), gray.Info.Width, gray.Info.Height, ImageFormat.Lum, gray.RowBytes);
-```
-Simplest is to return an empty list, which maps to `no_symbol`.
+**File:** `python/tests/test_repo_layout.py:638-651`
+**Issue:** `test_empty_array_expansions_in_the_decision_and_replay_recipes_are_set_u_safe` checks `_decisions-run` (`model_args`, `replay_env`) and `_with-replay-api` (`tools_env`). IN-04 also changed `replay_env` in `_skeleton-run` and `_dev-split-run`, and the fix report says so, but the test does not cover them. A later edit that puts a bare `"${replay_env[@]}"` back into either recipe would pass the suite and fail only on bash older than 4.4 (macOS system bash 3.2).
+**Fix:** Add `("_skeleton-run", "replay_env")` and `("_dev-split-run", "replay_env")` to the parametrization tuple.
 
 ---
 
