@@ -9,6 +9,9 @@ findings:
 files:
   - python/src/carimbo_datagen/dataset.py:243-257
   - python/src/carimbo_datagen/dataset.py:285-312
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 4 review WR-04 (warning, open): twin tags inherit barcode_unreadable from the base

@@ -9,6 +9,9 @@ findings:
 files:
   - python/tests/test_danfe_labels.py:78-82
   - python/tests/test_danfe_labels.py:29-41
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 2 review WR-01 (warning, open): totals-label test cannot fail for three labels

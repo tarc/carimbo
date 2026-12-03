@@ -16,6 +16,9 @@ findings:
 files:
   - .planning/phases/02-validated-extraction/02-REVIEW-DISPOSITION.md
   - .planning/phases/02-validated-extraction/02-REVIEW.md
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 2 review: 8 info findings still open (cosmetic); details per id below

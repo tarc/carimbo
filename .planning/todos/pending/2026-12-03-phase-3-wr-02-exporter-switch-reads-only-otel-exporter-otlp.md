@@ -8,6 +8,9 @@ findings:
   - WR-02
 files:
   - dotnet/src/Carimbo.Api/Program.cs:182-209
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 3 review WR-02 (warning, open): tracing switch and log ignore the traces-specific endpoint

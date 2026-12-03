@@ -16,33 +16,34 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 
 ### Validated
 
-- ✓ .NET solution and Python project scaffolded in one repo; both build and test in GitHub Actions CI — Phase 1 (UAT: PR #2 CI green; fresh clone `just check` exit 0 with devenv and without Nix)
-- ✓ Repo works out of the box under both Claude Code and OpenCode — Phase 1 (UAT: both answered `just check` from AGENTS.md)
-- ✓ Deterministic validators (CNPJ check digits, access-key check digit, access key vs extracted fields, line items vs totals, tax consistency, date plausibility) return structured errors, with unit tests over known-valid and known-invalid inputs — Phase 2 (shared cross-stack vector file; validators total, never throw, including on null list elements)
-- ✓ Extraction returns a schema-valid `Invoice` or a typed failure, with a bounded validate-and-repair loop — Phase 2 (MaxRepairs 0..5, default 2; nulls and non-exact enums are schema_invalid, D-25)
-- ✓ Synchronous eval endpoint returns result, validator outcomes, attempts, tokens, cost, latency and trace ID — Phase 2 (eval contract 2; typed failures are HTTP 200 with every paid attempt)
-- ✓ LLM gateway with retries, token and cost accounting, an OpenTelemetry span per call, and a request-hash response cache (dev/eval only) — Phase 3 (one retry owner, SDK MaxRetries 2; read_only replay makes zero model calls and reports original cost; costed `chat <model>` spans in local Jaeger, repair calls labelled; UAT: free replay traced in Jaeger)
-- ✓ Thin agent slice: a read-only, stateless MCP `Tools` host over the decision cases, the hand-written loop ending in a typed `Decision`, escalation on tool failure, step-budget exhaustion and non-success extraction, eight synthetic decision cases graded offline, scripted e2e with no key, and a capped live run — Phase 3.1 (live claude-haiku-4-5: 7/8 decisions, 4/4 causes, 8/8 citations, US$0.0621; read_only replay 16/16 cache hits at US$0)
-- ✓ Seeded, reproducible synthetic dataset generator producing paired `{case}.xml` ground truth and `{case}.pdf` DANFE, with a Code 128 barcode of the access key — Phases 1 and 4 (dataset-001 from seed 20261022; `just dataset-check` regenerates it byte for byte with or without `SOURCE_DATE_EPOCH`, D-41; UAT: CI run 40950655793 green on the GitHub runner, dataset-check 63 s)
-- ✓ At least 150 cases: single and multi-page, many line items, several tax regimes, degraded scans (rotation, blur, low DPI), barcode-unreadable variants; ground truth validates against the exported schema — Phase 4 (154 cases: 90 text-layer bases and 64 image-only twins, 44 barcode-unreadable, 20 two-page, 40 alphanumeric issuer CNPJs; .NET validator and JSON Schema gate over every case in CI; 19,562,414 bytes committed; UAT: blur severe at sigma 1.8 transcribed without a misread, D-41)
-- ✓ Graders: schema validity, exact match (IDs, CNPJ, access key), numeric tolerance (amounts, taxes), line-item matching, with self-tests over all 154 cases — Phase 5 (grader-003, tolerance 0.00 by default, optimal row matching, D-42)
-- ✓ Run summary with per-field and per-slice accuracy, Wilson intervals on distinct invoices, silent-error rate and failure tags — Phase 5 (failure-tags-1 frozen by D-48 before any `test` run; one capped live dev run, 51 of 54 cases, US$2.30699480)
-- ✓ `compare` lists per-field deltas and regressed cases between two runs, with an exact McNemar verdict, and refuses runs that are not comparable — Phase 5 (D-45)
-- ✓ CI replays a small eval subset on every PR, fork PRs included, with no secrets, and fails on any regression — Phase 6 (an exact baseline over 20 dev cases from committed fixtures, D-55, in place of per-grader thresholds; UAT: PR #12 CI run 46319733360 `gate: OK: 20 cases equal gate-baseline-1`), plus a dispatch-only live tier capped at US$0.25 (D-57, D-63; UAT runs 46321129041 stopped at its US$0.01 cap with exit 3, 46321908752 completed 20 cases for US$0.10776439)
-- ✓ First results table comparing two models — Phase 6 (Haiku 5.5 and Sonnet 5.5 on the 100-case `test` split, with intervals, cost per correct invoice, p95 latency, an exact McNemar verdict and a failure analysis in docs/RESULTS.md; every published run replays keylessly, D-56, D-60)
-- ✓ Barcode-first access key: the Code 128 barcode is decoded in .NET at intake (PDFtoImage and ZXingCpp, 220 then 300 DPI), replaces the model's key when it is a valid key, and every case records where its key came from (`key_source`: `barcode_agreed`, `barcode_corrected`, `model_fallback`) — Phase 7, DGEN-01 (D-64; a null result on correct invoices: it corrected 2 Haiku 5.5 and 8 Sonnet 5.5 test keys, shows in attempts used and not in the grades, and replays on the PR gate)
-- ✓ The agent guard never approves an invoice whose extracted recipient differs from the buyer — Phase 7, AGT-07 (D-65; the override is shown by the scripted e2e and the golden response for dc-004, not by the live run, because the live model rejected dc-004 itself; a recipient misread as exactly the buyer's id passes, stated as a limit)
-- ✓ Repair measured as first pass against final on the same answers, with a repair-damage count — Phase 7, MEAS-01 (D-66; Haiku 5.5 dev: 30 of 54 correct at first pass, 32 of 54 at the end, 2 fixed and 1 damaged; the literal repair-0 run is an independent sample, compare inconclusive)
+- ✓ .NET solution and Python project scaffolded in one repo; both build and test in GitHub Actions CI — v1.0, Phase 1 (UAT: PR #2 CI green; fresh clone `just check` exit 0 with devenv and without Nix)
+- ✓ Repo works out of the box under both Claude Code and OpenCode — v1.0, Phase 1 (UAT: both answered `just check` from AGENTS.md)
+- ✓ Deterministic validators (CNPJ check digits, access-key check digit, access key vs extracted fields, line items vs totals, tax consistency, date plausibility) return structured errors, with unit tests over known-valid and known-invalid inputs — v1.0, Phase 2 (shared cross-stack vector file; validators total, never throw, including on null list elements)
+- ✓ Extraction returns a schema-valid `Invoice` or a typed failure, with a bounded validate-and-repair loop — v1.0, Phase 2 (MaxRepairs 0..5, default 2; nulls and non-exact enums are schema_invalid, D-25)
+- ✓ Synchronous eval endpoint returns result, validator outcomes, attempts, tokens, cost, latency and trace ID — v1.0, Phase 2 (eval contract 2; typed failures are HTTP 200 with every paid attempt)
+- ✓ LLM gateway with retries, token and cost accounting, an OpenTelemetry span per call, and a request-hash response cache (dev/eval only) — v1.0, Phase 3 (one retry owner, SDK MaxRetries 2; read_only replay makes zero model calls and reports original cost; costed `chat <model>` spans in local Jaeger, repair calls labelled; UAT: free replay traced in Jaeger)
+- ✓ Thin agent slice: a read-only, stateless MCP `Tools` host over the decision cases, the hand-written loop ending in a typed `Decision`, escalation on tool failure, step-budget exhaustion and non-success extraction, eight synthetic decision cases graded offline, scripted e2e with no key, and a capped live run — v1.0, Phase 3.1 (live claude-haiku-4-5: 7/8 decisions, 4/4 causes, 8/8 citations, US$0.0621; read_only replay 16/16 cache hits at US$0)
+- ✓ Seeded, reproducible synthetic dataset generator producing paired `{case}.xml` ground truth and `{case}.pdf` DANFE, with a Code 128 barcode of the access key — v1.0, Phases 1 and 4 (dataset-001 from seed 20261022; `just dataset-check` regenerates it byte for byte with or without `SOURCE_DATE_EPOCH`, D-41; UAT: CI run 40950655793 green on the GitHub runner, dataset-check 63 s)
+- ✓ At least 150 cases: single and multi-page, many line items, several tax regimes, degraded scans (rotation, blur, low DPI), barcode-unreadable variants; ground truth validates against the exported schema — v1.0, Phase 4 (154 cases: 90 text-layer bases and 64 image-only twins, 44 barcode-unreadable, 20 two-page, 40 alphanumeric issuer CNPJs; .NET validator and JSON Schema gate over every case in CI; 19,562,414 bytes committed; UAT: blur severe at sigma 1.8 transcribed without a misread, D-41)
+- ✓ Graders: schema validity, exact match (IDs, CNPJ, access key), numeric tolerance (amounts, taxes), line-item matching, with self-tests over all 154 cases — v1.0, Phase 5 (grader-003, tolerance 0.00 by default, optimal row matching, D-42)
+- ✓ Run summary with per-field and per-slice accuracy, Wilson intervals on distinct invoices, silent-error rate and failure tags — v1.0, Phase 5 (failure-tags-1 frozen by D-48 before any `test` run; one capped live dev run, 51 of 54 cases, US$2.30699480)
+- ✓ `compare` lists per-field deltas and regressed cases between two runs, with an exact McNemar verdict, and refuses runs that are not comparable — v1.0, Phase 5 (D-45)
+- ✓ CI replays a small eval subset on every PR, fork PRs included, with no secrets, and fails on any regression — v1.0, Phase 6 (an exact baseline over 20 dev cases from committed fixtures, D-55, in place of per-grader thresholds; UAT: PR #12 CI run 46319733360 `gate: OK: 20 cases equal gate-baseline-1`), plus a dispatch-only live tier capped at US$0.25 (D-57, D-63; UAT runs 46321129041 stopped at its US$0.01 cap with exit 3, 46321908752 completed 20 cases for US$0.10776439)
+- ✓ First results table comparing two models — v1.0, Phase 6 (Haiku 5.5 and Sonnet 5.5 on the 100-case `test` split, with intervals, cost per correct invoice, p95 latency, an exact McNemar verdict and a failure analysis in docs/RESULTS.md; every published run replays keylessly, D-56, D-60)
+- ✓ Barcode-first access key: the Code 128 barcode is decoded in .NET at intake (PDFtoImage and ZXingCpp, 220 then 300 DPI), replaces the model's key when it is a valid key, and every case records where its key came from (`key_source`: `barcode_agreed`, `barcode_corrected`, `model_fallback`) — v1.0, Phase 7, DGEN-01 (D-64; a null result on correct invoices: it corrected 2 Haiku 5.5 and 8 Sonnet 5.5 test keys, shows in attempts used and not in the grades, and replays on the PR gate)
+- ✓ The agent guard never approves an invoice whose extracted recipient differs from the buyer — v1.0, Phase 7, AGT-07 (D-65; the override is shown by the scripted e2e and the golden response for dc-004, not by the live run, because the live model rejected dc-004 itself; a recipient misread as exactly the buyer's id passes, stated as a limit)
+- ✓ Repair measured as first pass against final on the same answers, with a repair-damage count — v1.0, Phase 7, MEAS-01 (D-66; Haiku 5.5 dev: 30 of 54 correct at first pass, 32 of 54 at the end, 2 fixed and 1 damaged; the literal repair-0 run is an independent sample, compare inconclusive)
 
 ### Active
 
-Current milestone: **Milestone 1: Extraction, measured** (brief Phases 1–4), plus a thin agent slice from brief Phases 5–6 (D-26).
+No milestone is open. v1.0 (Milestone 1, "Extraction, measured") shipped on 2026-12-03; the next milestone's requirements are defined by `/gsd-new-milestone`.
 
-- [ ] Domain records (`Invoice`, `Party`, `LineItem`, `Taxes`, `Decision`) defined in C#; JSON Schema exported and committed; CI fails on a stale schema
-- [ ] Eval runner executes a dataset against the eval endpoint with bounded concurrency, writing JSONL per case plus a run summary
-- [ ] Phase 7 follow-ups, none blocking verification (07-REVIEW-DISPOSITION.md, deferred-items.md): WR-01 `model_access_key_correct` is false when the model gave no key, which biases `key_source.model_key_correct`; WR-02 a recipient-guard tool failure drops the status guard's record, so the guard counts undercount; WR-03 the gate's replay identity omits the barcode switch; the results tool's `usd8` format prints a zero as `0E-8`
+Candidates for the next milestone, from the brief's Milestone 2 (none committed yet):
 
-Phases 5 and 6 will be scoped down to make room for the slice. The cuts are decided when each phase is discussed (D-26); until then the items above stand as written. Phase 4 cut nothing: generation is offline and free, so the live budget for full-dataset runs is a Phase 5 or 6 question (D-40).
+- [ ] Postgres reference data and its read-only tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization
+- [ ] Decision evals at scale, beyond the eight Phase 3.1 cases
+- [ ] LLM-as-judge calibrated against human labels (D-16)
+- [ ] The 16 review-finding todos deferred at the v1.0 close (`.planning/todos/pending/`, STATE.md Deferred Items)
 
 ### Out of Scope
 
@@ -53,16 +54,23 @@ Phases 5 and 6 will be scoped down to make room for the slice. The cuts are deci
 - Model fine-tuning — not part of the thesis
 - Agent frameworks (Microsoft Agent Framework, Semantic Kernel agents) — they hide the loop being demonstrated (D-08)
 - Webhooks for intake — clients poll (D-13)
-- The rest of Milestone 2 (Postgres reference data and its tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization; decision evals at scale; calibrated LLM-as-judge) and Milestone 3 (Temporal, async intake, idempotency, full observability and publication): later milestones via `/gsd-new-milestone`. Only the thin agent slice of D-26 is in this milestone
+- Milestone 3 (Temporal, async intake, idempotency, full observability and publication) — a later milestone via `/gsd-new-milestone`; the Milestone 2 items are candidates under Active
 
 ## Context
 
 - **Author background:** low-latency backend systems, payments (PIX) and market data. .NET is the strongest stack. The project should read as "a payments engineer applying production discipline to LLM agents".
 - **Why NF-e:** the official XML gives free, exact ground truth for the DANFE PDF, and the 44-digit access key gives a natural business identifier for idempotency.
 - **Language split:** .NET for the production pipeline (domain, validators, LLM gateway, extraction, later agent, MCP, Temporal, API); Python for datagen, evals and reports. Python never reimplements pipeline logic and calls the .NET service over HTTP.
-- **Planned .NET components:** `Domain`, `Validators`, `Llm`, `Extraction`, `Agent`, `Tools`, `Workflows`, `Api`. **Python:** `datagen`, `evals`, `reports`.
-- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-26 plus open questions). Consult `DECISIONS.md` in every discuss phase.
-- **Open questions (resolve in discuss phases):** local services (devenv vs docker-compose vs .NET Aspire), .NET model SDK (Anthropic C# SDK vs `Microsoft.Extensions.AI` vs both), DANFE rendering and barcode decoding libraries, which two models to compare first, CI eval subset size and thresholds.
+- **Components as built in v1.0:** .NET `Domain`, `Decisions`, `Llm`, `Extraction`, `Validation`, `GroundTruth`, `Tools`, `Agent`, `Api`; Python `carimbo_datagen`, `carimbo_evals`, `carimbo_models` (generated). `Workflows` (Temporal) is Milestone 3.
+- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-68). Consult `DECISIONS.md` in every discuss phase.
+- **Open questions settled in v1.0:** docker compose for local services with devenv for the toolchain (not Aspire); the direct Anthropic SDK behind `ILlmGateway` (D-21); BrazilFiscalReport for the DANFE and ZXingCpp for the barcode (D-64); Haiku 5.5 against Sonnet 5.5 as the first pair (D-50); a 20-case CI subset gated by an exact baseline, not thresholds (D-55).
+
+## Current State
+
+- **Shipped:** v1.0 "Extraction, measured" on 2026-12-03 — 8 phases (1, 2, 3, 3.1, 4, 5, 6, 7), 114 plans, 16 merged pull requests, 2026-10-03 to 2026-12-03.
+- **Code:** about 31.7k lines of C# in 102 files and 35.8k lines of Python in 80 files (generated models excluded); 154 committed synthetic dataset cases and eight decision cases.
+- **Evidence:** two-model results on the 100-case `test` split in `docs/RESULTS.md`; every published run replays keylessly (`just replay-all`); every PR replays the CI subset against `evals/gate/ci-subset.json`.
+- **Known debt:** 16 todos capturing the still-open review findings of Phases 1 to 4 and 3.1 (warnings and cosmetic info), deferred at the v1.0 close. The close was an override close: no milestone audit was run, and the GSD tool reads every phase's verification as stale because later commits changed files it covered (each `*-VERIFICATION.md` says `passed`).
 
 ## Constraints
 
@@ -81,13 +89,13 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| D-01 .NET pipeline, Python evals and data | Author's strongest stack for production; Python's data tooling for analysis | — Pending |
-| D-02 Evals call the real pipeline over HTTP (sync eval endpoint) | Eval results must describe production code | — Pending |
-| D-03 C# records are the schema source of truth; JSON Schema exported, Python generated, CI checks staleness | One schema for model contract, validation and ground truth | — Pending |
-| D-04 Domain layer is pure | No I/O, model calls or framework deps in `Domain` | — Pending |
-| D-05 Deterministic before probabilistic | Hard guarantees for regulated finance; free graders | — Pending |
-| D-06 Structured validator errors; bounded repair loop (default 2) | Good repair prompts and eval data; bounded cost | — Pending |
-| D-07 LLM gateway with request-hash cache (dev/eval only) | Near-free eval reruns; central cost accounting | — Pending |
+| D-01 .NET pipeline, Python evals and data | Author's strongest stack for production; Python's data tooling for analysis | ✓ Good — v1.0 (pipeline in .NET, datagen and evals in Python) |
+| D-02 Evals call the real pipeline over HTTP (sync eval endpoint) | Eval results must describe production code | ✓ Good — v1.0 (eval contracts 1 to 4, decision-1 and decision-2) |
+| D-03 C# records are the schema source of truth; JSON Schema exported, Python generated, CI checks staleness | One schema for model contract, validation and ground truth | ✓ Good — v1.0 (refined by D-18; schema-check gate in CI) |
+| D-04 Domain layer is pure | No I/O, model calls or framework deps in `Domain` | ✓ Good — v1.0 (Carimbo.Domain has no package dependencies) |
+| D-05 Deterministic before probabilistic | Hard guarantees for regulated finance; free graders | ✓ Good — v1.0 (validators in Phase 2, barcode-first key in Phase 7, D-64) |
+| D-06 Structured validator errors; bounded repair loop (default 2) | Good repair prompts and eval data; bounded cost | ✓ Good — v1.0 (D-23; repair measured in Phase 7, D-66) |
+| D-07 LLM gateway with request-hash cache (dev/eval only) | Near-free eval reruns; central cost accounting | ✓ Good — v1.0 (refined by D-19, D-27, D-37) |
 | D-08 Hand-written agent loop (Phase 3.1 slice per D-26; full in M2) | Small, testable, explainable | ✓ Implemented in Phase 3.1 (AgentRunner; full loop in M2) |
 | D-09 The agent decides, the workflow acts; MCP tools read-only (Phase 3.1 slice per D-26; acting on decisions in M3) | Side effects outside the non-deterministic component | ✓ Implemented in Phase 3.1 (read-only tools; non-read-only servers refused; acting on decisions in M3) |
 | D-10 Uncertainty escalates (Phase 3.1 slice per D-26; near-duplicates in M2) | False approvals and rejections cost more than review | ✓ Implemented in Phase 3.1 (tool failure, step budget and status guard escalate; near-duplicates in M2) |
@@ -95,13 +103,13 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-12 Idempotency in three layers plus side-effect keys (M3) | Each layer catches a different duplicate | — Pending |
 | D-13 Async intake, 202 + polling (M3) | Simple, standard | — Pending |
 | D-14 Synthetic data only, seeded and versioned | No real data, reproducible | ✓ Implemented in Phase 4 (dataset-001, D-40 and D-41) |
-| D-15 JSONL per case + committed summaries; CI subset gating | Visible quality history in git | — Pending |
+| D-15 JSONL per case + committed summaries; CI subset gating | Visible quality history in git | ✓ Good — v1.0 (refined by D-20 and D-55) |
 | D-16 LLM-as-judge calibrated against human labels (M2) | Unvalidated judge is an unmeasured metric | — Pending |
-| D-17 OpenTelemetry end to end; spans carry tokens and cost | Per-invoice traceability and cost | — Pending |
-| v1 roadmap covers Milestone 1 only | Keep the first milestone focused on measured extraction | — Pending |
+| D-17 OpenTelemetry end to end; spans carry tokens and cost | Per-invoice traceability and cost | ✓ Partial — v1.0 (model-call spans in Phase 3, D-31; end to end is Milestone 3) |
+| v1 roadmap covers Milestone 1 only | Keep the first milestone focused on measured extraction | ✓ Good — v1.0 shipped with Milestone 1 plus the D-26 agent slice and Phase 7 |
 | D-18 Canonical schema, model-facing projection and generated models (refines D-03) | Model-facing schema must fit structured-output limits; Python models are generated, never hand-written | ✓ Implemented in Phase 1 (schema-check gate) |
-| D-19 Request-hash cache keys, modes and reporting (refines D-07) | The cache is the reproducibility mechanism, since current models take no temperature | — Pending (Phase 3) |
-| D-20 Committed per-case scores and replay fixtures (refines D-15) | Quality history visible in git and replayable offline | — Pending |
+| D-19 Request-hash cache keys, modes and reporting (refines D-07) | The cache is the reproducibility mechanism, since current models take no temperature | ✓ Implemented in Phase 3 (superseded in detail by D-27) |
+| D-20 Committed per-case scores and replay fixtures (refines D-15) | Quality history visible in git and replayable offline | ✓ Implemented in Phase 6 (published reports and fixtures, D-53, D-56) |
 | D-21 Direct Anthropic SDK behind ILlmGateway; MaxRetries 0 in Phase 1, Phase 3 owns the single retry policy | Live spike: the IChatClient path lost usage and stop details | ✓ Implemented in Phase 1 (spike spend US$0.26 of US$5) |
 | D-22 Invoice v2: the full DANFE-visible invoice is the extraction target | Measure extraction of everything a reviewer sees, not a subset | ✓ Implemented in Phase 2 |
 | D-23 Validation findings and bounded repair; feedback discloses expected values only for arithmetic and date rules | Repair must not invite fabrication of identifiers | ✓ Implemented in Phase 2 (live Haiku 4.5 skeleton runs repaired 0 cases) |
@@ -169,4 +177,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 after Phase 7*
+*Last updated: 2026-12-03 after v1.0 milestone*

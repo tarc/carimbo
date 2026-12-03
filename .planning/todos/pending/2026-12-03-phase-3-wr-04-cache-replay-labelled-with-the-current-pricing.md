@@ -10,6 +10,9 @@ files:
   - dotnet/src/Carimbo.Api/EvalEndpoint.cs:254
   - dotnet/src/Carimbo.Api/EvalEndpoint.cs:487
   - dotnet/src/Carimbo.Llm/Cache/LlmCacheKey.cs
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 3 review WR-04 (warning, open): replay is labelled with the host's pricing version

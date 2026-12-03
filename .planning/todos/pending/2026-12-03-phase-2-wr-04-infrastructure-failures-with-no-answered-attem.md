@@ -10,6 +10,9 @@ files:
   - python/src/carimbo_evals/runner.py:619-660
   - python/src/carimbo_evals/summary.py:140-175
   - dotnet/src/Carimbo.Api/EvalEndpoint.cs:727-758
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 2 review WR-04 (warning, open): infrastructure failures still charge cost-cap reserve

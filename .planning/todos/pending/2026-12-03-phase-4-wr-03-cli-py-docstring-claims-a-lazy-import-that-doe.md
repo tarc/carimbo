@@ -10,6 +10,9 @@ files:
   - python/src/carimbo_datagen/cli.py:3-4
   - python/src/carimbo_datagen/cli.py:30
   - python/src/carimbo_datagen/quota.py:21
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 4 review WR-03 (warning, open): cli.py claims a lazy import but loads the scan stack

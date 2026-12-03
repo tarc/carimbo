@@ -17,6 +17,9 @@ findings:
 files:
   - .planning/phases/01-walking-skeleton/01-REVIEW-DISPOSITION.md
   - .planning/phases/01-walking-skeleton/01-REVIEW.md
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 1 review: 9 info findings still open (cosmetic); details per id below
