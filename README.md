@@ -16,6 +16,10 @@ Milestone 1, "Extraction, measured", has eight phases, including Phase 3.1 (Thin
 | 5. Comparable Measurement | Full graders, confidence intervals, silent-error rate, failure taxonomy and run comparison | Complete (2026-11-06) |
 | 6. Gated CI and Results | Fork-safe PR gate from committed fixtures, budgeted live tier, published two-model results and failure analysis | Complete (2026-11-29) |
 | 7. Deterministic checks | Barcode access key at intake, recipient guard on the agent, and a measured comparison against the Phase 6 baseline | Complete (2026-12-03) |
+| 8. Grader and test findings | Grader schema verdict matches the .NET extractor; label, printed-text and compose guard tests that can fail; Phase 2 info findings settled | Not started |
+| 9. Generator findings | Recipient names without ` - `, twin tags from their own flag, an honest import claim and the Phase 4 info findings, dataset-001 unchanged | Not started |
+| 10. Pipeline findings | Unbilled outages cost US$0, gateway disposal, true trace endpoint and replay pricing version; Phase 1 and Phase 3 info findings settled | Not started |
+| 11. Agent findings and closeout | Phase 3.1 info findings settled, frozen evidence checked against v1.0, every carried-over ledger at open 0 | Not started |
 
 The plan is in [`.planning/ROADMAP.md`](.planning/ROADMAP.md). A thin agent slice moved into Milestone 1 as Phase 3.1 (D-26 in [`docs/DECISIONS.md`](docs/DECISIONS.md)); the full agent scope (Milestone 2) and durable execution (Milestone 3) stay outside this roadmap.
 

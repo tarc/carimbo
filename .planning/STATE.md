@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
 status: planning
-last_updated: "2026-12-04T10:05:12.904Z"
+last_updated: "2026-12-04T10:20:00.000Z"
 last_activity: 2026-12-04
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -20,14 +20,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** v1.1 Review debt — defining requirements
+**Current focus:** v1.1 Review debt — Phase 8: Grader and test findings
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-12-04 — Milestone v1.1 started
+Phase: 08 — Grader and test findings (1 of 4 in v1.1, Phases 8-11)
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-04 — v1.1 roadmap created: Phases 8-11, 18 of 18 requirements mapped
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -356,6 +358,8 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-14: the repair-0 dev run is published as an independent sample, labelled per D-66 (compare inconclusive, p 1)
 - [Phase 07]: D-68 records the Phase 7 outcome as null results; Phase 7 spend US$0.69386321 of the US$5 cap
 - [Phase 07]: Phase 7 measured outcomes: both test looks null (Haiku text 57/60 vs 56/60, inconclusive; Sonnet 60/60, no change); barcode corrected 2 Haiku and 8 Sonnet test keys; MEAS-01 first pass 30/54 vs final 32/54
+- [Roadmap v1.1]: Review debt runs as four linear phases grouped by area, numbering continued from v1.0: Phase 8 grader and test findings (DEBT-01 to DEBT-04, DEBT-13), Phase 9 generator findings (DEBT-05 to DEBT-07, DEBT-16), Phase 10 pipeline findings (DEBT-08 to DEBT-12, DEBT-14), Phase 11 agent findings and closeout (DEBT-15, DEBT-17, DEBT-18). Ledgers reach open 0 as follows: 04 at the end of Phase 9; 01, 02 and 03 at the end of Phase 10; 03.1 at the end of Phase 11, which also verifies the frozen evidence against the v1.0 tag.
+- [Roadmap v1.1]: Evidence frozen in every phase (data/dataset, extract-003, evals/reports, evals/results, evals/fixtures, evals/gate/ci-subset.json byte-identical to v1.0; no paid call, no live recipe). A finding whose only fix would move that evidence is closed as won't-fix with that reason in its ledger.
 
 ### Pending Todos
 
@@ -419,6 +423,7 @@ Recent decisions affecting current work:
 - Phase 3.1 inserted after Phase 3: Thin Agent Slice: read-only MCP tools, hand-written agent loop, typed approve/reject/escalate Decision, graded decision cases (D-26, AGT-01..AGT-06); Phase 3 stays next
 - Phase 7 added: Deterministic checks
 - Phase 7 edited: edited fields: goal, mode, requirements, success_criteria
+- v1.1 Review debt roadmap created (2026-12-04): Phases 8-11 (Grader and test findings, Generator findings, Pipeline findings, Agent findings and closeout), DEBT-01 to DEBT-18 mapped 18/18
 
 ## Deferred Items
 
@@ -445,10 +450,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-03T23:55:00.000Z
-Stopped at: Milestone v1.0 complete and archived (override closeout; see MILESTONES.md)
+Last session: 2026-12-04T10:20:00.000Z
+Stopped at: v1.1 roadmap created (Phases 8-11); Phase 8 ready to plan
 Resume file: None
 
 ## Operator Next Steps
 
-- Start the next milestone with /gsd-new-milestone
+- Create the Phase 8 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-08-grader-and-test-findings origin/main`
+- Discuss Phase 8 with /gsd-discuss-phase 8, then plan it with /gsd-plan-phase 8

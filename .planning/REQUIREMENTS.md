@@ -90,12 +90,30 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| DEBT-01 | Phase 8 | Pending |
+| DEBT-02 | Phase 8 | Pending |
+| DEBT-03 | Phase 8 | Pending |
+| DEBT-04 | Phase 8 | Pending |
+| DEBT-05 | Phase 9 | Pending |
+| DEBT-06 | Phase 9 | Pending |
+| DEBT-07 | Phase 9 | Pending |
+| DEBT-08 | Phase 10 | Pending |
+| DEBT-09 | Phase 10 | Pending |
+| DEBT-10 | Phase 10 | Pending |
+| DEBT-11 | Phase 10 | Pending |
+| DEBT-12 | Phase 10 | Pending |
+| DEBT-13 | Phase 8 | Pending |
+| DEBT-14 | Phase 10 | Pending |
+| DEBT-15 | Phase 11 | Pending |
+| DEBT-16 | Phase 9 | Pending |
+| DEBT-17 | Phase 11 | Pending |
+| DEBT-18 | Phase 11 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 18 total
-- Mapped to phases: 0
-- Unmapped: 18 ⚠️
+- Mapped to phases: 18
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-12-04*
-*Last updated: 2026-12-04 after initial definition*
+*Last updated: 2026-12-04 after the v1.1 roadmap (Phases 8-11) was created*
