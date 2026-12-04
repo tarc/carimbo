@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 4 WR-04: twin tags inherit barcode_unreadable from the base
 area: general
+resolves_phase: 9
 severity: minor
 source: .planning/phases/04-synthetic-dataset/04-REVIEW-DISPOSITION.md
 findings:

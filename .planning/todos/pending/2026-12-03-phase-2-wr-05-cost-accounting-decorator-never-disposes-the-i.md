@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway
 area: general
+resolves_phase: 10
 severity: minor
 source: .planning/phases/02-validated-extraction/02-REVIEW-DISPOSITION.md
 findings:

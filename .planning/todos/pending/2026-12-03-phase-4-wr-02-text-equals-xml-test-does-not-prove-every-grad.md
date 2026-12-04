@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 4 WR-02: text-equals-XML test does not prove every graded string is printed
 area: testing
+resolves_phase: 8
 severity: minor
 source: .planning/phases/04-synthetic-dataset/04-REVIEW-DISPOSITION.md
 findings:

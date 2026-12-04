@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 2 WR-01: two totals-label assertions cannot fail
 area: testing
+resolves_phase: 8
 severity: minor
 source: .planning/phases/02-validated-extraction/02-REVIEW-DISPOSITION.md
 findings:

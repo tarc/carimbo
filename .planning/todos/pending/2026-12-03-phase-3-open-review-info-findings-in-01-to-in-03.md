@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:49.000Z
 title: Phase 3 open review info findings IN-01 to IN-03
 area: general
+resolves_phase: 10
 severity: cosmetic
 source: .planning/phases/03-replayable-runs/03-REVIEW-DISPOSITION.md
 findings:

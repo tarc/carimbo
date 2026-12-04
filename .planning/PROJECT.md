@@ -12,6 +12,17 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 
 **Measured quality.** A reproducible eval suite that exercises the real pipeline, compares runs, gates CI on regressions and publishes a results table. The evidence is the product. When tradeoffs arise, choose whatever keeps quality measurable and reproducible.
 
+## Current Milestone: v1.1 Review debt
+
+**Goal:** Settle every open review finding carried over from v1.0 without moving any measured evidence.
+
+**Target features:**
+- The 11 carried-over review warnings: grader schema leniency (Phase 1 WR-06); totals-label assertions that cannot fail, the recipient-name rule on names with ` - `, cost-cap reserve on unanswered infrastructure failures, the undisposed inner gateway (Phase 2 WR-01, WR-02, WR-04, WR-05); the OTLP exporter switch, the compose loopback test, the replay pricing-version label (Phase 3 WR-02, WR-03, WR-04); the text-equals-XML proof, the `cli.py` lazy-import docstring, inherited twin `barcode_unreadable` tags (Phase 4 WR-02, WR-03, WR-04)
+- The 46 carried-over info findings of Phases 1 to 4 and 3.1
+- Every finding ends fixed, or closed as won't-fix with a written reason in its review ledger; all 16 todos completed, every ledger at `open: 0`
+
+**Key context:** evidence frozen — dataset-001, prompt extract-003, the published runs and the gate baseline stay byte-identical, and no paid model calls; where a finding has several fix routes, take the one that keeps the evidence (Phase 2 WR-02 via a datagen name constraint and an assert, not a prompt rewording). Phase directories stay under `.planning/phases/`, where the review ledgers live; phases continue from 8.
+
 ## Requirements
 
 ### Validated
@@ -36,14 +47,12 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 
 ### Active
 
-No milestone is open. v1.0 (Milestone 1, "Extraction, measured") shipped on 2026-12-03; the next milestone's requirements are defined by `/gsd-new-milestone`.
+Current milestone: **v1.1 Review debt** (see Current Milestone below). Requirements with REQ-IDs live in `.planning/REQUIREMENTS.md`.
 
-Candidates for the next milestone, from the brief's Milestone 2 (none committed yet):
-
-- [ ] Postgres reference data and its read-only tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization
-- [ ] Decision evals at scale, beyond the eight Phase 3.1 cases
-- [ ] LLM-as-judge calibrated against human labels (D-16)
-- [ ] The 16 review-finding todos deferred at the v1.0 close (`.planning/todos/pending/`, STATE.md Deferred Items)
+- [ ] The 11 carried-over review warnings (Phase 1 WR-06; Phase 2 WR-01, WR-02, WR-04, WR-05; Phase 3 WR-02, WR-03, WR-04; Phase 4 WR-02, WR-03, WR-04) each end fixed, or closed as won't-fix with a written reason in their review ledger
+- [ ] The 46 carried-over info findings (Phase 1 IN-01..09, Phase 2 IN-01..08, Phase 3 IN-01..03, Phase 3.1 IN-01..18, Phase 4 IN-01..08) each end fixed, or closed as won't-fix with a written reason
+- [ ] The frozen evidence stays byte-identical through every fix: dataset-001, prompt extract-003, every published run under `evals/` and the gate baseline; no paid model calls
+- [ ] All 16 todos move to `.planning/todos/completed/`, and every review ledger of Phases 1 to 4 and 3.1 reads `open: 0`
 
 ### Out of Scope
 
@@ -54,7 +63,9 @@ Candidates for the next milestone, from the brief's Milestone 2 (none committed 
 - Model fine-tuning — not part of the thesis
 - Agent frameworks (Microsoft Agent Framework, Semantic Kernel agents) — they hide the loop being demonstrated (D-08)
 - Webhooks for intake — clients poll (D-13)
-- Milestone 3 (Temporal, async intake, idempotency, full observability and publication) — a later milestone via `/gsd-new-milestone`; the Milestone 2 items are candidates under Active
+- The brief's Milestone 2 "The agent" (Postgres reference data and its tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization; decision evals at scale; calibrated LLM-as-judge) — deferred past v1.1, which settles review debt only
+- Milestone 3 (Temporal, async intake, idempotency, full observability and publication) — a later milestone via `/gsd-new-milestone`
+- In v1.1, any fix that would move frozen evidence (a new prompt or repair-prompt version, dataset bytes, published reports, the gate baseline) or need a paid model call — the finding is closed as won't-fix with that reason instead
 
 ## Context
 
@@ -177,4 +188,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 after v1.0 milestone*
+*Last updated: 2026-12-04 after starting milestone v1.1 Review debt*
