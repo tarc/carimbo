@@ -8,6 +8,9 @@ findings:
   - WR-03
 files:
   - python/tests/test_repo_layout.py:520-536
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 3 review WR-03 (warning, open): compose loopback test sees only quoted short-syntax ports

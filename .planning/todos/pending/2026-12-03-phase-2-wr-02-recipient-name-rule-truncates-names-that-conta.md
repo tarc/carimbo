@@ -10,6 +10,9 @@ files:
   - dotnet/src/Carimbo.Extraction/PromptCatalog.cs:94
   - docs/DANFE-MAPPING.md:29
   - python/tests/test_danfe_labels.py:86-94
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 2 review WR-02 (warning, open): recipient-name rule is ambiguous for names with ' - '

@@ -9,6 +9,9 @@ findings:
 files:
   - dotnet/src/Carimbo.Api/Program.cs:366-409
   - dotnet/src/Carimbo.Llm/LlmPricing.cs:107-121
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 2 review WR-05 (warning, open): cost-accounting decorator never disposes the inner gateway

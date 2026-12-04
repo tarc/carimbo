@@ -9,6 +9,9 @@ findings:
 files:
   - python/src/carimbo_evals/grader.py:121-140
   - python/tests/test_e2e_fake.py:701-705
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 1 review WR-06 (warning, open): grader accepts trailing newlines and impossible dates

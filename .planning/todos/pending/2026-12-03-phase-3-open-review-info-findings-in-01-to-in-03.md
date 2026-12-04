@@ -11,6 +11,9 @@ findings:
 files:
   - .planning/phases/03-replayable-runs/03-REVIEW-DISPOSITION.md
   - .planning/phases/03-replayable-runs/03-REVIEW.md
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 3 review: 3 info findings still open (cosmetic); details per id below

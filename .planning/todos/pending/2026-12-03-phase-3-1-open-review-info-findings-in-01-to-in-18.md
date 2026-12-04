@@ -26,6 +26,9 @@ findings:
 files:
   - .planning/phases/03.1-thin-agent-slice/03.1-REVIEW-DISPOSITION.md
   - .planning/phases/03.1-thin-agent-slice/03.1-REVIEW.md
+audit_acknowledged:
+  milestone: v1.0
+  at: 2026-12-03
 ---
 
 Phase 3.1 review: 18 info findings still open (cosmetic); details per id below
