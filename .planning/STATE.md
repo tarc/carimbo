@@ -1,35 +1,34 @@
 ---
 gsd_state_version: "1.0"
-status: Awaiting next milestone
-stopped_at: Milestone v1.0 complete and archived
-last_updated: "2026-12-03T23:49:43.532Z"
-last_activity: 2026-12-03
-last_activity_desc: Milestone v1.0 completed and archived
-state_head: cc739584e3561f33a40f900974df2f569271bf9f
+milestone: v1.1
+milestone_name: Review debt
+status: planning
+last_updated: "2026-12-04T10:05:12.904Z"
+last_activity: 2026-12-04
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 114
-  completed_plans: 114
-  percent: 100
-current_phase: 07
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** v1.0 shipped 2026-12-03; planning the next milestone (/gsd-new-milestone)
+**Current focus:** v1.1 Review debt — defining requirements
 
 ## Current Position
 
-Phase: Milestone v1.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-12-03 — Milestone v1.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-12-04 — Milestone v1.1 started
+
 
 ## Performance Metrics
 
