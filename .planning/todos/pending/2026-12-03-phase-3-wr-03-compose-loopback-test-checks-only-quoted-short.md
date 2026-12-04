@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 3 WR-03: compose loopback test checks only quoted short-syntax ports
 area: testing
+resolves_phase: 8
 severity: minor
 source: .planning/phases/03-replayable-runs/03-REVIEW-DISPOSITION.md
 findings:

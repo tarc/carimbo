@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 2 WR-02: recipient-name rule truncates names that contain a spaced hyphen
 area: general
+resolves_phase: 9
 severity: minor
 source: .planning/phases/02-validated-extraction/02-REVIEW-DISPOSITION.md
 findings:

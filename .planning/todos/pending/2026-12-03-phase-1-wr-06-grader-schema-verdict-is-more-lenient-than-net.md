@@ -2,6 +2,7 @@
 created: 2026-12-03T23:30:44.657Z
 title: Phase 1 WR-06: grader schema verdict is more lenient than .NET for newlines and dates
 area: general
+resolves_phase: 8
 severity: minor
 source: .planning/phases/01-walking-skeleton/01-REVIEW-DISPOSITION.md
 findings:

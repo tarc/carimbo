@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:49.000Z
 title: Phase 3.1 open review info findings IN-01 to IN-18
 area: general
+resolves_phase: 11
 severity: cosmetic
 source: .planning/phases/03.1-thin-agent-slice/03.1-REVIEW-DISPOSITION.md
 findings:

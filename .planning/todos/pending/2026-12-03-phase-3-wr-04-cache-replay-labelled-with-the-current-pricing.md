@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:09.000Z
 title: Phase 3 WR-04: cache replay labelled with the current pricing version
 area: general
+resolves_phase: 10
 severity: minor
 source: .planning/phases/03-replayable-runs/03-REVIEW-DISPOSITION.md
 findings:

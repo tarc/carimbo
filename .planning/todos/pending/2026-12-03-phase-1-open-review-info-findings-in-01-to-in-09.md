@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:49.000Z
 title: Phase 1 open review info findings IN-01 to IN-09
 area: general
+resolves_phase: 10
 severity: cosmetic
 source: .planning/phases/01-walking-skeleton/01-REVIEW-DISPOSITION.md
 findings:

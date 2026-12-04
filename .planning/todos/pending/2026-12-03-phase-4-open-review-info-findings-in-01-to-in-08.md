@@ -2,6 +2,7 @@
 created: 2026-12-03T23:31:49.000Z
 title: Phase 4 open review info findings IN-01 to IN-08
 area: general
+resolves_phase: 9
 severity: cosmetic
 source: .planning/phases/04-synthetic-dataset/04-REVIEW-DISPOSITION.md
 findings:
