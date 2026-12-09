@@ -12,6 +12,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-09
+status: completed
 ---
 
 Phase 3 review WR-03 (warning, open): compose loopback test sees only quoted short-syntax ports
@@ -31,11 +33,13 @@ Current location: `python/tests/test_repo_layout.py:520-536` (`test_compose_star
 - IPv6: `"[::]:4317:4317"`
 - long syntax with `published:` and no `host_ip`
 - `network_mode: host`
+
 As long as one quoted loopback mapping exists, `assert mappings` and the two `any(...)` checks pass. The current compose file is correct, so this is a guard that does not guard, not a live exposure.
 
 ## Solution
 
 **Fix:** Parse the YAML (PyYAML or `ruamel` as a dev dependency, or `yaml` via uv) and check every `services.*.ports` entry in both syntaxes, plus forbid `network_mode: host`.
+
 ```python
 for svc in doc["services"].values():
     assert svc.get("network_mode") != "host"

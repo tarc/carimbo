@@ -13,6 +13,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-09
+status: completed
 ---
 
 Phase 2 review WR-01 (warning, open): totals-label test cannot fail for three labels
@@ -33,6 +35,7 @@ Current location: `python/tests/test_danfe_labels.py:78-82` (`test_every_totals_
 ## Solution
 
 **Fix:** Assert the label together with its neighbour, so the match is positional. For example, check the ordered sequence of the CÁLCULO DO IMPOSTO block:
+
 ```python
 block = page[page.index("CÁLCULO DO IMPOSTO"):page.index("TRANSPORTADOR")]
 cursor = 0
@@ -41,6 +44,7 @@ for field, label in _TOTALS_LABELS.items():
     assert pos >= 0, f"{case_id}: {field} ({label}) missing or out of order"
     cursor = pos + len(label)
 ```
+
 Alternatively match with a regex of the form `rf"(?<![A-Z]){re.escape(label)} [\d.,]+"`, which requires the label to be followed by its value.
 
 When fixed, set the ledger entry to `fixed` with the commit, and move this file to `.planning/todos/completed/`.

@@ -20,6 +20,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-09
+status: completed
 ---
 
 Phase 2 review: 8 info findings still open (cosmetic); details per id below
