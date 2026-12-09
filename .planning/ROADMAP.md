@@ -62,16 +62,16 @@ Plans:
 - [ ] 08-05-PLAN.md — Tracer: Wire.Options rejects repeated properties (IN-07); enum fail-fast (IN-05); exact leaf count and no-echo matrix (IN-08) (wave 1)
 - [ ] 08-06-PLAN.md — Tracer: blank Extraction:Model stops startup (IN-04); version-keyed prompt pins (IN-02); NULL_VALUE sentence (IN-06); extractor no-echo (IN-08) (wave 1)
 
-**Wave 2**
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 08-04-PLAN.md — Tracer: YAML-parsed compose exposure check, pyyaml 6.0.3 package gate, every D-12 form negative; alone in its wave because it changes the uv project file and lock (wave 2)
 
-**Wave 3**
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 3)
 
-**Wave 4**
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 08-08-PLAN.md — D-69 and docs range D-18 to D-69; eleven ledger rows closed with their commits (wave 4)
 
-**Wave 5**
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 08-09-PLAN.md — README Phase 8 narrative (the phase's README task); five folded todos completed; phase gate (wave 5)
 
 ### Phase 9: Generator findings
