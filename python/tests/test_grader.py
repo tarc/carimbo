@@ -461,6 +461,16 @@ def test_printed_cnpj_form_is_graded_equal_to_the_plain_form() -> None:
     assert graded["schema_valid_pydantic"] is False
 
 
+def test_a_trailing_newline_access_key_is_schema_invalid_under_both_checks() -> None:
+    truth = _truth()
+    invoice = _invoice(truth)
+    _set(invoice, "access_key", truth.expected("access_key") + "\n")
+    graded = _grade(_record("case-001", invoice))
+    assert graded["schema_valid_jsonschema"] is False
+    assert graded["schema_valid_pydantic"] is False
+    assert graded["schema_valid_jsonschema"] == graded["schema_valid_pydantic"]
+
+
 @pytest.mark.parametrize(
     "variant",
     [

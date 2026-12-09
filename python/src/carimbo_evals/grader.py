@@ -2,7 +2,8 @@
 
 Imports no HTTP client. Schema validity is graded twice, independently of the .NET side: with
 ``jsonschema`` over the committed canonical schema and with the generated Pydantic model in
-strict JSON mode.
+strict JSON mode. The jsonschema verdict full-matches every ``pattern`` and checks ``format: date``,
+as the .NET parse boundary does; the label stays ``grader-003`` (D-01, recorded in D-69).
 """
 
 from __future__ import annotations
@@ -10,13 +11,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker, validators
+from jsonschema.exceptions import ValidationError as SchemaValidationError
+from jsonschema.protocols import Validator
 from pydantic import ValidationError
 
 from carimbo_evals.ground_truth import invoice_from_xml
@@ -117,14 +121,25 @@ def _same_name(value: object, expected: str) -> bool:
     return isinstance(value, str) and normalize_name(value) == normalize_name(expected)
 
 
+def _full_match_pattern(
+    validator: Any, pattern: str, instance: object, schema: object
+) -> Iterator[SchemaValidationError]:
+    if isinstance(instance, str) and re.fullmatch(pattern, instance) is None:
+        yield SchemaValidationError(f"{instance!r} does not fully match {pattern!r}")
+
+
+# Python's ``$`` accepts a trailing newline that ECMA-262 and .NET ``Patterns.IsFullMatch`` reject.
+_StrictValidator = validators.extend(Draft202012Validator, {"pattern": _full_match_pattern})
+
+
 @cache
-def load_schema_validator(schema_path: Path) -> Draft202012Validator:
+def load_schema_validator(schema_path: Path) -> Validator:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    return _StrictValidator(schema, format_checker=FormatChecker())
 
 
-def _schema_grades(raw_output: object, validator: Draft202012Validator) -> tuple[bool, bool]:
+def _schema_grades(raw_output: object, validator: Validator) -> tuple[bool, bool]:
     """``(jsonschema_valid, pydantic_valid)`` for the model's raw text."""
     if not isinstance(raw_output, str):
         return False, False
@@ -371,7 +386,7 @@ def grade_case(
     truth: GroundTruth,
     tolerance: Decimal,
     *,
-    validator: Draft202012Validator | None = None,
+    validator: Validator | None = None,
     meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Grade one stored record.
