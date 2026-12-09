@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 8
+current_phase: 08
 current_phase_name: Grader and test findings
 status: executing
-stopped_at: Phase 8 context gathered
-last_updated: "2026-12-09T19:11:36.936Z"
-last_activity: 2026-12-04
-last_activity_desc: "v1.1 roadmap created: Phases 8-11, 18 of 18 requirements mapped"
-state_head: cf8212f7e21abe0fe9a54672305a9d46253096e7
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-12-09T22:22:11.701Z"
+last_activity: 2026-12-09
+last_activity_desc: Phase 08 execution started
+state_head: 443644f9e073a4fa5dfeab5e7938b55ad7d236e9
 progress:
   total_phases: 4
   completed_phases: 8
   total_plans: 9
-  completed_plans: 0
-  percent: 0
+  completed_plans: 1
+  percent: 11
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-04)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** v1.1 Review debt — Phase 8: Grader and test findings
+**Current focus:** Phase 08 — Grader and test findings
 
 ## Current Position
 
-Phase: 8 (Grader and test findings) — READY TO EXECUTE
-Plan: Not started
+Phase: 08 (Grader and test findings) — EXECUTING
+Plan: 2 of 9
 Status: Ready to execute
-Last activity: 2026-12-04 — v1.1 roadmap created: Phases 8-11, 18 of 18 requirements mapped
+Last activity: 2026-12-09 — Phase 08 execution started
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 11%
 
 
 ## Performance Metrics
@@ -180,6 +180,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 07 P13 | n/a (human gates) | 3 tasks | 3 files |
 | Phase 07 P14 | n/a | 3 tasks | 3 files |
 | Phase 07 P15 | n/a (docs plan, CI checkpoint) | 4 tasks | 5 files |
+| Phase 08 P01 | 25 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -365,6 +366,8 @@ Recent decisions affecting current work:
 - [Phase 07]: Phase 7 measured outcomes: both test looks null (Haiku text 57/60 vs 56/60, inconclusive; Sonnet 60/60, no change); barcode corrected 2 Haiku and 8 Sonnet test keys; MEAS-01 first pass 30/54 vs final 32/54
 - [Roadmap v1.1]: Review debt runs as four linear phases grouped by area, numbering continued from v1.0: Phase 8 grader and test findings (DEBT-01 to DEBT-04, DEBT-13), Phase 9 generator findings (DEBT-05 to DEBT-07, DEBT-16), Phase 10 pipeline findings (DEBT-08 to DEBT-12, DEBT-14), Phase 11 agent findings and closeout (DEBT-15, DEBT-17, DEBT-18). Ledgers reach open 0 as follows: 04 at the end of Phase 9; 01, 02 and 03 at the end of Phase 10; 03.1 at the end of Phase 11, which also verifies the frozen evidence against the v1.0 tag.
 - [Roadmap v1.1]: Evidence frozen in every phase (data/dataset, extract-003, evals/reports, evals/results, evals/fixtures, evals/gate/ci-subset.json byte-identical to v1.0; no paid call, no live recipe). A finding whose only fix would move that evidence is closed as won't-fix with that reason in its ledger.
+- [Phase 08]: 08-01: grader label stays grader-003 under the stricter verdict; plan 08-07 regrades published runs (D-01, D-02)
+- [Phase 08]: 08-01: oversized-amount difference with .NET stays known and unfixed, stated in the e2e comment (D-05)
 
 ### Pending Todos
 
@@ -455,9 +458,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T19:29:35.792Z
-Stopped at: Phase 8 context gathered
-Resume file: .planning/phases/08-grader-and-test-findings/08-CONTEXT.md
+Last session: 2026-12-09T22:22:11.667Z
+Stopped at: Completed 08-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
