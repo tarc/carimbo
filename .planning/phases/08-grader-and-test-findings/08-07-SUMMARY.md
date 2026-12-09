@@ -106,7 +106,14 @@ replay-all: 8 run(s), 0 did not match
 
 ## D-03 decision
 
-Not yet recorded. The pause predicate holds (final line `published_diff=3`, `old_diff=0`). Task 3 is returned as a `checkpoint:decision` with `gate="blocking-human"`; the human's reply and its UTC time are to be recorded here.
+The pause predicate held (final line `published_diff=3`, `old_diff=0`), so Task 3 was returned as a `checkpoint:decision` with `gate="blocking-human"`.
+
+- **Human reply (verbatim):** `accept-preexisting`
+- **Recorded at (UTC):** 2026-12-09T23:21:55Z
+- **Option chosen:** accept-preexisting. It is allowed only when `old_diff` is 0 for every differing case, and it is: all three cases (case-001, case-002, case-003 of skeleton-20261008T001300Z) have old=(False, False), the same as new.
+- **What is accepted:** the published summary of `evals/results/skeleton-20261008T001300Z` (`summary_version` 1, `grader_version` grader-001, graded against the Phase 1 schema) claims 3 of 3 schema-valid on both `jsonschema` and `pydantic`. No grader in this repository, the pre-phase one (merge-base a33fae2) included, reproduces that claim: both give 0 of 3. The difference therefore predates Phase 8; Phase 8 moved no published schema-valid flag.
+- **What was not done:** nothing under `evals/`, `data/` or `evals/gate/` was changed, reverted, excluded or regenerated; the published file stays frozen and its unreproducibility is stated here, not fixed.
+- **For plan 08-08 (D-69) and 08-VERIFICATION.md:** cite run `skeleton-20261008T001300Z`, the three cases above, published (True, True) against new and old (False, False), and that the pre-phase grader reproduces the regrade. The other 13 runs (679 case rows) regrade with `published_diff=0 old_diff=0`. Re-run the driver with `python3 -I .planning/phases/08-grader-and-test-findings/regrade-schema-flags.py --scratch "$(mktemp -d)" --old-src <worktree of the merge-base>/python/src` inside `devenv shell`.
 
 ## Deviations from Plan
 
