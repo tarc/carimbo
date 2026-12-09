@@ -510,24 +510,33 @@ public class DomainTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(invalidLast, Wire.Options));
     }
 
+    /// <summary>
+    /// Every spelling of the tax_id_kind value the strict parser must refuse, as raw JSON text. Shared by
+    /// the rejection Theory and the no-echo Theory, so both cover the same matrix.
+    /// </summary>
+    public static TheoryData<string> TaxIdKindSpellings { get; } =
+    [
+        "0",
+        "1",
+        "7",
+        "-1",
+        "\"0\"",
+        "\"1\"",
+        "\"CNPJ\"",
+        "\"Cnpj\"",
+        "\"cPF\"",
+        "\" cnpj\"",
+        "\"cnpj \"",
+        "\"cnpj,cpf\"",
+        "\"\"",
+        "\"passport\"",
+        "true",
+        "null",
+        "{}",
+    ];
+
     [Theory]
-    [InlineData("0")]
-    [InlineData("1")]
-    [InlineData("7")]
-    [InlineData("-1")]
-    [InlineData("\"0\"")]
-    [InlineData("\"1\"")]
-    [InlineData("\"CNPJ\"")]
-    [InlineData("\"Cnpj\"")]
-    [InlineData("\"cPF\"")]
-    [InlineData("\" cnpj\"")]
-    [InlineData("\"cnpj \"")]
-    [InlineData("\"cnpj,cpf\"")]
-    [InlineData("\"\"")]
-    [InlineData("\"passport\"")]
-    [InlineData("true")]
-    [InlineData("null")]
-    [InlineData("{}")]
+    [MemberData(nameof(TaxIdKindSpellings))]
     public void Strict_parsing_rejects_a_tax_id_kind_that_is_not_an_exact_wire_name(string rawJsonValue)
     {
         Assert.Throws<JsonException>(() =>
@@ -585,20 +594,70 @@ public class DomainTests
         }
     }
 
+    // The duplicate value is the subject of this test, so the analyzer that flags it is silenced here only.
+#pragma warning disable CA1069
+    public enum AliasedForTest
+    {
+        First = 1,
+        Alias = 1,
+    }
+#pragma warning restore CA1069
+
+    [Flags]
+    public enum FlagsForTest
+    {
+        None = 0,
+        A = 1,
+        B = 2,
+    }
+
+    [Fact]
+    public void An_aliased_enum_fails_fast()
+    {
+        Assert.Throws<InvalidOperationException>(() => Wire.EnumNames(typeof(AliasedForTest)));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Serialize(AliasedForTest.First, Wire.Options));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Deserialize<AliasedForTest>("\"first\"", Wire.Options));
+    }
+
+    [Fact]
+    public void A_flags_enum_fails_fast()
+    {
+        Assert.Throws<InvalidOperationException>(() => Wire.EnumNames(typeof(FlagsForTest)));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Serialize(FlagsForTest.A, Wire.Options));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Deserialize<FlagsForTest>("\"a\"", Wire.Options));
+    }
+
     [Fact]
     public void An_undefined_enum_value_is_never_written()
     {
         Assert.Throws<JsonException>(() => JsonSerializer.Serialize((TaxIdKind)7, Wire.Options));
     }
 
-    [Fact]
-    public void The_enum_parse_error_names_the_json_path_and_never_echoes_the_value()
+    [Theory]
+    [MemberData(nameof(TaxIdKindSpellings))]
+    public void The_enum_parse_error_names_the_json_path_and_never_echoes_the_value(string rawJsonValue)
     {
-        var ex = Assert.Throws<JsonException>(() => Parse(node => node["recipient"]!.AsObject()["tax_id_kind"] = "CNPJ"));
+        var ex = Assert.Throws<JsonException>(() =>
+            Parse(node => node["recipient"]!.AsObject()["tax_id_kind"] = JsonNode.Parse(rawJsonValue)));
 
         Assert.Contains("$.recipient.tax_id_kind", ex.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("CNPJ", ex.Message, StringComparison.Ordinal);
+
+        var echoed = rawJsonValue.Trim('"', ' ');
+        if (CanOccurInTheMessage(echoed))
+        {
+            return;
+        }
+
+        Assert.DoesNotContain(echoed, ex.Message, StringComparison.Ordinal);
     }
+
+    // The no-echo assertion skips only the spellings whose text really occurs in the message without being an
+    // echo (measured by running the Theory with no exclusions: exactly these fail):
+    //  - the empty string, a substring of every message;
+    //  - "0" (bare or quoted), which matches the zero line number and byte position the message carries.
+    // Every other spelling, the other digits and "-1" included, must be absent from the message.
+    private static bool CanOccurInTheMessage(string echoed) =>
+        echoed.Length == 0 || echoed == "0";
 
     [Fact]
     public void Strict_parsing_rejects_truncated_json()
