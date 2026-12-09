@@ -191,7 +191,7 @@ public class BarcodeOverrideTests
 
         var result = await ExtractWithFakeAsync(Decoded(), text);
 
-        Assert.NotNull(result.Outcome);
+        Assert.IsType<ExtractionOutcome.SchemaInvalid>(result.Outcome);
         Assert.Equal(text, result.RawOutput);
     }
 

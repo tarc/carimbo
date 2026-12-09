@@ -477,6 +477,40 @@ public class DomainTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Strict_parsing_rejects_a_duplicate_property(bool otherValueFirst)
+    {
+        // A JsonNode cannot hold a duplicate, so the repeated member is built by editing the text.
+        // Both spellings are valid wire names, so only the duplicate rule can reject the text; the
+        // differing value comes first or last, and neither order may be accepted.
+        var original = "\"tax_id_kind\": \"cnpj\",";
+        var duplicated = otherValueFirst
+            ? "\"tax_id_kind\": \"cpf\",\n    " + original
+            : original + "\n    \"tax_id_kind\": \"cpf\",";
+        var text = FixtureText.Replace(original, duplicated, StringComparison.Ordinal);
+        Assert.NotEqual(FixtureText, text);
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(text, Wire.Options));
+    }
+
+    [Fact]
+    public void Strict_parsing_rejects_a_duplicate_top_level_access_key_whatever_the_order()
+    {
+        var original = "\"access_key\": \"" + FixtureAccessKey + "\",";
+        var invalid = "\"access_key\": \"" + new string('1', 44) + "\",";
+        Assert.Contains(original, FixtureText, StringComparison.Ordinal);
+
+        var invalidFirst = FixtureText.Replace(original, invalid + original, StringComparison.Ordinal);
+        var invalidLast = FixtureText.Replace(original, original + invalid, StringComparison.Ordinal);
+        Assert.NotEqual(FixtureText, invalidFirst);
+        Assert.NotEqual(FixtureText, invalidLast);
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(invalidFirst, Wire.Options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(invalidLast, Wire.Options));
+    }
+
+    [Theory]
     [InlineData("0")]
     [InlineData("1")]
     [InlineData("7")]

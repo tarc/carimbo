@@ -291,7 +291,7 @@ public static class Wire
     /// <summary>
     /// The single options object for schema export (plan 01-04) and for parsing model output
     /// (plan 01-03), so the schema describes exactly what is accepted. snake_case names, string
-    /// enums, money, quantities and rates as decimal strings; unknown, missing or null members raise
+    /// enums, money, quantities and rates as decimal strings; unknown, missing, null or repeated members raise
     /// <see cref="JsonException"/>. The serializer enforces names, types, required and non-null
     /// members and the decimal patterns (via the Money, Decimal4 and Rate converters), and reads an
     /// enum only by its exact wire name (<see cref="StrictEnumJsonConverter"/>). It ignores the
@@ -330,6 +330,7 @@ public static class Wire
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            AllowDuplicateProperties = false,
             TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
         };
         options.Converters.Add(new StrictEnumJsonConverter());
