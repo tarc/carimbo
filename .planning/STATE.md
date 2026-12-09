@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 08
 current_phase_name: Grader and test findings
 status: executing
-stopped_at: Completed 08-05-PLAN.md
-last_updated: "2026-12-09T22:30:12.612Z"
+stopped_at: Completed 08-06-PLAN.md
+last_updated: "2026-12-09T22:33:23.487Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 08 execution started
-state_head: 52706aabaf05c5b93f52c01c1947fa7c3b31f284
+state_head: 236c1fca8df0a092d41549906388f86f27e42030
 progress:
   total_phases: 4
   completed_phases: 8
   total_plans: 9
-  completed_plans: 3
-  percent: 33
+  completed_plans: 4
+  percent: 44
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 08 (Grader and test findings) — EXECUTING
-Plan: 4 of 9
+Plan: 5 of 9
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 08 execution started
 
-Progress: [███░░░░░░░] 33%
+Progress: [████░░░░░░] 44%
 
 
 ## Performance Metrics
@@ -183,6 +183,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 08 P01 | 25 min | 2 tasks | 3 files |
 | Phase 08 P02 | 15min | 3 tasks | 1 files |
 | Phase 08 P05 | 12 min | 2 tasks | 4 files |
+| Phase 08 P06 | 9 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -372,6 +373,8 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-01: oversized-amount difference with .NET stays known and unfixed, stated in the e2e comment (D-05)
 - [Phase 08]: 08-02: totals walk matches each label at a cursor with its own XML value; first problem only, one negative test per field
 - [Phase 08]: 08-05: duplicate-property tests use two valid wire names so only AllowDuplicateProperties=false can reject; no-echo exclusions are the empty string and 0 only
+- [Phase 08]: 08-06: Extraction:Model gets only a non-blank startup check (no pricing-table check, existing tests run unpriced models)
+- [Phase 08]: 08-06: prompt pins are one version-keyed dictionary with a key-set completeness test; an edited hash under an existing version stays a reviewable one-line diff (a test sees no history)
 
 ### Pending Todos
 
@@ -462,8 +465,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:30:12.576Z
-Stopped at: Completed 08-05-PLAN.md
+Last session: 2026-12-09T22:33:23.449Z
+Stopped at: Completed 08-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
