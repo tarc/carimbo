@@ -23,6 +23,7 @@ from typer.testing import CliRunner
 from carimbo_evals.cli import app
 from carimbo_evals.compare import REGRADE_HINT
 from carimbo_evals.grader import (
+    CASE_ID_RE,
     GroundTruth,
     grade_case,
     grade_run,
@@ -469,6 +470,66 @@ def test_a_trailing_newline_access_key_is_schema_invalid_under_both_checks() -> 
     assert graded["schema_valid_jsonschema"] is False
     assert graded["schema_valid_pydantic"] is False
     assert graded["schema_valid_jsonschema"] == graded["schema_valid_pydantic"]
+
+
+def _assert_invalid_under_both(graded: dict[str, Any]) -> None:
+    assert graded["schema_valid_jsonschema"] is False
+    assert graded["schema_valid_pydantic"] is False
+
+
+def test_a_trailing_newline_cnpj_is_schema_invalid_under_both_checks() -> None:
+    truth = _truth()
+    invoice = _invoice(truth)
+    _set(invoice, "issuer.cnpj", truth.expected("issuer.cnpj") + "\n")
+    _assert_invalid_under_both(_grade(_record("case-001", invoice)))
+
+
+def test_an_impossible_issue_date_is_schema_invalid_under_both_checks() -> None:
+    invoice = _invoice(_truth())
+    _set(invoice, "issue_date", "2026-02-30")
+    _assert_invalid_under_both(_grade(_record("case-001", invoice)))
+
+
+def test_a_real_leap_day_stays_schema_valid() -> None:
+    invoice = _invoice(_truth())
+    _set(invoice, "issue_date", "2028-02-29")
+    graded = _grade(_record("case-001", invoice))
+    assert graded["schema_valid_jsonschema"] is True
+    assert graded["schema_valid_pydantic"] is True
+
+
+@pytest.mark.parametrize("invalid_first", [True, False], ids=["invalid-first", "invalid-last"])
+def test_a_duplicate_json_key_is_schema_invalid_under_both_checks(invalid_first: bool) -> None:
+    truth = _truth()
+    correct = _invoice(truth)
+    key = truth.expected("access_key")
+    not_a_key = "x" * 44
+    carried = copy.deepcopy(correct)
+    _set(carried, "access_key", key if invalid_first else not_a_key)
+    inserted = not_a_key if invalid_first else key
+    body = json.dumps(carried)
+    assert body.startswith("{")
+    raw = '{"access_key": ' + json.dumps(inserted) + ", " + body[1:]
+    graded = _grade(_record("case-001", correct, raw_output=raw))
+    _assert_invalid_under_both(graded)
+    assert graded["fields"]["access_key"] is True  # the parsed invoice is the correct one
+
+
+@pytest.mark.parametrize("raw", [None, 7, "", "not json", "[1, 2"])
+def test_a_raw_output_that_is_not_json_text_grades_false_false(raw: object) -> None:
+    record = _record("case-001", _invoice(_truth()))
+    record["response"]["outcome"]["raw_output"] = raw
+    _assert_invalid_under_both(_grade(record))
+
+
+def test_every_committed_case_id_matches_the_grader_alphabet() -> None:
+    for name in ("skeleton", "dataset", "decision"):
+        manifest = json.loads((REPO_ROOT / "data" / name / "manifest.json").read_text("utf-8"))
+        ids = [case["case_id"] for case in manifest["cases"]]
+        assert ids, f"{name} manifest has no cases"
+        bad = [case_id for case_id in ids if CASE_ID_RE.fullmatch(case_id) is None]
+        assert not bad, f"{name} case ids outside the grader alphabet: {bad}"
+        print(f"{name}: {len(ids)} case ids")
 
 
 @pytest.mark.parametrize(

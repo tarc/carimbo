@@ -139,12 +139,23 @@ def load_schema_validator(schema_path: Path) -> Validator:
     return _StrictValidator(schema, format_checker=FormatChecker())
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A repeated key in one JSON object is an error, as in .NET (``Wire.Options`` sets
+    AllowDuplicateProperties false, IN-07); pydantic and ``json.loads`` keep the last value."""
+    seen: set[str] = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        seen.add(key)
+    return dict(pairs)
+
+
 def _schema_grades(raw_output: object, validator: Validator) -> tuple[bool, bool]:
     """``(jsonschema_valid, pydantic_valid)`` for the model's raw text."""
     if not isinstance(raw_output, str):
         return False, False
     try:
-        instance = json.loads(raw_output)
+        instance = json.loads(raw_output, object_pairs_hook=_reject_duplicate_keys)
     except ValueError:
         return False, False
     try:
