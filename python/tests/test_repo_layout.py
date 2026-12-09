@@ -1,7 +1,9 @@
 """Static checks for the agent files, the justfile recipes and the CI workflow shape.
 
-Text-only on purpose (no YAML library): these files are contracts between the repo and its
-readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them is silent.
+Text-only on purpose, except compose.yaml, which is parsed with ``yaml.safe_load`` so that every
+published port is checked in whatever syntax it is written: these files are contracts between the
+repo and its readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them is
+silent.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -517,6 +520,69 @@ def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host
     assert "model gateway: replay-only" in body
 
 
+# A short-syntax port passes only when its host IP is the literal 127.0.0.1, with an optional host
+# port (or range), a container port (or range) and an optional protocol (D-11, D-12).
+_LOOPBACK_SHORT = re.compile(r"127\.0\.0\.1:(?:\d+(?:-\d+)?)?:?\d+(?:-\d+)?(?:/(?:tcp|udp|sctp))?")
+
+
+def compose_exposure_problems(compose: object) -> list[str]:
+    """Every way a compose document could expose a service beyond this machine (DEBT-04, D-12).
+
+    The Jaeger UI and the OTLP receivers have no authentication (REPO-05), so a published port
+    passes only with the exact host IP ``127.0.0.1``, in short or long syntax. An unquoted port
+    that YAML read as an integer (``53:53`` is 3233 in base 60) and ``network_mode: host`` are
+    problems too. A document without a non-empty ``services`` mapping is one problem; a service
+    without ports passes. Every bad entry of every service is reported, one problem each.
+    """
+    if not isinstance(compose, dict):
+        return ["compose document is not a mapping"]
+    services = compose.get("services")
+    if not isinstance(services, dict) or not services:
+        return ["compose document has no services"]
+    problems: list[str] = []
+    for name, service in services.items():
+        if not isinstance(service, dict):
+            problems.append(f"service {name!r} is not a mapping")
+            continue
+        if str(service.get("network_mode", "")).strip().lower() == "host":
+            problems.append(f"service {name!r} uses network_mode: host")
+        ports = service.get("ports") or []
+        if not isinstance(ports, list):
+            problems.append(f"service {name!r} ports is a {type(ports).__name__}, not a list")
+            continue
+        for port in ports:
+            if isinstance(port, dict):
+                if port.get("host_ip") != "127.0.0.1":
+                    problems.append(
+                        f"service {name!r} publishes {port!r} without host_ip 127.0.0.1"
+                    )
+            elif isinstance(port, str):
+                if not _LOOPBACK_SHORT.fullmatch(port):
+                    problems.append(f"service {name!r} publishes {port!r} off 127.0.0.1")
+            else:
+                problems.append(
+                    f"service {name!r} has a port that YAML read as {type(port).__name__} "
+                    f"({port!r}); quote it and bind it to 127.0.0.1"
+                )
+    return problems
+
+
+def _published_ports(compose: object) -> list[str]:
+    """The short-syntax ports as written and the long-syntax ones as host_ip:published:target."""
+    if not isinstance(compose, dict):
+        return []
+    published: list[str] = []
+    for service in (compose.get("services") or {}).values():
+        for port in service.get("ports") or []:
+            if isinstance(port, str):
+                published.append(port)
+            elif isinstance(port, dict):
+                published.append(
+                    f"{port.get('host_ip')}:{port.get('published')}:{port.get('target')}"
+                )
+    return published
+
+
 def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
     compose = _read("compose.yaml")
     assert re.search(
@@ -525,10 +591,11 @@ def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
         flags=re.MULTILINE,
     )
     assert ":latest" not in compose
-    mappings = re.findall(r'"(\d+(?:\.\d+){3}:\d+:\d+|\d+:\d+)"', compose)
+    parsed = yaml.safe_load(compose)
+    problems = compose_exposure_problems(parsed)
+    assert problems == [], "; ".join(problems)
+    mappings = _published_ports(parsed)
     assert mappings, "compose.yaml publishes no ports"
-    for mapping in mappings:
-        assert mapping.startswith("127.0.0.1:"), f"port mapping {mapping!r} is not loopback-only"
     assert any(m.startswith("127.0.0.1:16686:") for m in mappings)
     assert any(m.startswith("127.0.0.1:4317:") for m in mappings)
     readme = _read("README.md")
