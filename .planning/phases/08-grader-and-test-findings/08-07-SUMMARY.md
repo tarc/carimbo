@@ -3,7 +3,7 @@ phase: 08-grader-and-test-findings
 plan: 07
 subsystem: evals
 tags: [regrade, schema-validity, replay-gate, d-02, d-03]
-status: checkpoint-pending-d03
+status: complete
 
 requires:
   - phase: 08-01
@@ -16,11 +16,11 @@ affects: [08-08 (D-69 copies the Regrade and Replay gates figures), 08-VERIFICAT
 
 actuals:
   tokens: 6000
-  tasks: 2
-  commits: 1
+  tasks: 3
+  commits: 3
 
 plan_head_before: 269cf111e40d0e8df6a5443fe85a4a0968fdd98d
-plan_head_after: 01958fef42d8fcc90db82dcb5c194b1f759476e4
+plan_head_after: 7c3c3f00e4987beb3fd45b039dcab7849d28edfa
 
 tech-stack:
   added: []
@@ -33,18 +33,18 @@ key-files:
   modified: []
 
 key-decisions:
-  - "D-03 pause predicate holds (published_diff=3), so Task 3 is a human checkpoint; no option chosen by the executor"
+  - "D-03 pause predicate held (published_diff=3, old_diff=0); the human replied accept-preexisting, so the 3 skeleton-20261008T001300Z differences are recorded as pre-existing, not Phase 8 changes (the executor chose nothing)"
 
-requirements-completed: []
+requirements-completed: []  # DEBT-01 stays Pending: plans 08-08 and 08-09 also declare it and have no SUMMARY yet (requirements.ready-ids blocks it). DEBT-13 is not declared by this plan and stays open.
 
 metrics:
-  duration: "about 10 minutes"
-  completed: "pending D-03 decision"
+  duration: "about 15 minutes of executor time, plus the wait for the D-03 reply"
+  completed: 2026-12-09
 ---
 
 # Phase 8 Plan 07: no published schema verdict moves, proven by a regrade of every published run
 
-**The D-02 driver is committed and ran over all 14 published extraction runs: 13 match their committed summaries, and the 3 cases of skeleton-20261008T001300Z differ from the published verdict exactly as RESEARCH predicted, with the pre-phase grader reproducing the new flags (old_diff=0). Both replay gates pass. Task 3 (D-03) is paused for the human.**
+**The D-02 driver is committed and ran over all 14 published extraction runs: 13 match their committed summaries, and the 3 cases of skeleton-20261008T001300Z differ from the published verdict exactly as RESEARCH predicted, with the pre-phase grader reproducing the new flags (old_diff=0). Both replay gates pass. The human settled D-03 with `accept-preexisting`: the difference predates Phase 8.**
 
 ## Tasks
 
@@ -52,7 +52,7 @@ metrics:
 |------|------|--------|
 | 1 (tracer) | the driver regrades one results run and one rebuilt report end to end | 01958fe |
 | 2 | regrade all 14 published runs with both graders, then both replay gates | (evidence only; recorded here) |
-| 3 | D-03 decision (checkpoint, blocking-human) | pending |
+| 3 | D-03 decision (checkpoint, blocking-human) | 7c3c3f0 |
 
 ## Tracer (Task 1)
 
@@ -126,3 +126,7 @@ None.
 ## Threat Flags
 
 None.
+
+## Self-Check: PASSED
+
+Commits 01958fe, 84f3ce0 and 7c3c3f0 are on the branch; `regrade-schema-flags.py` exists; `## Regrade`, `## Replay gates` and `## D-03 decision` are present.

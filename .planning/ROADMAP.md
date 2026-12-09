@@ -52,7 +52,7 @@ Each phase runs on its own branch, `gsd/phase-{phase}-{slug}` from `origin/main`
   4. The compose loopback test fails on any port published off loopback, in short or long syntax, quoted or not (protocol suffix, interpolated host and IPv6 included), and on `network_mode: host`. It passes on the committed `compose.yaml`.
   5. Phase 2 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `02-REVIEW-DISPOSITION.md`. Prompt `extract-003` and its SHA-256 pin stay unchanged.
 **Phase end:** ships from branch `gsd/phase-08-grader-and-test-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 8:` Verification bullet links `08-VERIFICATION.md`.
-**Plans:** 6/9 plans executed
+**Plans:** 7/9 plans executed
 
 Plans:
 **Wave 1**
@@ -66,7 +66,7 @@ Plans:
 - [x] 08-04-PLAN.md — Tracer: YAML-parsed compose exposure check, pyyaml 6.0.3 package gate, every D-12 form negative; alone in its wave because it changes the uv project file and lock (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 3)
+- [x] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 08-08-PLAN.md — D-69 and docs range D-18 to D-69; eleven ledger rows closed with their commits (wave 4)
@@ -127,7 +127,7 @@ Plans:
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
-| 8. Grader and test findings | 6/9 | In Progress | - |
+| 8. Grader and test findings | 7/9 | In Progress | - |
 | 9. Generator findings | 0/? | Not started | - |
 | 10. Pipeline findings | 0/? | Not started | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |
