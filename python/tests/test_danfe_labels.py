@@ -176,6 +176,69 @@ def test_every_totals_label_is_printed(case_id: str) -> None:
     assert problems == [], f"{case_id}: " + "; ".join(problems)
 
 
+_MUTATED_FIELDS = ["icms_amount", "icms_base", "discount"]
+_RENAMES = {
+    "icms_amount": "VALOR DE ICMS",
+    "icms_base": "BASE DE CALCULO ICMS",
+    "discount": "DESCONT",
+}
+
+
+def _doctor(case_id: str, field: str, mutation: str, amount: str | None = None) -> str:
+    """Page 1 with the first printed `label amount` of the block dropped, renamed or re-valued."""
+    page = _page_texts(case_id)[0]
+    heading = page.index(_collapse("CÁLCULO DO IMPOSTO"))
+    label = _collapse(_TOTALS_LABELS[field])
+    found = _label_pattern(label).search(page, heading)
+    assert found is not None, f"{case_id}: {label} not found in the block"
+    start, end = found.start(), found.end(1)
+    if mutation == "drop":
+        replacement = ""
+    elif mutation == "rename":
+        replacement = f"{_RENAMES[field]} {found.group(1)}"
+    else:
+        assert amount is not None and amount != found.group(1)
+        replacement = f"{label} {amount}"
+    return page[:start] + replacement + page[end:]
+
+
+@pytest.mark.parametrize("mutation", ["drop", "rename"])
+@pytest.mark.parametrize("field", _MUTATED_FIELDS)
+def test_the_totals_walk_fails_when_a_label_is_dropped_or_renamed(
+    field: str, mutation: str
+) -> None:
+    doctored = _doctor("case-001", field, mutation)
+    # the ST labels stay, so the walk must not accept them in place of the plain labels
+    assert _TOTALS_LABELS["icms_st_base"] in doctored
+    assert _TOTALS_LABELS["icms_st_amount"] in doctored
+    problems = totals_block_problems(doctored, _expected_totals("case-001"))
+    assert len(problems) == 1
+    assert problems[0].startswith(f"{field} ("), problems[0]
+
+
+def test_the_totals_walk_checks_each_value() -> None:
+    doctored = _doctor("case-001", "icms_amount", "value", amount="9.999,99")
+    problems = totals_block_problems(doctored, _expected_totals("case-001"))
+    assert len(problems) == 1
+    assert problems[0].startswith("icms_amount ("), problems[0]
+    assert "9.999,99" in problems[0]
+
+
+def test_the_totals_walk_reports_a_missing_block() -> None:
+    page = _page_texts("case-001")[0]
+    expected = _expected_totals("case-001")
+    no_heading = page.replace(_collapse("CÁLCULO DO IMPOSTO"), "CALCULO")
+    no_carrier = page[: page.index("TRANSPORTADOR")]
+    for doctored in (no_heading, no_carrier):
+        problems = totals_block_problems(doctored, expected)
+        assert len(problems) == 1
+
+
+def test_the_totals_walk_accepts_a_decomposed_accent() -> None:
+    page = unicodedata.normalize("NFD", _page_texts("case-001")[0])
+    assert totals_block_problems(page, _expected_totals("case-001")) == []
+
+
 @pytest.mark.parametrize("case_id", _CASE_IDS)
 def test_the_name_box_prints_the_homologation_notice_and_the_stub_prints_the_name(
     case_id: str,
