@@ -21,7 +21,7 @@ findings:
     title: "Exporter switch and startup log read only `OTEL_EXPORTER_OTLP_ENDPOINT`, but the exporter honours the traces-specific variable (confirms T-03-18 residual)"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The compose loopback test checks only quoted short-syntax ports (confirms T-03-06 residual)"
   - id: WR-04
     severity: warning
@@ -35,7 +35,7 @@ findings:
     severity: info
     disposition: open
     title: "`justfile` interpolates recipe arguments unquoted into bash"
-open: 6
+open: 5
 total: 8
 recorded: 2026-10-15T10:41:52.354Z
 ---
@@ -48,7 +48,7 @@ recorded: 2026-10-15T10:41:52.354Z
 | IN-02 | info | open | - |
 | WR-01 | warning | fixed | quick 261203-upp (884b43c) (not in the current review) |
 | WR-02 | warning | open | - (not in the current review) |
-| WR-03 | warning | open | - (not in the current review) |
+| WR-03 | warning | fixed | plan 08-04 (33f9b0d, 9105af6) (not in the current review) |
 | WR-04 | warning | open | - (not in the current review) |
 | WR-05 | warning | fixed | quick 261203-upp (01b2511) (not in the current review) |
 | IN-03 | info | open | - (not in the current review) |
