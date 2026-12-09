@@ -811,3 +811,76 @@ def test_docs_say_read_only_needs_no_provider_key() -> None:
         assert not re.search(r"key must (still )?be present", text), name
     for name in ("README.md", "AGENTS.md"):
         assert "CARIMBO_REPLAY_CACHE_DIR" in _read(name), name
+
+
+def _compose_text(service_lines: str) -> str:
+    """A one-service compose document around the given indented service body lines."""
+    return "services:\n  jaeger:\n    image: example/jaeger:2.20.0\n" + service_lines
+
+
+def _ports_text(entry: str) -> str:
+    return _compose_text(f"    ports:\n      - {entry}\n")
+
+
+_OFF_LOOPBACK_PORTS = [
+    pytest.param("0.0.0.0:4317:4317", id="unquoted-all-interfaces"),
+    pytest.param('"0.0.0.0:4317:4317"', id="quoted-all-interfaces"),
+    pytest.param('"4317:4317"', id="bare-short"),
+    pytest.param('"4317"', id="container-only"),
+    pytest.param('"4317:4317/tcp"', id="bare-short-tcp"),
+    pytest.param('"0.0.0.0:4317:4317/udp"', id="all-interfaces-udp"),
+    pytest.param('"${BIND:-0.0.0.0}:4317:4317"', id="interpolated-host"),
+    pytest.param('"[::]:4317:4317"', id="ipv6-any"),
+    pytest.param('"[::1]:4317:4317"', id="ipv6-loopback"),
+    pytest.param('"localhost:4317:4317"', id="localhost-name"),
+    pytest.param('"127.0.0.2:4317:4317"', id="adjacent-loopback-address"),
+    pytest.param("53:53", id="unquoted-base-60-integer"),
+    pytest.param('{target: 4317, published: "4317"}', id="long-without-host-ip"),
+    pytest.param(
+        '{target: 4317, published: "4317", host_ip: 0.0.0.0}', id="long-with-all-interfaces"
+    ),
+]
+
+
+@pytest.mark.parametrize("entry", _OFF_LOOPBACK_PORTS)
+def test_compose_exposure_fails_on_every_off_loopback_form(entry: str) -> None:
+    problems = compose_exposure_problems(yaml.safe_load(_ports_text(entry)))
+    assert len(problems) == 1, problems
+    assert "'jaeger'" in problems[0]
+
+
+@pytest.mark.parametrize("mode", ["host", "HOST"])
+def test_compose_exposure_fails_on_host_network_mode(mode: str) -> None:
+    compose = yaml.safe_load(_compose_text(f"    network_mode: {mode}\n"))
+    problems = compose_exposure_problems(compose)
+    assert len(problems) == 1, problems
+    assert "'jaeger'" in problems[0]
+
+
+@pytest.mark.parametrize(
+    "service_lines",
+    [
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317"\n', id="short"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317/tcp"\n', id="short-tcp"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317/udp"\n', id="short-udp"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317-4318:4317-4318"\n', id="range"),
+        pytest.param('    ports:\n      - "127.0.0.1::4317"\n', id="ephemeral-host-port"),
+        pytest.param(
+            '    ports:\n      - {target: 4317, published: "4317", host_ip: 127.0.0.1}\n',
+            id="long-with-loopback",
+        ),
+        pytest.param("", id="no-ports-key"),
+    ],
+)
+def test_compose_exposure_accepts_loopback_forms(service_lines: str) -> None:
+    assert compose_exposure_problems(yaml.safe_load(_compose_text(service_lines))) == []
+
+
+@pytest.mark.parametrize("text", ["", "services: {}\n"], ids=["empty-document", "empty-services"])
+def test_compose_exposure_reports_an_empty_document(text: str) -> None:
+    assert len(compose_exposure_problems(yaml.safe_load(text))) == 1
+
+
+def test_compose_exposure_reports_every_bad_port() -> None:
+    text = _compose_text('    ports:\n      - "0.0.0.0:4317:4317"\n      - "4318:4318"\n')
+    assert len(compose_exposure_problems(yaml.safe_load(text))) == 2
