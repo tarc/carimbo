@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 08
 current_phase_name: Grader and test findings
 status: executing
-stopped_at: Completed 08-07-PLAN.md
-last_updated: "2026-12-09T23:22:32.977Z"
+stopped_at: Completed 08-08-PLAN.md
+last_updated: "2026-12-09T23:26:56.776Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 08 execution started
-state_head: 7c3c3f00e4987beb3fd45b039dcab7849d28edfa
+state_head: ba5cffa180e2d77826ce842366f47a001361cd3c
 progress:
   total_phases: 4
   completed_phases: 8
   total_plans: 9
-  completed_plans: 7
-  percent: 78
+  completed_plans: 8
+  percent: 89
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 08 (Grader and test findings) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 08 execution started
 
-Progress: [████████░░] 78%
+Progress: [█████████░] 89%
 
 
 ## Performance Metrics
@@ -187,6 +187,7 @@ Progress: [████████░░] 78%
 | Phase 08 P03 | 25 min | 3 tasks | 1 files |
 | Phase 08 P04 | 25min | 3 tasks | 3 files |
 | Phase 08 P07 | 15min | 3 tasks | 1 files |
+| Phase 08 P08 | 10 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -381,6 +382,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-03: printed_problems names problems by field path and zero-based position; D-07 did not trigger, 90 of 90 text cases print every graded field as the XML says
 - [Phase 08]: 08-04: only the literal 127.0.0.1 passes the compose exposure check; pyyaml pinned 6.0.3 after a blocking human check, uv.lock +2 lines
 - [Phase 08]: D-03 (plan 08-07): human replied accept-preexisting; the 3 skeleton-20261008T001300Z schema-valid differences (published True/True, new and old False/False) predate Phase 8
+- [Phase 08]: D-69 recorded as one record (grader strictness and parse boundary, refines D-42 and D-25); label stays grader-003; D-40 keeps its claim
 
 ### Pending Todos
 
@@ -471,8 +473,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:22:32.938Z
-Stopped at: Completed 08-07-PLAN.md
+Last session: 2026-12-09T23:26:56.739Z
+Stopped at: Completed 08-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
