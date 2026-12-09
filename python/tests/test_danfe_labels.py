@@ -3,13 +3,16 @@
 The prompt, the model-facing schema descriptions and docs/DANFE-MAPPING.md quote the labels the
 BrazilFiscalReport 1.2.0 renderer prints. These tests read the committed PDFs and XMLs so the quotes
 stay honest when the renderer or the generator changes (UAT gaps G-02-1 and G-02-2).
+The totals labels are checked in printed order, each followed by its own value (D-09).
 """
 
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 import xml.etree.ElementTree as ET
+from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
@@ -75,11 +78,102 @@ def _simples_header(case_id: str) -> bool:
     return _xml_text(case_id, ".//n:emit/n:CRT") in {"1", "4"}
 
 
+# One printed amount: "." thousands, "," decimals, two places.
+_AMOUNT = r"-?\d{1,3}(?:\.\d{3})*,\d{2}"
+
+# The printed order of the CÁLCULO DO IMPOSTO block; None is VALOR APROX. TRIBUTOS (not graded).
+_TOTALS_ORDER: list[str | None] = [
+    "icms_base",
+    "icms_amount",
+    "icms_st_base",
+    "icms_st_amount",
+    None,
+    "products_total",
+    "freight",
+    "insurance",
+    "discount",
+    "other_expenses",
+    "ipi_amount",
+    "invoice_total",
+]
+_APPROX_LABEL = "VALOR APROX. TRIBUTOS"
+
+# Totals field -> ICMSTot element of the NF-e XML.
+_TOTALS_XML: dict[str, str] = {
+    "icms_base": "vBC",
+    "icms_amount": "vICMS",
+    "icms_st_base": "vBCST",
+    "icms_st_amount": "vST",
+    "products_total": "vProd",
+    "freight": "vFrete",
+    "insurance": "vSeg",
+    "discount": "vDesc",
+    "other_expenses": "vOutro",
+    "ipi_amount": "vIPI",
+    "invoice_total": "vNF",
+}
+
+
+def _pt_br_amount(text: str) -> str:
+    """Format an XML decimal string at two places with "." thousands and "," decimals."""
+    value = Decimal(text).quantize(Decimal("0.01"))
+    return f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _label_pattern(label: str) -> re.Pattern[str]:
+    return re.compile(re.escape(label) + " (" + _AMOUNT + ")(?: |$)")
+
+
+def _totals_block(page: str) -> tuple[str | None, str]:
+    """The text between the CÁLCULO DO IMPOSTO heading and TRANSPORTADOR, or a problem."""
+    text = _collapse(page)
+    heading = _collapse("CÁLCULO DO IMPOSTO")
+    start = text.find(heading)
+    if start < 0:
+        return None, f"the page has no {heading} heading"
+    start += len(heading)
+    end = text.find("TRANSPORTADOR", start)
+    if end < 0:
+        return None, f"the page has no TRANSPORTADOR after {heading}"
+    return text[start:end].strip(), ""
+
+
+def totals_block_problems(page: str, expected: dict[str, str]) -> list[str]:
+    """Walk the totals block in printed order; each label is followed by its own value (D-09).
+
+    Each label is matched at a cursor, never searched for, so VALOR DO ICMS cannot be satisfied by
+    VALOR DO ICMS ST. Returns the first problem found, or an empty list.
+    """
+    block, problem = _totals_block(page)
+    if block is None:
+        return [problem]
+    pos = 0
+    for field in _TOTALS_ORDER:
+        label = _APPROX_LABEL if field is None else _collapse(_TOTALS_LABELS[field])
+        name = "approx_taxes" if field is None else field
+        found = _label_pattern(label).match(block, pos)
+        if found is None:
+            upcoming = block[pos : pos + 40]
+            return [f"{name} ({label}) not printed at its position, next: {upcoming!r}"]
+        if field is not None and found.group(1) != expected[field]:
+            return [f"{name} ({label}) prints {found.group(1)}, the XML says {expected[field]}"]
+        pos = found.end()
+    if block[pos:].strip():
+        return [f"text remains after the last totals label: {block[pos : pos + 40]!r}"]
+    return []
+
+
+def _expected_totals(case_id: str) -> dict[str, str]:
+    return {
+        field: _pt_br_amount(_xml_text(case_id, f".//n:ICMSTot/n:{element}"))
+        for field, element in _TOTALS_XML.items()
+    }
+
+
 @pytest.mark.parametrize("case_id", _CASE_IDS)
 def test_every_totals_label_is_printed(case_id: str) -> None:
-    page = _page_texts(case_id)[0]
-    for field, label in _TOTALS_LABELS.items():
-        assert label in page, f"{case_id}: label for {field} ({label}) is not printed on page 1"
+    problems = totals_block_problems(_page_texts(case_id)[0], _expected_totals(case_id))
+    assert problems == [], f"{case_id}: " + "; ".join(problems)
 
 
 @pytest.mark.parametrize("case_id", _CASE_IDS)
