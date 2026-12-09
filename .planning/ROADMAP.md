@@ -52,7 +52,7 @@ Each phase runs on its own branch, `gsd/phase-{phase}-{slug}` from `origin/main`
   4. The compose loopback test fails on any port published off loopback, in short or long syntax, quoted or not (protocol suffix, interpolated host and IPv6 included), and on `network_mode: host`. It passes on the committed `compose.yaml`.
   5. Phase 2 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `02-REVIEW-DISPOSITION.md`. Prompt `extract-003` and its SHA-256 pin stay unchanged.
 **Phase end:** ships from branch `gsd/phase-08-grader-and-test-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 8:` Verification bullet links `08-VERIFICATION.md`.
-**Plans:** 8 plans
+**Plans:** 9 plans
 
 Plans:
 **Wave 1**
@@ -67,7 +67,10 @@ Plans:
 - [ ] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 2)
 
 **Wave 3**
-- [ ] 08-08-PLAN.md — D-69 and docs range, eleven ledger rows closed, five todos completed, README Phase 8 narrative, phase gate (wave 3)
+- [ ] 08-08-PLAN.md — D-69 and docs range D-18 to D-69; eleven ledger rows closed with their commits (wave 3)
+
+**Wave 4**
+- [ ] 08-09-PLAN.md — README Phase 8 narrative (the phase's README task); five folded todos completed; phase gate (wave 4)
 
 ### Phase 9: Generator findings
 
@@ -122,7 +125,7 @@ Plans:
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
-| 8. Grader and test findings | 0/8 | Not started | - |
+| 8. Grader and test findings | 0/9 | Not started | - |
 | 9. Generator findings | 0/? | Not started | - |
 | 10. Pipeline findings | 0/? | Not started | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |

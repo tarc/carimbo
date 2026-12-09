@@ -523,20 +523,23 @@ All tools were on PATH without `devenv shell`; the project instructions say to r
 | A3 | The IN-08 echo loop spellings (`Cnpj`, `cPF`, ` cnpj`, `cnpj `, `cnpj,cpf`, `passport`) do not legitimately occur in the JsonException message (type or path names) | IN-08 row | A spelling that appears in a type or path name would make `DoesNotContain` fail for the wrong reason; the executor checks by running. |
 | A4 | `Extraction:Model` needs only a non-blank check (no pricing-table check like `Agent:Model`) | IN-04 row | CONTEXT D-10 says non-blank only; adding a pricing check would also reject unpriced test models in existing Api tests. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Duplicate keys: .NET now rejects, Python still accepts**
    - What we know: after IN-07 `Wire.Options` throws on a duplicate property; Python `json.loads` and pydantic strict keep the last value. No committed or cached output has a duplicate.
    - What's unclear: whether the grader should also refuse duplicates so "grader rejects what .NET rejects" holds for them.
    - Recommendation: lock a small, replay-safe addition if the user agrees, in `_schema_grades`: parse with an `object_pairs_hook` that raises on a repeated key and return `(False, False)`, with a test; otherwise state the gap in D-69. Not in the locked decisions, so the planner should put it to the user at the plan checkpoint rather than add it silently.
+   - RESOLVED: the user locked the grader-side rejection as D-13 of `08-CONTEXT.md` (2026-12-09); plan 08-01 Task 2 implements it in `_schema_grades` with a grader test (duplicate keys in both orders), and D-69 (plan 08-08 Task 1) records it.
 
 2. **D-69 vs D-70**
    - What we know: CONTEXT leaves the D-25 refinement (IN-06 asymmetry, IN-07 enforced) to discretion; `D-18 to D-NN` must match the newest heading.
    - Recommendation: one record, D-69, "Grader strictness and guard tests (refines D-42 and D-25)": DEBT-01 evidence is a bullet, the D-25 points are a second bullet. A second record adds a range bump and nothing else.
+   - RESOLVED: one record, D-69, written by plan 08-08 Task 1 as `## D-69 Grader strictness and the parse boundary (refines D-42 and D-25)` (CONTEXT D-04 locks D-69; folding the D-25 refinement into it instead of a D-70 is Claude's discretion); no D-70, and the docs-check range becomes D-18 to D-69.
 
 3. **Item-row start-of-line strengthening**
    - What we know: all 1,925 rows start at a line start, so a check that each expected row begins at a line boundary also holds today.
    - Recommendation: include it in `printed_problems` (cheap, makes "on its own row" literal); drop it only if a future renderer wraps the code token.
+   - RESOLVED: included. Plan 08-03 Task 1 requires, besides region equality, that every expected item row starts at a recorded line-start offset of the region (the cursor walk in `printed_problems`), and Task 2's negative tests cover the repeated `UN` and quantity edge.
 
 ## Sources
 

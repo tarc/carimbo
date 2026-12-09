@@ -61,8 +61,9 @@ Task IDs are `{plan}-T{n}`; commands run from the repo root, prefixed with `deve
 | 08-07-T2 | 08-07 | 2 | DEBT-01 | T-08-16, T-08-17 | all 14 published runs regraded with both graders; replay gates match; no evals/ byte changed | scripted + recipes | `just replay-gate`, `just replay-all`, `git diff --quiet v1.0 -- evals data/dataset` | ✅ | ⬜ pending |
 | 08-07-T3 | 08-07 | 2 | DEBT-01 | T-08-16 | D-03 checkpoint (no difference, or the human's decision) | checkpoint | `grep -cE "^## D-03 (check\|decision)" .planning/phases/08-grader-and-test-findings/08-07-SUMMARY.md` | n/a | ⬜ pending |
 | 08-08-T1 | 08-08 | 3 | DEBT-01, DEBT-13 (D-04) | T-08-20 | D-69 recorded; docs-check range D-18 to D-69 in four places | docs gate | `just docs-check` and `uv run --project python pytest python/tests/test_readme_drift.py python/tests/test_repo_layout.py -q` | ✅ | ⬜ pending |
-| 08-08-T2 | 08-08 | 3 | DEBT-01..04, DEBT-13 | T-08-19 | eleven ledger rows closed with commits; open counts 9/3/5/10; five todos completed | scripted check | inline ledger check in 08-08-PLAN.md Task 2 (prints `ledgers ok`) | n/a | ⬜ pending |
-| 08-08-T3 | 08-08 | 3 | all | T-08-19 | README Phase 8 narrative; phase gate green; frozen paths equal v1.0 | full | `just check`, `just replay-gate`, `git diff --quiet v1.0 -- data/dataset evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs dotnet/src/Carimbo.Extraction/RepairFeedback.cs` | ✅ | ⬜ pending |
+| 08-08-T2 | 08-08 | 3 | DEBT-01..04, DEBT-13 | T-08-19 | eleven ledger rows closed with commits; open counts 9/3/5/10 | scripted check | inline ledger check in 08-08-PLAN.md Task 2 (prints `ledgers ok`) | n/a | ⬜ pending |
+| 08-09-T1 | 08-09 | 4 | all | T-08-21 | README Phase 8 narrative, spend and review states; Status row `In progress`, no Phase 8 verification bullet | docs gate (tracer) + human-check | `uv run --project python pytest python/tests/test_readme_drift.py python/tests/test_repo_layout.py -q` | ✅ | ⬜ pending |
+| 08-09-T2 | 08-09 | 4 | all | T-08-22 | five todos completed and unlinked from Pending Todos (11 remain); phase gate green; frozen paths equal v1.0 | scripted check + full | inline Pending Todos check in 08-09-PLAN.md Task 2, `just check`, `just replay-gate`, `git diff --quiet v1.0 -- data/dataset evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs dotnet/src/Carimbo.Extraction/RepairFeedback.cs` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -81,8 +82,8 @@ No new framework or fixture file is needed; all fixtures are committed data.
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| No published schema-validity verdict moves | DEBT-01 (D-02) | `replay.score_projection` omits `schema_validity`; the regrade is a scripted verification, not a committed test | Run `.planning/phases/08-grader-and-test-findings/regrade-schema-flags.py` (committed by plan 08-07; full command in 08-08-PLAN.md `<verification>`) with `--old-src` pointing at a worktree of the pre-phase commit; copy the per-run and final `regrade:` lines and the D-03 outcome from 08-07-SUMMARY.md into `08-VERIFICATION.md` |
-| README Phase 8 narrative is accurate | all | prose accuracy against evidence | `<human-check>` in 08-08 Task 3, harvested at end of phase (`human_verify_mode: end-of-phase`) |
+| No published schema-validity verdict moves | DEBT-01 (D-02) | `replay.score_projection` omits `schema_validity`; the regrade is a scripted verification, not a committed test | Run `.planning/phases/08-grader-and-test-findings/regrade-schema-flags.py` (committed by plan 08-07; full command in 08-09-PLAN.md `<verification>`) with `--old-src` pointing at a worktree of the pre-phase commit; copy the per-run and final `regrade:` lines and the D-03 outcome from 08-07-SUMMARY.md into `08-VERIFICATION.md` |
+| README Phase 8 narrative is accurate | all | prose accuracy against evidence | `<human-check>` in 08-09 Task 1, harvested at end of phase (`human_verify_mode: end-of-phase`) |
 
 ---
 
