@@ -58,19 +58,21 @@ Plans:
 **Wave 1**
 - [ ] 08-01-PLAN.md — Tracer: strict grader verdict (full-match patterns, date format) and duplicate-key rejection (D-13), grader tests, committed case ids, honest e2e comment (wave 1)
 - [ ] 08-02-PLAN.md — Tracer: positional CÁLCULO DO IMPOSTO walk with negative tests; IN-01 prompt pairs; IN-03 tpAmb 1 render (wave 1)
-- [ ] 08-03-PLAN.md — Tracer: text-equals-XML per row and per label over the 90 text cases, negative tests, D-07 checkpoint (wave 1)
-- [ ] 08-04-PLAN.md — Tracer: YAML-parsed compose exposure check, pyyaml 6.0.3 package gate, every D-12 form negative (wave 1)
+- [ ] 08-03-PLAN.md — Tracer: text-equals-XML per row and per label over the 90 text cases, negative tests for every graded header field, D-07 checkpoint (wave 1)
 - [ ] 08-05-PLAN.md — Tracer: Wire.Options rejects repeated properties (IN-07); enum fail-fast (IN-05); exact leaf count and no-echo matrix (IN-08) (wave 1)
 - [ ] 08-06-PLAN.md — Tracer: blank Extraction:Model stops startup (IN-04); version-keyed prompt pins (IN-02); NULL_VALUE sentence (IN-06); extractor no-echo (IN-08) (wave 1)
 
 **Wave 2**
-- [ ] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 2)
+- [ ] 08-04-PLAN.md — Tracer: YAML-parsed compose exposure check, pyyaml 6.0.3 package gate, every D-12 form negative; alone in its wave because it changes the uv project file and lock (wave 2)
 
 **Wave 3**
-- [ ] 08-08-PLAN.md — D-69 and docs range D-18 to D-69; eleven ledger rows closed with their commits (wave 3)
+- [ ] 08-07-PLAN.md — D-02 regrade driver over the 14 published runs with both graders, replay-gate and replay-all, D-03 checkpoint (wave 3)
 
 **Wave 4**
-- [ ] 08-09-PLAN.md — README Phase 8 narrative (the phase's README task); five folded todos completed; phase gate (wave 4)
+- [ ] 08-08-PLAN.md — D-69 and docs range D-18 to D-69; eleven ledger rows closed with their commits (wave 4)
+
+**Wave 5**
+- [ ] 08-09-PLAN.md — README Phase 8 narrative (the phase's README task); five folded todos completed; phase gate (wave 5)
 
 ### Phase 9: Generator findings
 
