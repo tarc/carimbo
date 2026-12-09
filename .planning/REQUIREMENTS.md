@@ -32,7 +32,7 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 ### Info findings
 
 - [ ] **DEBT-12**: Phase 1 info findings IN-01 to IN-09 each end fixed or closed with a reason
-- [x] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
+- [ ] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
 - [ ] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
 - [ ] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
 - [ ] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
@@ -102,7 +102,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-10 | Phase 10 | Pending |
 | DEBT-11 | Phase 10 | Pending |
 | DEBT-12 | Phase 10 | Pending |
-| DEBT-13 | Phase 8 | Complete |
+| DEBT-13 | Phase 8 | Pending |
 | DEBT-14 | Phase 10 | Pending |
 | DEBT-15 | Phase 11 | Pending |
 | DEBT-16 | Phase 9 | Pending |
