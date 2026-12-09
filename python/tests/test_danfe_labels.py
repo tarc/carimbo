@@ -20,10 +20,13 @@ from typing import Any, cast
 import pypdfium2 as pdfium
 import pytest
 
+from carimbo_datagen.danfe import render_danfe
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SKELETON = _REPO_ROOT / "data" / "skeleton"
 _SCHEMA_DIR = _REPO_ROOT / "schema"
 _MAPPING_DOC = _REPO_ROOT / "docs" / "DANFE-MAPPING.md"
+_PROMPT_CATALOG = _REPO_ROOT / "dotnet" / "src" / "Carimbo.Extraction" / "PromptCatalog.cs"
 _NS = {"n": "http://www.portalfiscal.inf.br/nfe"}
 
 _NOTICE = "NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL"
@@ -237,6 +240,37 @@ def test_the_totals_walk_reports_a_missing_block() -> None:
 def test_the_totals_walk_accepts_a_decomposed_accent() -> None:
     page = unicodedata.normalize("NFD", _page_texts("case-001")[0])
     assert totals_block_problems(page, _expected_totals("case-001")) == []
+
+
+def test_the_label_table_equals_the_extract_003_prompt_pairs() -> None:
+    source = _PROMPT_CATALOG.read_text(encoding="utf-8")
+    literal = re.search(r'const string Extract003 = """\n(.*?)\n\s*""";', source, re.S)
+    assert literal is not None, "the Extract003 raw string literal is not found in PromptCatalog.cs"
+    lines = [line for line in literal.group(1).splitlines() if "- totals:" in line]
+    assert len(lines) == 1, f"expected one '- totals:' line in Extract003, found {len(lines)}"
+    pairs = re.findall(r"\b([a-z_]+) \(([^()]+)\)", lines[0])
+    assert len(pairs) == 11, (
+        f"expected 11 field (LABEL) pairs in the totals line, found {len(pairs)}"
+    )
+    parsed = {field: unicodedata.normalize("NFC", label) for field, label in pairs}
+    table = {field: unicodedata.normalize("NFC", label) for field, label in _TOTALS_LABELS.items()}
+    assert parsed == table
+
+
+def test_a_production_danfe_prints_the_recipient_name_in_its_box(tmp_path: Path) -> None:
+    xml = (_SKELETON / _CASES["case-001"]["xml"]).read_bytes()
+    assert xml.count(b"<tpAmb>2</tpAmb>") == 2
+    production = xml.replace(b"<tpAmb>2</tpAmb>", b"<tpAmb>1</tpAmb>")
+    out = tmp_path / "case-001-tpamb1.pdf"
+    render_danfe(production, out)
+    pdf = pdfium.PdfDocument(str(out))
+    try:
+        page = _collapse(pdf[0].get_textpage().get_text_range())
+    finally:
+        pdf.close()
+    recipient = _collapse(_xml_text("case-001", ".//n:dest/n:xNome"))
+    assert f"NOME / RAZÃO SOCIAL {recipient}" in page
+    assert _NOTICE not in page
 
 
 @pytest.mark.parametrize("case_id", _CASE_IDS)
