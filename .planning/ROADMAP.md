@@ -52,14 +52,14 @@ Each phase runs on its own branch, `gsd/phase-{phase}-{slug}` from `origin/main`
   4. The compose loopback test fails on any port published off loopback, in short or long syntax, quoted or not (protocol suffix, interpolated host and IPv6 included), and on `network_mode: host`. It passes on the committed `compose.yaml`.
   5. Phase 2 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `02-REVIEW-DISPOSITION.md`. Prompt `extract-003` and its SHA-256 pin stay unchanged.
 **Phase end:** ships from branch `gsd/phase-08-grader-and-test-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 8:` Verification bullet links `08-VERIFICATION.md`.
-**Plans:** 2/9 plans executed
+**Plans:** 3/9 plans executed
 
 Plans:
 **Wave 1**
 - [x] 08-01-PLAN.md — Tracer: strict grader verdict (full-match patterns, date format) and duplicate-key rejection (D-13), grader tests, committed case ids, honest e2e comment (wave 1)
 - [x] 08-02-PLAN.md — Tracer: positional CÁLCULO DO IMPOSTO walk with negative tests; IN-01 prompt pairs; IN-03 tpAmb 1 render (wave 1)
 - [ ] 08-03-PLAN.md — Tracer: text-equals-XML per row and per label over the 90 text cases, negative tests for every graded header field, D-07 checkpoint (wave 1)
-- [ ] 08-05-PLAN.md — Tracer: Wire.Options rejects repeated properties (IN-07); enum fail-fast (IN-05); exact leaf count and no-echo matrix (IN-08) (wave 1)
+- [x] 08-05-PLAN.md — Tracer: Wire.Options rejects repeated properties (IN-07); enum fail-fast (IN-05); exact leaf count and no-echo matrix (IN-08) (wave 1)
 - [ ] 08-06-PLAN.md — Tracer: blank Extraction:Model stops startup (IN-04); version-keyed prompt pins (IN-02); NULL_VALUE sentence (IN-06); extractor no-echo (IN-08) (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -127,7 +127,7 @@ Plans:
 | 5. Comparable Measurement | 13/13 | Complete    | 2026-11-06 |
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
-| 8. Grader and test findings | 2/9 | In Progress | - |
+| 8. Grader and test findings | 3/9 | In Progress | - |
 | 9. Generator findings | 0/? | Not started | - |
 | 10. Pipeline findings | 0/? | Not started | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |

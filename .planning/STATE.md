@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 08
 current_phase_name: Grader and test findings
 status: executing
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-12-09T22:26:25.080Z"
+stopped_at: Completed 08-05-PLAN.md
+last_updated: "2026-12-09T22:30:12.612Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 08 execution started
-state_head: 11b8244a4b470bb2b9211a71d554a4816087703d
+state_head: 52706aabaf05c5b93f52c01c1947fa7c3b31f284
 progress:
   total_phases: 4
   completed_phases: 8
   total_plans: 9
-  completed_plans: 2
-  percent: 22
+  completed_plans: 3
+  percent: 33
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-04)
 ## Current Position
 
 Phase: 08 (Grader and test findings) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 08 execution started
 
-Progress: [██░░░░░░░░] 22%
+Progress: [███░░░░░░░] 33%
 
 
 ## Performance Metrics
@@ -182,6 +182,7 @@ Progress: [██░░░░░░░░] 22%
 | Phase 07 P15 | n/a (docs plan, CI checkpoint) | 4 tasks | 5 files |
 | Phase 08 P01 | 25 min | 2 tasks | 3 files |
 | Phase 08 P02 | 15min | 3 tasks | 1 files |
+| Phase 08 P05 | 12 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -370,6 +371,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-01: grader label stays grader-003 under the stricter verdict; plan 08-07 regrades published runs (D-01, D-02)
 - [Phase 08]: 08-01: oversized-amount difference with .NET stays known and unfixed, stated in the e2e comment (D-05)
 - [Phase 08]: 08-02: totals walk matches each label at a cursor with its own XML value; first problem only, one negative test per field
+- [Phase 08]: 08-05: duplicate-property tests use two valid wire names so only AllowDuplicateProperties=false can reject; no-echo exclusions are the empty string and 0 only
 
 ### Pending Todos
 
@@ -460,8 +462,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:26:25.045Z
-Stopped at: Completed 08-02-PLAN.md
+Last session: 2026-12-09T22:30:12.576Z
+Stopped at: Completed 08-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
