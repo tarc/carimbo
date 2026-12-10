@@ -81,6 +81,7 @@ No accepted risks. T-08-14 keeps the residual its plan states (an edited hash va
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-09 | 23 | 23 | 0 | secure-phase (orchestrator, ASVS 1 grep-depth short-circuit) |
+| 2026-12-10 | 23 | 23 | 0 | secure-phase re-run on 484f34e after the review fixes (orchestrator, ASVS 1 grep-depth short-circuit; T-08-01, T-08-02, T-08-06 and T-08-10 re-checked in the touched files) |
 
 ---
 
@@ -92,3 +93,11 @@ No accepted risks. T-08-14 keeps the residual its plan states (an edited hash va
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-12-09
+
+## Security Audit 2026-12-10
+
+| Metric | Count |
+|---|---|
+| Threats found | 23 |
+| Closed | 23 |
+| Open | 0 |
