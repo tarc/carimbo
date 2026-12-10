@@ -98,6 +98,8 @@ No new framework or fixture file is needed; all fixtures are committed data.
 
 **Approval:** validated 2026-12-09 (validate-phase, State A: every per-task command re-run green on 5fb52f6; manual-only rows unchanged)
 
+**Re-validated:** 2026-12-10 on 484f34e, after the code-review fixes (WR-01, WR-02, IN-01 to IN-04) changed `grader.py`, four Python test files and `DomainTests.cs`. `just check` exit 0 (.NET 2452 passed, 0 failed; pytest 3821 passed, 40 deselected; e2e 40 passed); the 08-03-T2 negatives still 19 passed; `test_grader.py` 165 passed. The D-02 manual-only regrade re-run against a merge-base worktree with the post-WR-01 grader prints `regrade: runs=14 cases=682 published_diff=3 old_diff=0`, identical to 08-07 (the three skeleton-20261008T001300Z cases accepted at D-03), so WR-01 moved no published schema verdict.
+
 ## Validation Audit 2026-12-09
 
 | Metric | Count |
