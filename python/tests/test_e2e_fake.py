@@ -704,8 +704,7 @@ class TestTypedEdgeOutcomesOverHttp:
         # grader tests in python/tests/test_grader.py (D-69). The oversized amount of case-001 is
         # not asserted: the money pattern has no length bound, so Python grades an amount beyond
         # the .NET decimal range schema-valid while .NET reports schema_invalid. That difference is
-        # known and left unfixed. A second one is stated in D-69's amendment: the pydantic flag
-        # still accepts an integer beyond the int32 range that jsonschema and .NET refuse.
+        # known and left unfixed (an integer beyond the int32 range is closed in both flags).
         assert graded["case-003"]["schema_valid_jsonschema"] is False
         assert graded["case-003"]["schema_valid_pydantic"] is False
         assert summary["field_accuracy"]["issuer.cnpj"] == {"correct": 1, "n": 3}

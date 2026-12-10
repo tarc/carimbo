@@ -128,6 +128,10 @@ def _full_match_pattern(
         yield SchemaValidationError(f"{instance!r} does not fully match {pattern!r}")
 
 
+def _in_int32(value: int) -> bool:
+    return -(2**31) <= value < 2**31
+
+
 def _is_wire_int(checker: object, instance: object) -> bool:
     """The ``integer`` type as .NET parses it: a JSON integer in the int32 range.
 
@@ -135,11 +139,7 @@ def _is_wire_int(checker: object, instance: object) -> bool:
     while ``Invoice.Number`` and ``Invoice.Series`` are C# ``int`` and ``System.Text.Json`` throws
     on ``1.0``, ``1e0`` and ``99999999999`` (D-69 amendment, WR-01 of the Phase 8 review).
     """
-    return (
-        isinstance(instance, int)
-        and not isinstance(instance, bool)
-        and -(2**31) <= instance < 2**31
-    )
+    return isinstance(instance, int) and not isinstance(instance, bool) and _in_int32(instance)
 
 
 # Python's ``$`` accepts a trailing newline that ECMA-262 and .NET ``Patterns.IsFullMatch`` reject.
@@ -177,8 +177,10 @@ def _schema_grades(raw_output: object, validator: Validator) -> tuple[bool, bool
     except ValueError:
         return False, False
     try:
-        Invoice.model_validate_json(raw_output, strict=True)
-        pydantic_valid = True
+        invoice = Invoice.model_validate_json(raw_output, strict=True)
+        # Pydantic's ``int`` has no bound; the two integer fields are C# ``int`` in .NET, which
+        # throws beyond int32 (D-69 amendment, IN-06 of the Phase 8 review).
+        pydantic_valid = _in_int32(invoice.number) and _in_int32(invoice.series)
     except ValidationError:
         pydantic_valid = False
     return validator.is_valid(instance), pydantic_valid

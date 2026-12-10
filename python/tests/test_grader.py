@@ -542,12 +542,19 @@ def test_an_integral_float_series_is_schema_invalid_under_both_checks() -> None:
 
 
 @pytest.mark.parametrize("literal", ["2147483648", "99999999999", "-2147483649"])
-def test_an_integer_beyond_int32_is_schema_invalid_to_the_jsonschema_check(literal: str) -> None:
+def test_an_integer_beyond_int32_is_schema_invalid_under_both_checks(literal: str) -> None:
+    # .NET: JsonException on an int overflow; pydantic's int has no bound, so the grader applies
+    # the int32 range to number and series itself (D-69 amendment, IN-06).
     graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
-    assert graded["schema_valid_jsonschema"] is False  # .NET: JsonException on an int overflow
-    # The known remaining difference (D-69 amendment): pydantic's int has no 32-bit bound, so its
-    # flag stays True for the same text, and the grader cannot reproduce .NET there.
-    assert graded["schema_valid_pydantic"] is True
+    _assert_invalid_under_both(graded)
+
+
+@pytest.mark.parametrize("literal", ["2147483648", "-2147483649"])
+def test_a_series_beyond_int32_is_schema_invalid_under_both_checks(literal: str) -> None:
+    invoice = _invoice(_truth())
+    invoice["series"] = "__SERIES__"
+    raw = json.dumps(invoice).replace('"__SERIES__"', literal)
+    _assert_invalid_under_both(_grade(_record("case-001", _invoice(_truth()), raw_output=raw)))
 
 
 @pytest.mark.parametrize("literal", ["2147483647", "-2147483648", "0"])
