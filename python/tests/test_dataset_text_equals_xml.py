@@ -11,7 +11,7 @@ itself) and is checked as the DANFE prints it, through the pure function ``print
   in printed order;
 * each item on its own printed row: the item region of every page must equal, in XML order, the
   concatenation of the expected rows, and every row must start a line;
-* every installment, in order, after FATURA / DUPLICATAS.
+* every installment, in order, as the exact tail of the FATURA / DUPLICATAS region, starting a line.
 
 Both sides are NFC-normalized, and amounts are formatted from the XML ``Decimal`` with Decimal
 arithmetic only (thousands ".", decimal ","), independently of the renderer's float-based
@@ -392,28 +392,50 @@ def _item_problems(invoice: dict[str, Any], pages: list[list[str]]) -> list[str]
 
 
 def _installment_problems(invoice: dict[str, Any], pages: list[list[str]]) -> list[str]:
-    """Each installment triple, in order, after FATURA / DUPLICATAS; nothing when there are none."""
+    """Prove the installments as the exact ordered tail of the FATURA / DUPLICATAS region.
+
+    The stripped region must end with the concatenation of the expected triples, and that
+    concatenation must start at a line start, so a renderer that prefixes characters to a number, a
+    date or an amount (``0001`` for ``001``) does not pass as a substring match. Nothing is asserted
+    when there are no installments.
+    """
     installments = invoice["installments"]
     if not installments:
         return []
-    text: str | None = None
-    for lines in pages:
-        start = _find(lines, "FATURA / DUPLICATAS")
+    lines: list[str] | None = None
+    for page in pages:
+        start = _find(page, "FATURA / DUPLICATAS")
         if start >= 0:
-            end = _find(lines, _TOTALS_HEADING, start)
-            text = strip("".join(lines[start + 1 : len(lines) if end < 0 else end]))
+            end = _find(page, _TOTALS_HEADING, start)
+            lines = [strip(line) for line in page[start + 1 : len(page) if end < 0 else end]]
             break
-    if text is None:
+    if lines is None:
         return ["installments: no page prints FATURA / DUPLICATAS"]
+    starts: set[int] = set()
+    offset = 0
+    for line in lines:
+        starts.add(offset)
+        offset += len(line)
+    printed = "".join(lines)
+    triples = [
+        strip(
+            f"{installment['number']} {_date(installment['due_date'])} "
+            f"{pt_br(Decimal(installment['amount']), 2)}"
+        )
+        for installment in installments
+    ]
+    expected = "".join(triples)
+    if printed.endswith(expected) and len(printed) - len(expected) in starts:
+        return []
+    # Name the first triple that is not printed in order; when every one is found, the departure is
+    # extra text around the first triple (or a triple that does not start its line).
     cursor = 0
-    for position, installment in enumerate(installments):
-        amount = pt_br(Decimal(installment["amount"]), 2)
-        triple = f"{installment['number']} {_date(installment['due_date'])} {amount}"
-        found = text.find(strip(triple), cursor)
+    for position, triple in enumerate(triples):
+        found = printed.find(triple, cursor)
         if found < 0:
             return [f"installments[{position}]: {triple!r} is not printed in order"]
-        cursor = found + len(strip(triple))
-    return []
+        cursor = found + len(triple)
+    return [f"installments[0]: {triples[0]!r} is not the exact start of the printed installments"]
 
 
 def printed_problems(invoice: dict[str, Any], pages: list[list[str]]) -> list[str]:
@@ -680,3 +702,27 @@ def test_a_case_without_installments_asserts_no_installment_text() -> None:
     pages = [list(lines) for lines in _pages(case_id)]
     pages[0].append("001 01/01/2030 1,00")
     assert _installment_problems(_invoice(case_id), pages) == []
+
+
+def _installment_triple(installment: dict[str, Any]) -> str:
+    amount = pt_br(Decimal(installment["amount"]), 2)
+    return f"{installment['number']} {_date(installment['due_date'])} {amount}"
+
+
+@pytest.mark.parametrize("which", [0, 1], ids=["first-number", "second-number"])
+def test_an_extra_leading_character_on_an_installment_is_a_problem(which: int) -> None:
+    case_id = _two_installments_case()
+    invoice = _invoice(case_id)
+    pages = [list(lines) for lines in _pages(case_id)]
+    assert _installment_problems(invoice, pages) == []
+
+    triple = _installment_triple(invoice["installments"][which])
+    for lines in pages:
+        for at, line in enumerate(lines):
+            if triple in line:
+                lines[at] = line.replace(triple, "0" + triple, 1)
+                problems = _installment_problems(invoice, pages)
+                assert len(problems) == 1
+                assert problems[0].startswith("installments["), problems[0]
+                return
+    raise AssertionError(f"{triple!r} is not printed on any page")
