@@ -518,6 +518,45 @@ def test_a_duplicate_json_key_is_schema_invalid_under_both_checks(other_first: b
     assert graded["fields"]["access_key"] is True  # the parsed invoice is the correct one
 
 
+def _raw_with_number(literal: str) -> str:
+    """The correct invoice as JSON text whose ``number`` is the given raw JSON literal."""
+    invoice = _invoice(_truth())
+    invoice["number"] = "__NUMBER__"
+    return json.dumps(invoice).replace('"__NUMBER__"', literal)
+
+
+@pytest.mark.parametrize("literal", ["1.0", "1e0", "2.50e1"])
+def test_an_integral_float_for_an_integer_field_is_schema_invalid_under_both_checks(
+    literal: str,
+) -> None:
+    # Draft 2020-12 accepts 1.0 as an integer; .NET's int parse throws on it (D-69, WR-01).
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    _assert_invalid_under_both(graded)
+
+
+def test_an_integral_float_series_is_schema_invalid_under_both_checks() -> None:
+    invoice = _invoice(_truth())
+    invoice["series"] = "__SERIES__"
+    raw = json.dumps(invoice).replace('"__SERIES__"', "2.0")
+    _assert_invalid_under_both(_grade(_record("case-001", _invoice(_truth()), raw_output=raw)))
+
+
+@pytest.mark.parametrize("literal", ["2147483648", "99999999999", "-2147483649"])
+def test_an_integer_beyond_int32_is_schema_invalid_to_the_jsonschema_check(literal: str) -> None:
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    assert graded["schema_valid_jsonschema"] is False  # .NET: JsonException on an int overflow
+    # The known remaining difference (D-69 amendment): pydantic's int has no 32-bit bound, so its
+    # flag stays True for the same text, and the grader cannot reproduce .NET there.
+    assert graded["schema_valid_pydantic"] is True
+
+
+@pytest.mark.parametrize("literal", ["2147483647", "-2147483648", "0"])
+def test_the_int32_bounds_themselves_stay_schema_valid(literal: str) -> None:
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    assert graded["schema_valid_jsonschema"] is True
+    assert graded["schema_valid_pydantic"] is True
+
+
 @pytest.mark.parametrize("raw", [None, 7, "", "not json", "[1, 2"])
 def test_a_raw_output_that_is_not_json_text_grades_false_false(raw: object) -> None:
     record = _record("case-001", _invoice(_truth()))

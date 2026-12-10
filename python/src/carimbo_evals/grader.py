@@ -128,8 +128,26 @@ def _full_match_pattern(
         yield SchemaValidationError(f"{instance!r} does not fully match {pattern!r}")
 
 
+def _is_wire_int(checker: object, instance: object) -> bool:
+    """The ``integer`` type as .NET parses it: a JSON integer in the int32 range.
+
+    Draft 2020-12 calls ``1.0`` and ``1e0`` integers and Python's ``json`` reads any magnitude,
+    while ``Invoice.Number`` and ``Invoice.Series`` are C# ``int`` and ``System.Text.Json`` throws
+    on ``1.0``, ``1e0`` and ``99999999999`` (D-69 amendment, WR-01 of the Phase 8 review).
+    """
+    return (
+        isinstance(instance, int)
+        and not isinstance(instance, bool)
+        and -(2**31) <= instance < 2**31
+    )
+
+
 # Python's ``$`` accepts a trailing newline that ECMA-262 and .NET ``Patterns.IsFullMatch`` reject.
-_StrictValidator = validators.extend(Draft202012Validator, {"pattern": _full_match_pattern})
+_StrictValidator = validators.extend(
+    Draft202012Validator,
+    {"pattern": _full_match_pattern},
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine("integer", _is_wire_int),
+)
 
 
 @cache
