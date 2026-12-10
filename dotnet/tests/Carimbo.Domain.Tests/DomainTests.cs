@@ -642,22 +642,22 @@ public class DomainTests
 
         Assert.Contains("$.recipient.tax_id_kind", ex.Message, StringComparison.Ordinal);
 
+        // The message reads "<text> Path: <path> | LineNumber: <n> | BytePositionInLine: <n>.". The two
+        // positions are digits that depend on the fixture's layout, so they are cut off before the
+        // no-echo assertion; what is left is the text and the path, which must never carry the value.
+        var positions = ex.Message.IndexOf(" | LineNumber:", StringComparison.Ordinal);
+        Assert.True(positions >= 0, ex.Message);
+        var withoutPositions = ex.Message[..positions];
+
+        // The empty string is a substring of every message, so it cannot be asserted absent.
         var echoed = rawJsonValue.Trim('"', ' ');
-        if (CanOccurInTheMessage(echoed))
+        if (echoed.Length == 0)
         {
             return;
         }
 
-        Assert.DoesNotContain(echoed, ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(echoed, withoutPositions, StringComparison.Ordinal);
     }
-
-    // The no-echo assertion skips only the spellings whose text really occurs in the message without being an
-    // echo (measured by running the Theory with no exclusions: exactly these fail):
-    //  - the empty string, a substring of every message;
-    //  - "0" (bare or quoted), which matches the zero line number and byte position the message carries.
-    // Every other spelling, the other digits and "-1" included, must be absent from the message.
-    private static bool CanOccurInTheMessage(string echoed) =>
-        echoed.Length == 0 || echoed == "0";
 
     [Fact]
     public void Strict_parsing_rejects_truncated_json()
