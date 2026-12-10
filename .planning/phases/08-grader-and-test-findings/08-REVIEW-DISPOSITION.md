@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Grader jsonschema verdict still accepts integer-field values that .NET rejects, and D-69 does not list them"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The \"invalid-last\" duplicate-key grader test passes on the pre-phase lenient grader"
   - id: IN-01
     severity: info
@@ -27,17 +27,17 @@ findings:
     severity: info
     disposition: open
     title: "README Phase 4 verification bullet has a broken sentence"
-open: 6
+open: 4
 total: 6
-recorded: 2026-12-09T23:50:53.681Z
+recorded: 2026-12-10T12:27:27.605Z
 ---
 
 # Phase 08: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
+| WR-01 | warning | fixed | 08-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 08-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
