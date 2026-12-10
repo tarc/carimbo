@@ -498,16 +498,16 @@ public class DomainTests
     public void Strict_parsing_rejects_a_duplicate_top_level_access_key_whatever_the_order()
     {
         var original = "\"access_key\": \"" + FixtureAccessKey + "\",";
-        var invalid = "\"access_key\": \"" + new string('1', 44) + "\",";
+        var otherKey = "\"access_key\": \"" + new string('1', 44) + "\",";
         Assert.Contains(original, FixtureText, StringComparison.Ordinal);
 
-        var invalidFirst = FixtureText.Replace(original, invalid + original, StringComparison.Ordinal);
-        var invalidLast = FixtureText.Replace(original, original + invalid, StringComparison.Ordinal);
-        Assert.NotEqual(FixtureText, invalidFirst);
-        Assert.NotEqual(FixtureText, invalidLast);
+        var otherFirst = FixtureText.Replace(original, otherKey + original, StringComparison.Ordinal);
+        var otherLast = FixtureText.Replace(original, original + otherKey, StringComparison.Ordinal);
+        Assert.NotEqual(FixtureText, otherFirst);
+        Assert.NotEqual(FixtureText, otherLast);
 
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(invalidFirst, Wire.Options));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(invalidLast, Wire.Options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(otherFirst, Wire.Options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(otherLast, Wire.Options));
     }
 
     /// <summary>

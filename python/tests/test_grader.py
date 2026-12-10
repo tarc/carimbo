@@ -498,15 +498,18 @@ def test_a_real_leap_day_stays_schema_valid() -> None:
     assert graded["schema_valid_pydantic"] is True
 
 
-@pytest.mark.parametrize("invalid_first", [True, False], ids=["invalid-first", "invalid-last"])
-def test_a_duplicate_json_key_is_schema_invalid_under_both_checks(invalid_first: bool) -> None:
+@pytest.mark.parametrize("other_first", [True, False], ids=["other-first", "other-last"])
+def test_a_duplicate_json_key_is_schema_invalid_under_both_checks(other_first: bool) -> None:
     truth = _truth()
     correct = _invoice(truth)
     key = truth.expected("access_key")
-    not_a_key = "x" * 44
+    # Both values match the access-key pattern, so the surviving value is schema-valid whichever
+    # order is used: only the duplicate rule can make the verdict False, False (WR-02).
+    other_key = key[:-1] + ("0" if key[-1] != "0" else "1")
+    assert other_key != key
     carried = copy.deepcopy(correct)
-    _set(carried, "access_key", key if invalid_first else not_a_key)
-    inserted = not_a_key if invalid_first else key
+    _set(carried, "access_key", key if other_first else other_key)
+    inserted = other_key if other_first else key
     body = json.dumps(carried)
     assert body.startswith("{")
     raw = '{"access_key": ' + json.dumps(inserted) + ", " + body[1:]
