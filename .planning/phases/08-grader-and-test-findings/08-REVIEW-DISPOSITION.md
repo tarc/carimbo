@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "README Phase 8 verification bullet still says the review findings are \"all open\""
   - id: IN-05
     severity: info
@@ -43,16 +43,16 @@ findings:
     severity: info
     disposition: fixed
     title: "README Phase 4 verification bullet has a broken sentence"
-open: 4
+open: 3
 total: 10
-recorded: 2026-12-10T14:31:05.259Z
+recorded: 2026-12-10T15:00:20.399Z
 ---
 
 # Phase 08: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-03 | warning | open | - |
+| WR-03 | warning | fixed | 08-REVIEW-FIX.md |
 | IN-05 | info | open | - |
 | IN-06 | info | open | - |
 | IN-07 | info | open | - |
