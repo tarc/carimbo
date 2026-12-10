@@ -3,6 +3,22 @@ phase: 08
 review: 08-REVIEW.md
 titles: json
 findings:
+  - id: WR-03
+    severity: warning
+    disposition: open
+    title: "README Phase 8 verification bullet still says the review findings are \"all open\""
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "The fallback message of `_installment_problems` is misleading when the departure is not at the start"
+  - id: IN-06
+    severity: info
+    disposition: open
+    title: "The known pydantic-versus-.NET integer difference is pinned as expected behaviour and described as unfixable, though a bound check would close it"
+  - id: IN-07
+    severity: info
+    disposition: open
+    title: "The grader module docstring does not mention the duplicate-key and integer rules"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -27,21 +43,25 @@ findings:
     severity: info
     disposition: fixed
     title: "README Phase 4 verification bullet has a broken sentence"
-open: 0
-total: 6
-recorded: 2026-12-10T14:13:13.991Z
+open: 4
+total: 10
+recorded: 2026-12-10T14:31:05.259Z
 ---
 
 # Phase 08: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 08-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 08-REVIEW-FIX.md |
-| IN-01 | info | fixed | 08-REVIEW-FIX.md |
-| IN-02 | info | fixed | 08-REVIEW-FIX.md |
-| IN-03 | info | fixed | 08-REVIEW-FIX.md |
-| IN-04 | info | fixed | 08-REVIEW-FIX.md |
+| WR-03 | warning | open | - |
+| IN-05 | info | open | - |
+| IN-06 | info | open | - |
+| IN-07 | info | open | - |
+| WR-01 | warning | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| WR-02 | warning | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-01 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-02 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-03 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-04 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
