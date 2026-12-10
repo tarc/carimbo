@@ -3,7 +3,9 @@
 Imports no HTTP client. Schema validity is graded twice, independently of the .NET side: with
 ``jsonschema`` over the committed canonical schema and with the generated Pydantic model in
 strict JSON mode. The jsonschema verdict full-matches every ``pattern`` and checks ``format: date``,
-as the .NET parse boundary does; the label stays ``grader-003`` (D-01, recorded in D-69).
+as the .NET parse boundary does. It also refuses a repeated JSON key and, for an integer field, a
+float or a value outside the int32 range; the pydantic verdict refuses the same three. The label
+stays ``grader-003`` (D-01, recorded in D-69).
 """
 
 from __future__ import annotations
