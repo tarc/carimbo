@@ -427,15 +427,19 @@ def _installment_problems(invoice: dict[str, Any], pages: list[list[str]]) -> li
     expected = "".join(triples)
     if printed.endswith(expected) and len(printed) - len(expected) in starts:
         return []
-    # Name the first triple that is not printed in order; when every one is found, the departure is
-    # extra text around the first triple (or a triple that does not start its line).
+    # Name the first triple that is not printed in order; when every one is found in order, the
+    # departure is extra text before, between or after the triples, or a first triple that does not
+    # start its line.
     cursor = 0
     for position, triple in enumerate(triples):
         found = printed.find(triple, cursor)
         if found < 0:
             return [f"installments[{position}]: {triple!r} is not printed in order"]
         cursor = found + len(triple)
-    return [f"installments[0]: {triples[0]!r} is not the exact start of the printed installments"]
+    return [
+        "installments[0]: the printed installments are not the exact tail of the "
+        "FATURA / DUPLICATAS region"
+    ]
 
 
 def printed_problems(invoice: dict[str, Any], pages: list[list[str]]) -> list[str]:
