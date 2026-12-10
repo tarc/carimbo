@@ -13,23 +13,23 @@ findings:
     title: "The \"invalid-last\" duplicate-key grader test passes on the pre-phase lenient grader"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The no-echo enum theory depends on digits not occurring in a message that carries line numbers and byte positions"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Installment check has no leading boundary, so a renderer that prefixes extra characters to a number passes"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The missing-block test accepts any single problem, so it cannot tell the two doctored pages apart"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "README Phase 4 verification bullet has a broken sentence"
-open: 4
+open: 0
 total: 6
-recorded: 2026-12-10T12:27:27.605Z
+recorded: 2026-12-10T14:13:13.991Z
 ---
 
 # Phase 08: Code Review Disposition
@@ -38,10 +38,10 @@ recorded: 2026-12-10T12:27:27.605Z
 |---------|----------|-------------|--------|
 | WR-01 | warning | fixed | 08-REVIEW-FIX.md |
 | WR-02 | warning | fixed | 08-REVIEW-FIX.md |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
+| IN-01 | info | fixed | 08-REVIEW-FIX.md |
+| IN-02 | info | fixed | 08-REVIEW-FIX.md |
+| IN-03 | info | fixed | 08-REVIEW-FIX.md |
+| IN-04 | info | fixed | 08-REVIEW-FIX.md |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
