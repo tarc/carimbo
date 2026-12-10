@@ -232,9 +232,12 @@ def test_the_totals_walk_reports_a_missing_block() -> None:
     expected = _expected_totals("case-001")
     no_heading = page.replace(_collapse("CÁLCULO DO IMPOSTO"), "CALCULO")
     no_carrier = page[: page.index("TRANSPORTADOR")]
-    for doctored in (no_heading, no_carrier):
+    for doctored, distinguishing in ((no_heading, "heading"), (no_carrier, "no TRANSPORTADOR after")):
         problems = totals_block_problems(doctored, expected)
         assert len(problems) == 1
+        assert distinguishing in problems[0], problems[0]
+        other = "no TRANSPORTADOR after" if distinguishing == "heading" else "heading"
+        assert other not in problems[0], problems[0]
 
 
 def test_the_totals_walk_accepts_a_decomposed_accent() -> None:
