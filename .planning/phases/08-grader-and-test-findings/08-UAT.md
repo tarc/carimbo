@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 08-grader-and-test-findings
 source: [08-VERIFICATION.md]
 started: 2026-12-11T00:00:00Z
@@ -35,5 +35,10 @@ blocked: 0
   reason: "User reported: the opening sentence of the Phase 8 section (README.md line 107) overclaims; it says the grader now rejects what the .NET extractor rejects without qualification, and should name the oversized-amount exception (an amount beyond the .NET decimal range), which the README states only at line 381"
   severity: minor
   test: 1
-  artifacts: []
-  missing: []
+  root_cause: "README.md line 107 (opening sentence of `### Grader and test findings (Phase 8)`) summarizes D-69's goal ('the grader's schema verdict now rejects what the .NET extractor rejects') as an achieved, unqualified fact. D-69's own amendment (docs/DECISIONS.md line 1620) names the oversized amount as the one known remaining difference, and README states it only at line 381 under the not-measured list, so the Phase 8 section read on its own overclaims parity. The 08-09 README task placed the difference at line 381 but did not qualify the summary sentence."
+  artifacts:
+    - path: "README.md"
+      issue: "line 107 claims the grader rejects what .NET rejects without naming the oversized-amount exception"
+  missing:
+    - "Qualify the README.md line 107 sentence to name the one known exception (an amount beyond the .NET decimal range, which the grader accepts and .NET reports schema_invalid) and point at the existing line-381 bullet; change nothing else. docs/DECISIONS.md is not touched (D-69 already states the exception in its amendment). python/tests/test_readme_drift.py and just check must stay green."
+  debug_session: ""
