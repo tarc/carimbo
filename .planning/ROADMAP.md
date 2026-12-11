@@ -52,7 +52,7 @@ Each phase runs on its own branch, `gsd/phase-{phase}-{slug}` from `origin/main`
   4. The compose loopback test fails on any port published off loopback, in short or long syntax, quoted or not (protocol suffix, interpolated host and IPv6 included), and on `network_mode: host`. It passes on the committed `compose.yaml`.
   5. Phase 2 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `02-REVIEW-DISPOSITION.md`. Prompt `extract-003` and its SHA-256 pin stay unchanged.
 **Phase end:** ships from branch `gsd/phase-08-grader-and-test-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 8:` Verification bullet links `08-VERIFICATION.md`.
-**Plans:** 9/9 plans complete
+**Plans:** 9/10 plans executed
 
 Plans:
 **Wave 1**
@@ -73,6 +73,9 @@ Plans:
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [x] 08-09-PLAN.md — README Phase 8 narrative (the phase's README task); five folded todos completed; phase gate (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 08-10-PLAN.md — Gap closure G-08-1: README Phase 8 opening sentence names the oversized-amount exception; Phase 8 reopened in README and ROADMAP until re-verification (wave 6)
 
 ### Phase 9: Generator findings
 
