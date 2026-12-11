@@ -1,6 +1,6 @@
 ---
 phase: 08-grader-and-test-findings
-verified: 2026-12-11T13:30:00Z
+verified: 2026-12-11T17:30:00Z
 status: human_needed
 score: 5/5 must-haves verified
 covered_files:
@@ -22,6 +22,8 @@ covered_files:
   - .planning/phases/08-grader-and-test-findings/08-08-SUMMARY.md
   - .planning/phases/08-grader-and-test-findings/08-09-PLAN.md
   - .planning/phases/08-grader-and-test-findings/08-09-SUMMARY.md
+  - .planning/phases/08-grader-and-test-findings/08-10-PLAN.md
+  - .planning/phases/08-grader-and-test-findings/08-10-SUMMARY.md
   - docs/DECISIONS.md
   - dotnet/src/Carimbo.Api/Program.cs
   - dotnet/src/Carimbo.Domain/Wire.cs
@@ -39,27 +41,31 @@ covered_files:
   - python/tests/test_grader.py
   - python/tests/test_repo_layout.py
   - python/uv.lock
-covered_digest: "v4:sha256:e9c28a6560fe5d407ae0858bc675e610130c92bffe45c9db7cdeea9253cbdb55"
+covered_digest: "v4:sha256:630452b5d3a278947727ac74b71bd555fef27cdb6446d6081df522b2026eecd7"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
+  previous_status: human_needed
   previous_score: 5/5
-  gaps_closed: []
+  gaps_closed:
+    - "G-08-1: README Phase 8 opening sentence claimed grader parity with .NET without naming the oversized-amount exception (plan 08-10, commit 9a89d90)"
   gaps_remaining: []
   regressions: []
 human_verification:
-  - test: "Read README.md `### Grader and test findings (Phase 8)` (lines 105-114) and the Phase 8 verification bullet under `### Verification and UAT` (line 368), harvested from the 08-09 Task 2 human-check."
+  - test: "Re-test of UAT test 1 for G-08-1 (08-10 Task 2 human-check): read README.md `### Grader and test findings (Phase 8)` from its opening paragraph to the end of its bullets, then the first bullet of `### Not measured yet`."
+    expected: "The opening sentence no longer claims parity without qualification. It claims agreement only for the inputs the first bullet lists, names the difference D-69 records (an amount beyond the .NET `decimal` range, schema-valid to the grader and `schema_invalid` in .NET) and points at the Not measured yet bullet, which still states it. The rest of the section reads as it did when UAT checked it, apart from the verification sentence that closes the opening paragraph."
+    why_human: "The UAT issue was a judgement on prose accuracy against D-69; no test reads the prose."
+  - test: "Read README.md `### Grader and test findings (Phase 8)` and the two updated review-state sentences under `### Verification and UAT` (08-09 Task 2 human-check, harvested; UAT test 1, which found G-08-1 and is now re-read after the fix)."
     expected: "The prose claims no agreement with .NET beyond what the tests pin, states the remaining oversized-amount difference, cites the regrade figures as recorded in 08-07-SUMMARY.md, states the printed-text claim as 08-03's D-07 outcome allows, and the ledger counts match the four ledgers."
-    why_human: "Accuracy of narrative claims against the evidence; no test reads the prose. Verifier pre-read below found no discrepancy, so this is a confirmation, not a known defect."
+    why_human: "Accuracy of narrative claims against the evidence; no test reads the prose."
 ---
 
 # Phase 8: Grader and test findings Verification Report
 
 **Phase Goal:** As a reviewer, I want the offline grader to reject what the .NET extractor rejects, and every guard test to fail when what it guards breaks or to claim no more than it checks, so that a green `just check` means what it says.
 **Verified:** 2026-12-11
-**Status:** human_needed (all five success criteria verified; the only open item is the harvested end-of-phase README prose check, which no prior report recorded as resolved by a human)
-**Re-verification:** Yes. The previous report (2026-12-10, `passed` 5/5) went stale after the round 2 fixes 536b9fc (IN-05), 9d1e4bc (IN-06), 0c13d09 (IN-07), 4dbcf89 and fad8356 (WR-03, README), 8a0055a (.NET int32 pin test) and the round 3 fix 4556157 (IN-08). Every truth was re-checked at HEAD 6a8c658 and the covered-input fingerprint was recomputed with the CLI.
+**Status:** human_needed. All five ROADMAP success criteria and all five requirement IDs are met in the code. The only open items are the two README prose checks, which no test reads: the G-08-1 re-test and the original 08-09 prose check it belongs to.
+**Re-verification:** Yes, after gap-closure plan 08-10 (UAT gap G-08-1). The previous report predated plan 08-10 and its SUMMARY. This one is regenerated over the final 08-01 to 08-10 PLAN and SUMMARY files at HEAD 3f43e1d.
 
 ## Goal Achievement
 
@@ -67,59 +73,59 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | The grader marks a trailing-newline access key / CNPJ and `2026-02-30` schema-invalid as .NET does; a grader test pins each; the e2e comment claims agreement only where it holds; `replay-gate` and `replay-all` still match, no published score moves | VERIFIED | `grader.py` builds `_StrictValidator` (`validators.extend` with the full-match `_full_match_pattern`, and an `integer` type redefined to `_is_wire_int`: an int, not a bool, in the int32 range via `_in_int32`) with `FormatChecker()`; `_schema_grades` parses with `_reject_duplicate_keys` as `object_pairs_hook` and, after the IN-06 fix, sets `pydantic_valid = _in_int32(invoice.number) and _in_int32(invoice.series)`. `test_grader.py` pins each rule. **Mutation checks by me at HEAD:** (a) replacing the pydantic int32 bound with `pydantic_valid = True` failed 5 tests (`..._integer_beyond_int32_..._under_both_checks[2147483648 / 99999999999 / -2147483649]`, `..._series_beyond_int32_...[2147483648 / -2147483649]`); (b) removing the pattern keyword (`{"pattern": ...}` replaced by `{}`) failed the trailing-newline access key and CNPJ tests. Each time the file was restored from a backup and `git status` was clean. So the new IN-06 code is guarded and the round 1 tests still bite. **Re-run at HEAD:** `just replay-gate` prints `gate: declared exclusions: 0` and `gate: OK: 20 cases equal gate-baseline-1`; `just replay-all` prints `replay-all: 8 run(s), 0 did not match`; the D-02 regrade driver prints `regrade: runs=14 cases=682 published_diff=3` (my run had no `--old-src`, so `old_diff=n/a`; exit 1 for the 3 accepted rows). **D-02 evidence, copied from the orchestrator's run with the post-IN-06 grader against the merge-base worktree:** `regrade: runs=14 cases=682 published_diff=3 old_diff=0`. The 3 differing rows are `skeleton-20261008T001300Z` (published 3/3 schema-valid, regrade 0/3), which the pre-phase grader reproduces (`old_diff=0`); the user recorded `accept-preexisting` (D-03, D-69). `git diff --quiet v1.0 -- evals data schema python/src/carimbo_models` exits 0, and so do `PromptCatalog.cs` and `RepairFeedback.cs`. The e2e comment (IN-08 fix 4556157) names the oversized-amount difference separately from the int32 overflow, which the grader now rejects; D-69's 2026-12-10 amendment states the same and `just docs-check` prints `docs ok`. The .NET side the grader mirrors is pinned by 8a0055a: `An_invoice_number_or_series_outside_int32_is_a_json_error` and `..._at_the_int32_bounds_parses` (run by me: `dotnet test tests/Carimbo.Domain.Tests --filter-method "*int32*"`, 9 of 9 passed). |
-| 2 | Dropping or renaming VALOR DO ICMS, BASE DE CÁLCULO DO ICMS or DESCONTO at its printed position fails the totals-label test, shown by a negative test | VERIFIED | `test_danfe_labels.py` walks the CÁLCULO DO IMPOSTO block in printed order, with negative tests over three fields x {drop, rename}. Unchanged by the round 2 and 3 fixes; passes in the 426-test guard run below. |
-| 3 | The text-equals-XML test checks every graded string as the DANFE prints it, or narrows its claim; a narrowing needs a D-40 superseding note | VERIFIED | Extended, not narrowed (D-06): header fields, totals next to labels, each item on its own row, installments as the exact ordered tail, over 90 of 90 text cases, with negative tests. IN-05 (536b9fc) only reworded the fallback message of `_installment_problems`; it can still never produce a false pass. No DANFE departed from its XML, so D-07 did not fire and D-40 has no note (D-69 says so). |
-| 4 | The compose loopback test fails on any port off loopback (short or long syntax, quoted or not, protocol suffix, interpolated host, IPv6) and on `network_mode: host`; passes on the committed `compose.yaml` | VERIFIED | `compose_exposure_problems` in `test_repo_layout.py` works on the `yaml.safe_load`ed document with the off-loopback form matrix, host-mode and loopback-positive cases; the committed file passes; `pyyaml==6.0.3` is a direct dev dependency. Unchanged since the previous report; passes in the guard run. |
-| 5 | Phase 2 IN-01 to IN-08 each end fixed or won't-fix with a reason in `02-REVIEW-DISPOSITION.md`; `extract-003` and its SHA-256 pin unchanged | VERIFIED | `02-REVIEW-DISPOSITION.md` shows `open: 3`, `total: 15` with IN-01 to IN-08 settled (README line 377 agrees); `PromptCatalog.cs` and `RepairFeedback.cs` are byte-identical to `v1.0`. `Wire.cs`, `Program.cs` and the .NET extraction tests are unchanged since the previous verification; the only .NET edit since is the additive int32 pin test in `DomainTests.cs`. |
+| 1 | The grader marks a trailing-newline access key / CNPJ and `2026-02-30` schema-invalid as .NET does; a grader test pins each; the e2e comment claims agreement only where it holds; `replay-gate` and `replay-all` still match, no published score moves | VERIFIED | `grader.py` has `_full_match_pattern` (line 126) wired through `validators.extend` (line 150), an `integer` type limited to int32 (line 144), `_reject_duplicate_keys` as `object_pairs_hook` (line 178) and `pydantic_valid = _in_int32(number) and _in_int32(series)` (line 185). **Mutation check by me at HEAD:** replacing line 185 with `pydantic_valid = True` failed 5 tests in `test_grader.py` (the int32 number and series cases); the file was restored from a backup and `git status` is clean. **Re-run at HEAD:** `just replay-gate` prints `gate: declared exclusions: 0` and `gate: OK: 20 cases equal gate-baseline-1`; `just replay-all` prints `replay-all: 8 run(s), 0 did not match`; `just docs-check` prints `docs ok`. D-02 regrade evidence from 08-07-SUMMARY.md and the previous verification, not re-run here: `regrade: runs=14 cases=682 published_diff=3 old_diff=0`; the 3 rows are `skeleton-20261008T001300Z`, reproduced by the pre-phase grader and recorded `accept-preexisting` by the human (D-03, D-69). `git diff --quiet v1.0 -- data/dataset evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs dotnet/src/Carimbo.Extraction/RepairFeedback.cs` exits 0. The one known remaining difference (an amount beyond the .NET `decimal` range) is stated in D-69 (docs/DECISIONS.md lines 1619 and 1628) and the e2e comment, not hidden. |
+| 2 | Dropping or renaming VALOR DO ICMS, BASE DE CÁLCULO DO ICMS or DESCONTO at its printed position fails the totals-label test, shown by a negative test | VERIFIED | `test_danfe_labels.py` walks the CÁLCULO DO IMPOSTO block in printed order with negative tests; passes in the 419-test guard run below. Unchanged since the previous report. |
+| 3 | The text-equals-XML test checks every graded string as the DANFE prints it, or narrows its claim with a D-40 superseding note | VERIFIED | Extended, not narrowed (D-06): per-row and per-label proof over the 90 text cases with negative tests; D-07 did not fire, so no D-40 note is needed (D-69 says so). Passes in the guard run. |
+| 4 | The compose loopback test fails on any port off loopback (short or long syntax, quoted or not, protocol suffix, interpolated host, IPv6) and on `network_mode: host`; passes on the committed `compose.yaml` | VERIFIED | `compose_exposure_problems` in `test_repo_layout.py` works on the YAML-parsed document with the form matrix; `pyyaml==6.0.3` is a direct dev dependency; passes in the guard run. |
+| 5 | Phase 2 IN-01 to IN-08 each end fixed or won't-fix with a reason in `02-REVIEW-DISPOSITION.md`; `extract-003` and its SHA-256 pin unchanged | VERIFIED | Phase 2 ledger settled for IN-01 to IN-08; `PromptCatalog.cs` and `RepairFeedback.cs` equal `v1.0` (frozen-path diff exit 0). |
 
 **Score:** 5/5 truths verified, 0 present-but-behavior-unverified.
+
+### Gap closure G-08-1 (plan 08-10)
+
+| Check | Status | Evidence |
+|-------|--------|----------|
+| README line 107 no longer claims unqualified parity | VERIFIED (prose; human re-test pending) | Line 107 now reads that the grader "now rejects the inputs that the first bullet below lists, as the .NET extractor does", then "D-69 also records a difference that remains: an amount beyond the .NET `decimal` range, which the grader still calls schema-valid and .NET calls `schema_invalid`, as stated under Not measured yet below." The first bullet's rules (trailing newline, `2026-02-30`, repeated key, integral float, int32 range) are each pinned by `test_grader.py` (mutation check above). The Not measured yet bullet at line 381 still exists and states the same difference as D-69 line 1619. |
+| Scope held | VERIFIED | `git diff --name-only c159103 -- . ':!.planning'` lists only `README.md`; `git diff --numstat c159103 -- README.md` is `4 4`; `docs/DECISIONS.md` untouched by the plan; frozen paths equal `v1.0`. |
+| Phase 8 reopened consistently until re-verification | VERIFIED | README line 7 says Phase 8 "is in progress again until its UAT re-test and re-verification"; Status row (line 21) reads `In progress`; the `- Phase 8:` bullet (line 368) links this report and says one human check and the re-test are pending; ROADMAP progress row reads `10/10 | In Progress`, checklist bullet is unticked (line 36). `test_readme_drift.py` passes. |
+| No complete/verified claim ahead of evidence (prohibition, judgment tier) | NOT VIOLATED (non-authoritative judge verdict; human review recommended through the re-test below) | No README prose calls Phase 8 complete; the opening paragraph's claim "its verification found all five ROADMAP success criteria met" is true of this report and stays true after the human confirmation. |
 
 ### Required Artifacts
 
 | Artifact | Status | Details |
 |----------|--------|---------|
-| `python/src/carimbo_evals/grader.py` | VERIFIED | strict validator, int32 integer type, int32 bound on the pydantic flag, duplicate-key hook; module docstring now lists the duplicate-key and int32 rules (IN-07); label `grader-003` kept |
-| `python/tests/test_grader.py` | VERIFIED | mutation-proven twice at HEAD (see SC 1) |
-| `python/tests/test_danfe_labels.py` | VERIFIED | positional totals walk plus negatives |
-| `python/tests/test_dataset_text_equals_xml.py` | VERIFIED | per-row, per-label proof over 90 cases plus negatives |
-| `python/tests/test_repo_layout.py` | VERIFIED | YAML-parsed exposure check plus form matrix |
-| `python/tests/test_e2e_fake.py` | VERIFIED | comment states agreement only where it holds |
-| `dotnet/tests/Carimbo.Domain.Tests/DomainTests.cs` | VERIFIED | int32 pin tests pass (9 of 9 by filter) |
-| `dotnet/src/Carimbo.Domain/Wire.cs`, `dotnet/src/Carimbo.Api/Program.cs` | VERIFIED | unchanged since the previous verification |
-| `docs/DECISIONS.md` D-69 | VERIFIED | includes the 2026-12-10 amendment, now saying both flags refuse the int32 overflow; `just docs-check` prints `docs ok` |
-| `regrade-schema-flags.py` | VERIFIED | re-run keylessly at HEAD, reproduces `published_diff=3` |
-| Ledgers 01 WR-06, 02 WR-01 + IN-01..08, 03 WR-03, 04 WR-02; `08-REVIEW-DISPOSITION.md` | VERIFIED | Phase 8 ledger `open: 0`, `total: 11`, all `fixed`; open counts 9, 3, 5, 10 match README line 114 |
+| `python/src/carimbo_evals/grader.py` | VERIFIED | strict validator, int32 integer type, int32 flag, duplicate-key hook; mutation-proven at HEAD |
+| `python/tests/test_grader.py`, `test_danfe_labels.py`, `test_dataset_text_equals_xml.py`, `test_repo_layout.py`, `test_e2e_fake.py` | VERIFIED | 419 passed with `test_readme_drift.py` in one run |
+| `dotnet/src/Carimbo.Domain/Wire.cs`, `dotnet/src/Carimbo.Api/Program.cs` and the .NET tests | VERIFIED | unchanged by plan 08-10; the orchestrator's `just check` at 3f43e1d passed every .NET test assembly |
+| `docs/DECISIONS.md` D-69 | VERIFIED | states the remaining difference; `docs ok` |
+| `python/pyproject.toml`, `python/uv.lock` | VERIFIED | `pyyaml` pinned |
+| `README.md` | VERIFIED (not fingerprinted, see below) | lines 7, 21, 107 and 368 as described above |
 
 ### Key Link Verification
 
 | From | To | Status | Details |
 |------|----|--------|---------|
-| `_schema_grades` | `_reject_duplicate_keys` | WIRED | `object_pairs_hook` at grader.py line 178 |
-| `_schema_grades` | `_in_int32` (pydantic flag) | WIRED | line 185; mutation (a) fails 5 tests |
-| `load_schema_validator` | `_StrictValidator` (pattern, integer type) + `FormatChecker` | WIRED | mutation (b) fails 2 tests |
+| `_schema_grades` | `_reject_duplicate_keys`, `_in_int32` | WIRED | grader.py lines 178 and 185; mutation fails 5 tests |
+| `load_schema_validator` | `_StrictValidator` pattern and integer rules | WIRED | grader.py lines 144 and 150 |
+| README line 107 | D-69 amendment and README line 381 | WIRED | same difference named in all three places |
+| README Status row | ROADMAP progress row | WIRED | both `In progress` / `In Progress`; `status_drift` in `test_readme_drift.py` passes |
 | `test_compose_starts_a_pinned_loopback_trace_viewer` | `compose_exposure_problems` | WIRED | runs on the committed file |
-| `justfile` docs-check, `AGENTS.md`, `README.md` ranges | D-69 | WIRED | `test_readme_drift.py` passes |
 
 ### Data-Flow Trace (Level 4)
 
-Not applicable: grader and guard-test code, no rendered dynamic data.
+Not applicable: grader, guard-test and documentation changes, no rendered dynamic data.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Guard tests | pytest `test_grader`, `test_danfe_labels`, `test_dataset_text_equals_xml`, `test_repo_layout`, `test_readme_drift`, `test_e2e_fake` | 426 passed | PASS |
-| Guard fails when int32 bound removed | grader mutation (a) | 5 failed, 162 passed; restored | PASS |
-| Guard fails when pattern rule removed | grader mutation (b) | 2 failed, 165 passed; restored | PASS |
-| .NET int32 pin | `dotnet test tests/Carimbo.Domain.Tests --filter-method "*int32*"` | 9 of 9 passed | PASS |
+| Guard tests | pytest `test_grader`, `test_danfe_labels`, `test_dataset_text_equals_xml`, `test_repo_layout`, `test_readme_drift`, `test_e2e_fake` | 419 passed, 7 deselected | PASS |
+| Guard fails when the int32 flag is removed | grader line 185 set to `True` | 5 failed, 162 passed; restored, tree clean | PASS |
 | Replay gate | `just replay-gate` | `gate: OK: 20 cases equal gate-baseline-1`, 0 exclusions | PASS |
 | Replay of every published run | `just replay-all` | `8 run(s), 0 did not match` | PASS |
-| Regrade of published runs | `regrade-schema-flags.py` | `runs=14 cases=682 published_diff=3`; orchestrator with old source: `old_diff=0` | PASS (3 pre-existing, accepted D-03) |
 | Docs | `just docs-check` | `docs ok` | PASS |
-| Frozen evidence | `git diff --quiet v1.0 -- evals data schema python/src/carimbo_models` | exit 0 | PASS |
-
-The orchestrator reported `just check` exit 0 on 4556157 plus docs (.NET 2461 succeeded, 0 failed; pytest 3823 passed, 40 deselected; e2e 40 passed). I did not re-run the full .NET suite. Since then only `.planning/` files changed (HEAD 6a8c658). `git status` is clean.
+| Frozen evidence | `git diff --quiet v1.0 -- data/dataset evals schema python/src/carimbo_models PromptCatalog.cs RepairFeedback.cs` | exit 0 | PASS |
+| Whole gate | orchestrator: `devenv shell -- just check` at 3f43e1d | exit 0 (3823 pytest, 40 e2e, all .NET assemblies, `docs ok`, `secrets ok`); not re-run by me | PASS (cited) |
 
 ### Probe Execution
 
@@ -129,33 +135,39 @@ No `probe-*.sh` is declared by the phase. Not applicable.
 
 | Requirement | Source Plans | Description | Status | Evidence |
 |-------------|--------------|-------------|--------|----------|
-| DEBT-01 | 08-01, 08-07, 08-08, 08-09 | grader rejects trailing newline and impossible date, test for each | SATISFIED | SC 1 |
+| DEBT-01 | 08-01, 08-07, 08-08, 08-09, 08-10 | grader rejects trailing newline and impossible date, test for each | SATISFIED | SC 1; 08-10 corrects the README claim |
 | DEBT-02 | 08-02, 08-08, 08-09 | totals-label test fails when a label is dropped | SATISFIED | SC 2 |
 | DEBT-03 | 08-03, 08-08, 08-09 | text-equals-XML proves every graded string (or narrows) | SATISFIED | SC 3 |
 | DEBT-04 | 08-04, 08-08, 08-09 | compose test covers every port form and `network_mode: host` | SATISFIED | SC 4 |
 | DEBT-13 | 08-01, 08-02, 08-05, 08-06, 08-08, 08-09 | Phase 2 IN-01 to IN-08 fixed or closed with reason | SATISFIED | SC 5 |
 
-All five IDs appear in REQUIREMENTS.md (lines 14-17 and 35), are marked `[x]`, and are `Complete` in the traceability table (lines 93-96 and 105). No other requirement maps to Phase 8, so none is orphaned.
+All five IDs appear in REQUIREMENTS.md (lines 14-17 and 35), marked `[x]` and `Complete` in the traceability table (lines 93-96, 105). No other requirement maps to Phase 8, so none is orphaned.
 
 ### Anti-Patterns Found
 
-No `TBD`, `FIXME` or `XXX` in `grader.py`, `test_grader.py`, `test_e2e_fake.py`, `test_dataset_text_equals_xml.py` or `DomainTests.cs`. No stub patterns apply.
-
-### Prohibition (08-09, judgment tier): no README figure or agreement with .NET that D-69, the summaries and the tests do not show
-
-Non-authoritative verdict: not violated. README line 109 lists the rules the grader now enforces (trailing newline, `2026-02-30`, repeated key, integral float, 32-bit range), all pinned by `test_grader.py`; line 110 copies the regrade line verbatim from 08-07-SUMMARY.md; line 112 says no published score moved, which I re-confirmed; line 114 gives ledger open counts 9, 3, 5, 10, equal to the four ledgers' `open:` fields; line 381 states the one remaining difference (an amount beyond `decimal`), consistent with D-69 and the e2e comment. The Status row (README line 21) reads `Complete (2026-12-10)`, matching the ROADMAP, and the verification bullet (line 368) links this report, states 0 critical, 3 warnings and 8 info over three rounds (11 total, all fixed, matching `08-REVIEW-DISPOSITION.md` `open: 0`, `total: 11`), 22 Nyquist tasks with no gaps and 23 closed threats. `test_readme_drift.py` passes. Spend is US$0, as no model was called. The stale WR-03 wording of the previous report is gone.
+None blocking. 08-10 changed prose and planning files only. No TBD, FIXME or XXX debt markers are introduced.
 
 ### Human Verification Required
 
-#### 1. README Phase 8 narrative accuracy (08-09 Task 2 human-check, end-of-phase harvest)
+#### 1. G-08-1 re-test (08-10 Task 2 human-check)
 
-**Test:** Read README.md `### Grader and test findings (Phase 8)` (lines 105-114) and the Phase 8 bullet under `### Verification and UAT` (line 368).
+**Test:** Read README.md `### Grader and test findings (Phase 8)` from its opening paragraph to the end of its bullets, then the first bullet of `### Not measured yet`.
+**Expected:** The opening sentence no longer claims parity without qualification. It claims agreement only for the inputs the first bullet lists, names the difference D-69 records (an amount beyond the .NET `decimal` range, schema-valid to the grader and `schema_invalid` in .NET) and points at the Not measured yet bullet, which still states it. The rest of the section reads as it did when UAT checked it, apart from the verification sentence that closes the opening paragraph.
+**Why human:** The UAT issue was a judgement on prose accuracy against D-69; no test reads the prose. My pre-read found the sentence qualified and traceable to D-69 and line 381, so I expect confirmation.
+
+#### 2. README Phase 8 narrative accuracy (08-09 Task 2 human-check)
+
+**Test:** Read README.md `### Grader and test findings (Phase 8)` and the two updated review-state sentences under `### Verification and UAT`.
 **Expected:** The prose claims no agreement with .NET beyond what the tests pin, states the remaining oversized-amount difference, cites the regrade figures as recorded in 08-07-SUMMARY.md, states the printed-text claim as 08-03's D-07 outcome allows, and the ledger counts match the four ledgers.
-**Why human:** Accuracy of narrative claims against the evidence; no test reads the prose. My pre-read found every figure traceable and no discrepancy, so I expect confirmation. The previous report did not record a human resolution of this item, so it is raised here rather than silently absorbed.
+**Why human:** Accuracy of narrative claims against the evidence; no test reads the prose. This is UAT test 1, which found G-08-1; the fix is re-read here.
+
+### Note on the fingerprint
+
+`README.md` is deliberately not in `covered_files`. Plan 08-10's restoration path edits README (Status row, line 7, the `- Phase 8:` bullet) after the UAT re-test passes; listing it would make this report stale at that moment. The README claims are covered by the human items above and by `test_readme_drift.py`, which runs in `just check`. `.planning/ROADMAP.md`, `STATE.md` and `08-UAT.md` are planning-root documents and inert for the digest.
 
 ## Gaps Summary
 
-No gap blocks the phase goal. All five ROADMAP success criteria and all five requirement IDs are met in the code. I confirmed at HEAD that the guard tests fail when the grader rules they guard are removed, including the new pydantic int32 bound from the round 2 fix. The three review rounds (0 critical, 3 warnings, 8 info) are all fixed and the gate, `replay-all`, the regrade (`published_diff=3`, all three the accepted pre-existing Phase 1 rows) and the 426 guard tests hold. The only outstanding step is the human confirmation of the README narrative above before `/gsd-ship`.
+No gap blocks the phase goal. All five ROADMAP success criteria hold at HEAD, the guard tests still fail when what they guard is removed, nothing published moved, and G-08-1's code-side fix (a qualified README sentence naming the decimal-range exception) is in place and consistent with D-69. The phase stays reopened in README and ROADMAP until a human confirms the two prose items above; plan 08-10's "Restoration at re-verification" section gives the path (`/gsd-verify-work 8`, then the completion edits, then a `verification.status` check before `/gsd-ship`).
 
 ---
 
