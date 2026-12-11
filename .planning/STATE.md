@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 9
-current_phase_name: Generator findings
-status: planning
+current_phase: 08
+current_phase_name: Grader and test findings
+status: executing
 stopped_at: Phase 08 complete, ready to plan Phase 9
-last_updated: "2026-12-10T00:03:28.028Z"
-last_activity: 2026-12-10
-last_activity_desc: Phase 08 complete, transitioned to Phase 9
-state_head: bf93cab4e0bbf7bd0eea57a712bb0dbbe63c2cf9
+last_updated: "2026-12-11T16:50:05.978Z"
+last_activity: 2026-12-11
+last_activity_desc: Phase 08 execution started
+state_head: 16d39ce12c103d7d9358fff790b419febc8ae139
 progress:
   total_phases: 4
   completed_phases: 9
-  total_plans: 9
+  total_plans: 10
   completed_plans: 9
-  percent: 100
+  percent: 90
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-10)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 9 — Generator findings
+**Current focus:** Phase 08 — Grader and test findings
 
 ## Current Position
 
-Phase: 9 — Generator findings
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-10 — Phase 08 complete, transitioned to Phase 9
+Phase: 08 (Grader and test findings) — EXECUTING
+Plan: 10 of 10
+Status: Executing Phase 08
+Last activity: 2026-12-11 — Phase 08 execution started
 
-Progress: [██████████] 100%
+Progress: [█████████░] 90%
 
 
 ## Performance Metrics
@@ -416,7 +416,7 @@ Recent decisions affecting current work:
 - [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 are fixed (07-REVIEW-DISPOSITION.md, open 0), and the `usd8` zero format is resolved (quick 261203-upp).
 - [v1.0 close]: The still-open review findings of Phases 1 to 4 and 3.1 listed above are captured as 16 todos in `.planning/todos/pending/` (quick 261203-wao) and deferred at the close (Deferred Items below).
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
-- [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) leaves 2 warnings and 4 info findings open: WR-01, the grader still accepts integer fields .NET rejects (`1.0`, values beyond int32) while README line 107 and D-69 claim parity; WR-02, the invalid-last duplicate-key grader row passes without the duplicate rule. Decide before `/gsd-ship`: fix, or record as skipped/deferred with a reason.
+- [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and its re-test is pending.
 
 ### Quick Tasks Completed
 
