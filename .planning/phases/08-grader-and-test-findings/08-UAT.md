@@ -3,7 +3,7 @@ status: diagnosed
 phase: 08-grader-and-test-findings
 source: [08-VERIFICATION.md]
 started: 2026-12-11T00:00:00Z
-updated: 2026-12-11T13:12:42.296Z
+updated: 2026-12-11T17:16:12Z
 ---
 
 ## Current Test
@@ -18,12 +18,20 @@ result: issue
 reported: "Follow your recommendation: the opening sentence of the Phase 8 section (README.md line 107) overclaims; it says the grader now rejects what the .NET extractor rejects without qualification, and should name the oversized-amount exception (an amount beyond the .NET decimal range), which the README states only at line 381"
 severity: minor
 
+### 2. Re-test of UAT test 1 for G-08-1 (08-10 Task 2 human-check): read README.md `### Grader and test findings (Phase 8)` from its opening paragraph to the end of its bullets, then the first bullet of `### Not measured yet`
+expected: The opening sentence no longer claims parity without qualification. It claims agreement only for the inputs the first bullet lists, names the difference D-69 records (an amount beyond the .NET `decimal` range, schema-valid to the grader and `schema_invalid` in .NET) and points at the Not measured yet bullet, which still states it. The rest of the section reads as it did when UAT checked it, apart from the verification sentence that closes the opening paragraph.
+result: [pending]
+
+### 3. Read README.md `### Grader and test findings (Phase 8)` and the two updated review-state sentences under `### Verification and UAT` (08-09 Task 2 human-check, harvested; UAT test 1, which found G-08-1 and is now re-read after the fix)
+expected: The prose claims no agreement with .NET beyond what the tests pin, states the remaining oversized-amount difference, cites the regrade figures as recorded in 08-07-SUMMARY.md, states the printed-text claim as 08-03's D-07 outcome allows, and the ledger counts match the four ledgers.
+result: [pending]
+
 ## Summary
 
-total: 1
+total: 3
 passed: 0
 issues: 1
-pending: 0
+pending: 2
 skipped: 0
 blocked: 0
 
