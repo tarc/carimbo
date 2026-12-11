@@ -1,29 +1,35 @@
 ---
 phase: 08-grader-and-test-findings
-fixed_at: 2026-12-10T00:00:00Z
+fixed_at: 2026-12-11T12:30:00Z
 review_path: /home/tarci/projects/carimbo/.planning/phases/08-grader-and-test-findings/08-REVIEW.md
-iteration: 3
-findings_in_scope: 3
-fixed: 3
+iteration: 4
+findings_in_scope: 1
+fixed: 1
 skipped: 0
 status: all_fixed
 ---
 
 # Phase 8: Code Review Fix Report
 
-**Fixed at:** 2026-12-10
+**Fixed at:** 2026-12-11
 **Source review:** /home/tarci/projects/carimbo/.planning/phases/08-grader-and-test-findings/08-REVIEW.md
-**Iteration:** 3
+**Iteration:** 4
 
 **Summary:**
-- Findings in scope this pass (round 2 of the review, `all` scope): 3 (IN-05, IN-06, IN-07)
-- Fixed: 3
+- Findings in scope this pass (round 3 of the review, `all` scope): 1 (IN-08)
+- Fixed: 1
 - Skipped: 0
-- Carried over, not counted in the frontmatter: WR-03 (fixed in iteration 2, commit fad8356) and the six round-1 findings WR-01, WR-02, IN-01, IN-02, IN-03 and IN-04 (fixed in iteration 1), all with their original commits below, so this file stays the full record. With this pass all 10 findings over the two rounds are fixed.
+- Carried over, not counted in the frontmatter: IN-05, IN-06 and IN-07 (fixed in iteration 3), WR-03 (fixed in iteration 2, commit fad8356) and the six round-1 findings WR-01, WR-02, IN-01, IN-02, IN-03 and IN-04 (fixed in iteration 1), all under the same headings with their original files and commits, so this file stays the full record. With this pass all 11 findings over the three rounds are fixed.
 
 Edits and commits were made in the main checkout on `gsd/phase-08-grader-and-test-findings`, with no worktree. Verification ran in the main checkout, so the numbers are reproducible from it. Nothing was pushed.
 
 ## Fixed Issues
+
+### IN-08: The e2e comment lists the int32 overflow inside a sentence about differences left unfixed
+
+**Files modified:** `python/tests/test_e2e_fake.py`, `README.md`
+**Commit:** 4556157
+**Applied fix:** The comment now reads "That difference is known and left unfixed. An integer beyond the int32 range is not one of them: the grader refuses it under both flags (D-69 amendment)." Comment only, no behaviour change. As the review's ledger note asked, the README Phase 8 verification bullet (line 368) was updated to the final state: 0 critical, 3 warnings and 8 info findings over three rounds, all 11 fixed (round 1: 2 warnings and 4 info; round 2: 1 warning and 3 info; round 3: 1 info), keeping the links to `08-REVIEW-FIX.md` and `08-REVIEW-DISPOSITION.md`. No other README sentence states the Phase 8 review count. `test_readme_drift.py` and `test_repo_layout.py`: 97 passed; `test_e2e_fake.py -m e2e`: 7 passed; ruff check and ruff format --check clean.
 
 ### IN-05: The fallback message of `_installment_problems` is misleading when the departure is not at the start
 
@@ -92,7 +98,9 @@ Edits and commits were made in the main checkout on `gsd/phase-08-grader-and-tes
 
 Run from the repo root in the main checkout.
 
-This pass:
+This pass (iteration 4, IN-08): `test_readme_drift.py` and `test_repo_layout.py` 97 passed; `test_e2e_fake.py -m e2e` 7 passed; ruff check and ruff format --check clean. Nothing else was re-run.
+
+Iteration 3:
 - `uv run --project python pytest` on each touched test file before its commit: `test_dataset_text_equals_xml.py` 116 passed; `test_grader.py` 167 passed; `test_grader.py`, `test_e2e_fake.py` and `test_readme_drift.py` together 197 passed; `test_readme_drift.py` 30 passed. ruff check, ruff format --check and pyright (`-p python`) clean after the grader change.
 - IN-06 gate check: `just replay-gate` exit 0 (`gate: OK: 20 cases equal gate-baseline-1`); `just replay-all` exit 0 (`replay-all: 8 run(s), 0 did not match`).
 - Final `just py-check`: exit 0, 3823 passed, 40 deselected, 1 warning.
@@ -105,6 +113,6 @@ None.
 
 ---
 
-_Fixed: 2026-12-10_
+_Fixed: 2026-12-11_
 _Fixer: Claude (gsd-code-fixer)_
-_Iteration: 3_
+_Iteration: 4_
