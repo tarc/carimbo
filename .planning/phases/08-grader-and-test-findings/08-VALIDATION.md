@@ -100,6 +100,8 @@ No new framework or fixture file is needed; all fixtures are committed data.
 
 **Re-validated:** 2026-12-10 on 484f34e, after the code-review fixes (WR-01, WR-02, IN-01 to IN-04) changed `grader.py`, four Python test files and `DomainTests.cs`. `just check` exit 0 (.NET 2452 passed, 0 failed; pytest 3821 passed, 40 deselected; e2e 40 passed); the 08-03-T2 negatives still 19 passed; `test_grader.py` 165 passed. The D-02 manual-only regrade re-run against a merge-base worktree with the post-WR-01 grader prints `regrade: runs=14 cases=682 published_diff=3 old_diff=0`, identical to 08-07 (the three skeleton-20261008T001300Z cases accepted at D-03), so WR-01 moved no published schema verdict.
 
+**Re-validated:** 2026-12-11 on 8a0055a, after the round-2 review fixes (IN-05, IN-06, IN-07 and the int32 pin in `DomainTests.cs`) changed `grader.py`, `test_grader.py`, `test_dataset_text_equals_xml.py`, `test_e2e_fake.py` and `DomainTests.cs`. Re-run green: 08-01-T1 files 1151 passed; `test_dataset_text_equals_xml.py` 116 passed, the 08-03-T2 negatives 19 passed; `test_e2e_fake.py -m e2e` 7 passed; `Carimbo.Domain.Tests` 196 passed, 0 failed. The D-02 manual-only regrade re-run against a merge-base worktree with the post-IN-06 grader prints `regrade: runs=14 cases=682 published_diff=3 old_diff=0` (exit 1, the three skeleton-20261008T001300Z cases accepted at D-03), identical to 08-07, so IN-06's int32 bound on the pydantic flag moved no published schema verdict.
+
 ## Validation Audit 2026-12-09
 
 | Metric | Count |
