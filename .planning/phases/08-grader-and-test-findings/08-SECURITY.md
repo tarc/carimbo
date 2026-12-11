@@ -82,6 +82,7 @@ No accepted risks. T-08-14 keeps the residual its plan states (an edited hash va
 |------------|---------------|--------|------|--------|
 | 2026-12-09 | 23 | 23 | 0 | secure-phase (orchestrator, ASVS 1 grep-depth short-circuit) |
 | 2026-12-10 | 23 | 23 | 0 | secure-phase re-run on 484f34e after the review fixes (orchestrator, ASVS 1 grep-depth short-circuit; T-08-01, T-08-02, T-08-06 and T-08-10 re-checked in the touched files) |
+| 2026-12-11 | 23 | 23 | 0 | secure-phase re-run on 56ef067 after the round-2 review fixes IN-05, IN-06, IN-07 (orchestrator, ASVS 1 grep-depth short-circuit; T-08-01, T-08-02, T-08-06 and T-08-10 re-checked: `re.fullmatch`, `FormatChecker()`, `_reject_duplicate_keys` and the new `_in_int32` bound in `grader.py`, `AllowDuplicateProperties = false` in `Wire.cs`; their tests green) |
 
 ---
 
