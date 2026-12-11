@@ -3,6 +3,10 @@ phase: 08
 review: 08-REVIEW.md
 titles: json
 findings:
+  - id: IN-08
+    severity: info
+    disposition: open
+    title: "The e2e comment lists the int32 overflow inside a sentence about differences left unfixed"
   - id: WR-03
     severity: warning
     disposition: fixed
@@ -43,19 +47,20 @@ findings:
     severity: info
     disposition: fixed
     title: "README Phase 4 verification bullet has a broken sentence"
-open: 0
-total: 10
-recorded: 2026-12-10T15:07:55.810Z
+open: 1
+total: 11
+recorded: 2026-12-11T12:42:28.467Z
 ---
 
 # Phase 08: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-03 | warning | fixed | 08-REVIEW-FIX.md |
-| IN-05 | info | fixed | 08-REVIEW-FIX.md |
-| IN-06 | info | fixed | 08-REVIEW-FIX.md |
-| IN-07 | info | fixed | 08-REVIEW-FIX.md |
+| IN-08 | info | open | - |
+| WR-03 | warning | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-05 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-06 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
+| IN-07 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
 | WR-01 | warning | fixed | 08-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 08-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | 08-REVIEW-FIX.md (not in the current review) |
