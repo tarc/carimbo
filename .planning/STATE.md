@@ -4,18 +4,18 @@ milestone: v1.1
 milestone_name: Review debt
 current_phase: 08
 current_phase_name: Grader and test findings
-status: executing
-stopped_at: Phase 08 complete, ready to plan Phase 9
-last_updated: "2026-12-11T16:50:05.978Z"
+status: verifying
+stopped_at: Completed 08-10-PLAN.md
+last_updated: "2026-12-11T16:58:35.380Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 08 execution started
-state_head: 16d39ce12c103d7d9358fff790b419febc8ae139
+state_head: bc1014c0d7226573da5e3dfe0e9da4492df3253f
 progress:
   total_phases: 4
   completed_phases: 9
   total_plans: 10
-  completed_plans: 9
-  percent: 90
+  completed_plans: 10
+  percent: 100
 ---
 
 # Project State
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-12-10)
 
 Phase: 08 (Grader and test findings) — EXECUTING
 Plan: 10 of 10
-Status: Executing Phase 08
+Status: Phase complete — ready for verification
 Last activity: 2026-12-11 — Phase 08 execution started
 
-Progress: [█████████░] 90%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
@@ -190,6 +190,7 @@ Progress: [█████████░] 90%
 | Phase 08 P07 | 15min | 3 tasks | 1 files |
 | Phase 08 P08 | 10 min | 2 tasks | 8 files |
 | Phase 08 P09 | 25 min | 2 tasks | 8 files |
+| Phase 08 P10 | 25 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -385,6 +386,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-04: only the literal 127.0.0.1 passes the compose exposure check; pyyaml pinned 6.0.3 after a blocking human check, uv.lock +2 lines
 - [Phase 08]: D-03 (plan 08-07): human replied accept-preexisting; the 3 skeleton-20261008T001300Z schema-valid differences (published True/True, new and old False/False) predate Phase 8
 - [Phase 08]: D-69 recorded as one record (grader strictness and parse boundary, refines D-42 and D-25); label stays grader-003; D-40 keeps its claim
+- [Phase 08]: 08-10: Phase 8 README opening ends with a verification sentence true both before and after re-verification; docs/DECISIONS.md untouched (D-69 already names the oversized-amount difference)
 
 ### Pending Todos
 
@@ -471,8 +473,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T01:03:10.000Z
-Stopped at: Phase 08 complete, ready to plan Phase 9
+Last session: 2026-12-11T16:58:35.306Z
+Stopped at: Completed 08-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
