@@ -249,6 +249,35 @@ public class DomainTests
         Assert.True(JsonNode.DeepEquals(original, written), written.ToJsonString());
     }
 
+    // Number and Series are C# int. The Python grader mirrors this bound under both schema flags
+    // (D-69 amendment, IN-06 of the Phase 8 review), so this pins the .NET side it relies on.
+    [Theory]
+    [InlineData("number", "2147483648")]
+    [InlineData("number", "99999999999")]
+    [InlineData("number", "-2147483649")]
+    [InlineData("series", "2147483648")]
+    [InlineData("series", "-2147483649")]
+    public void An_invoice_number_or_series_outside_int32_is_a_json_error(string field, string literal)
+    {
+        var text = MutatedText(node => node[field] = JsonNode.Parse(literal));
+
+        Assert.Contains($"\"{field}\":{literal}", text, StringComparison.Ordinal);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(text, Wire.Options));
+    }
+
+    [Theory]
+    [InlineData("number", "2147483647")]
+    [InlineData("number", "-2147483648")]
+    [InlineData("series", "2147483647")]
+    [InlineData("series", "-2147483648")]
+    public void An_invoice_number_or_series_at_the_int32_bounds_parses(string field, string literal)
+    {
+        var invoice = Parse(node => node[field] = JsonNode.Parse(literal));
+
+        var expected = int.Parse(literal, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, field == "number" ? invoice.Number : invoice.Series);
+    }
+
     [Fact]
     public void A_cpf_recipient_parses_and_has_no_pattern_violations()
     {
