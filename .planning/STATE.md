@@ -2,14 +2,14 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 08
-current_phase_name: Grader and test findings
-status: verifying
-stopped_at: Completed 08-10-PLAN.md
-last_updated: "2026-12-11T16:58:35.380Z"
+current_phase: 9
+current_phase_name: Generator findings
+status: planning
+stopped_at: Phase 08 complete, ready to plan Phase 9
+last_updated: "2026-12-11T21:23:30.081Z"
 last_activity: 2026-12-11
-last_activity_desc: Phase 08 execution started
-state_head: bc1014c0d7226573da5e3dfe0e9da4492df3253f
+last_activity_desc: Phase 08 complete, transitioned to Phase 9
+state_head: 01746ddbd0e31dc7b7d407d0a5fc1bde5366e42e
 progress:
   total_phases: 4
   completed_phases: 9
@@ -22,17 +22,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-10)
+See: .planning/PROJECT.md (updated 2026-12-11)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 08 — Grader and test findings
+**Current focus:** Phase 9 — Generator findings
 
 ## Current Position
 
-Phase: 08 (Grader and test findings) — EXECUTING
-Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-12-11 — Phase 08 execution started
+Phase: 9 — Generator findings
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-11 — Phase 08 complete, transitioned to Phase 9
 
 Progress: [██████████] 100%
 
@@ -40,7 +40,7 @@ Progress: [██████████] 100%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 123
+- Total plans completed: 124
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -56,7 +56,7 @@ Progress: [██████████] 100%
 | 05 | 13 | - | - |
 | 06 | 21 | - | - |
 | 07 | 15 | - | - |
-| 08 | 9 | - | - |
+| 08 | 10 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -418,7 +418,7 @@ Recent decisions affecting current work:
 - [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 are fixed (07-REVIEW-DISPOSITION.md, open 0), and the `usd8` zero format is resolved (quick 261203-upp).
 - [v1.0 close]: The still-open review findings of Phases 1 to 4 and 3.1 listed above are captured as 16 todos in `.planning/todos/pending/` (quick 261203-wao) and deferred at the close (Deferred Items below).
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
-- [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and its re-test is pending.
+- [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 
 ### Quick Tasks Completed
 
@@ -474,10 +474,11 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-11T16:58:35.306Z
-Stopped at: Completed 08-10-PLAN.md
+Stopped at: Phase 08 complete, ready to plan Phase 9
 Resume file: None
 
 ## Operator Next Steps
 
-- Create the Phase 8 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-08-grader-and-test-findings origin/main`
-- Discuss Phase 8 with /gsd-discuss-phase 8, then plan it with /gsd-plan-phase 8
+- Ship Phase 8 with /gsd-ship 8 (pull request from `gsd/phase-08-grader-and-test-findings` into main, merge commit once CI is green)
+- After the merge, create the Phase 9 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-09-generator-findings origin/main`
+- Discuss Phase 9 with /gsd-discuss-phase 9, then plan it with /gsd-plan-phase 9
