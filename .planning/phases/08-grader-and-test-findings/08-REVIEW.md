@@ -1,74 +1,59 @@
 ---
 phase: 08-grader-and-test-findings
-reviewed: 2026-12-10T15:00:00Z
+reviewed: 2026-12-11T12:00:00Z
 depth: standard
-files_reviewed: 8
+files_reviewed: 7
 files_reviewed_list:
   - README.md
   - docs/DECISIONS.md
   - dotnet/tests/Carimbo.Domain.Tests/DomainTests.cs
   - python/src/carimbo_evals/grader.py
-  - python/tests/test_danfe_labels.py
   - python/tests/test_dataset_text_equals_xml.py
   - python/tests/test_e2e_fake.py
   - python/tests/test_grader.py
 findings:
   critical: 0
-  warning: 1
-  info: 3
-  total: 4
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
 status: issues_found
 ---
 
-# Phase 8: Code Review Report (round 2)
+# Phase 8: Code Review Report (round 3)
 
-**Reviewed:** 2026-12-10T15:00:00Z
+**Reviewed:** 2026-12-11T12:00:00Z
 **Depth:** standard
-**Files Reviewed:** 8
+**Files Reviewed:** 7
 **Status:** issues_found
 
 ## Summary
 
-Round 2 reviewed the delta `b6a7704..HEAD` (the fixes in 90ad32a, 4b6437a, a4a562d, 6b69708, 9afe541, 8fb158c, 7d808fe). All six round-1 fixes do what they claim and none introduces a bug:
+Round 3 reviewed the delta `37b5d7a..HEAD` (536b9fc IN-05, 9d1e4bc IN-06, 0c13d09 IN-07, fad8356 and 4dbcf89 WR-03, 8a0055a the .NET int32 pin). All five round-2 fixes do what they claim and none introduces a bug:
 
-- WR-01: `_is_wire_int` is wired in through `type_checker=...redefine("integer", ...)`. The committed schema uses `"type": "integer"` only for `number` and `series`, which are C# `int`, so the redefinition cannot over-reject elsewhere. A scan of every committed raw output under `evals/` finds no `number` or `series` that is a float or has 10 or more digits, so no published verdict moves; `just replay-gate` re-run here ends `gate: OK: 20 cases equal gate-baseline-1`.
-- WR-02: both duplicate-key values now match the access-key pattern, so the test fails on a last-wins grader in both orders.
-- IN-01 to IN-04: the Domain theory, the installment tail check and its new test, the missing-block message pins and the README bullet are correct.
+- IN-06: `_schema_grades` keeps the model from the strict pydantic parse and sets the flag to `_in_int32(number) and _in_int32(series)`. `number` and `series` are the only `int` fields of the generated `Invoice` (checked in `generated.py`), the parse is strict so a bool or float never reaches the bound check, and the `ValidationError` branch is unchanged. `_is_wire_int` now shares `_in_int32`, so the two flags use one bound. A duplicate key still short-circuits to `(False, False)` before pydantic runs. The tests cover number beyond int32 on both sides, series beyond int32 on both sides, and the int32 bounds themselves staying valid. The .NET theory pins the same bounds on `Invoice.Number` and `Invoice.Series`, so the Python mirror rests on a tested fact.
+- IN-05: the fallback message is now neutral. No test or other file pinned the old "exact start" wording (grep over `python/`), and the comment above it matches the cases that reach it.
+- IN-07: the module docstring is accurate. The pydantic verdict does refuse the same three things (repeated key through the shared `json.loads` hook, a float through strict mode, and the int32 range through the new bound).
+- WR-03: the README bullet's counts agree with the two rounds (3 warnings and 7 info findings, 2+4 then 1+3), and the "Not measured yet" bullet and the D-69 amendment no longer describe the pydantic divergence as open.
 
-Run here: `test_grader.py`, `test_danfe_labels.py`, `test_dataset_text_equals_xml.py` (320 passed), `test_readme_drift.py` (30 passed), `Carimbo.Domain.Tests` (187 passed).
+Run here: `test_grader.py`, `test_dataset_text_equals_xml.py` and `test_readme_drift.py` (313 passed), `Carimbo.Domain.Tests` (196 passed).
 
-What remains is one documentation mismatch and three small quality items. No critical issue.
-
-## Warnings
-
-### WR-03: README Phase 8 verification bullet still says the review findings are "all open"
-
-**File:** `README.md:368`
-**Issue:** The bullet says the code review "found 0 critical issues, 2 warnings and 4 info findings, all open in `08-REVIEW-DISPOSITION.md` at verification". The linked file now records all six as `fixed` with `open: 0` (and this is round 2 of the review). A reader who follows the link finds the opposite of what the bullet implies, and the sibling Phase 7 and Phase 6 bullets state the post-fix outcome. The README is the audience-facing evidence document and AGENTS.md requires its verification statements to match the committed artifacts. `test_readme_drift.py` does not check this sentence, so the drift is silent.
-**Fix:** Rewrite to the final state, for example: "found 0 critical issues, 2 warnings and 4 info findings in round 1, all six fixed ([`08-REVIEW-FIX.md`], [`08-REVIEW-DISPOSITION.md`]); round 2 found ...". Update the counts again once this round's findings are dispositioned.
+One comment-wording nit remains. No critical issue and no warning.
 
 ## Info
 
-### IN-05: The fallback message of `_installment_problems` is misleading when the departure is not at the start
+### IN-08: The e2e comment lists the int32 overflow inside a sentence about differences left unfixed
 
-**File:** `python/tests/test_dataset_text_equals_xml.py:438`
-**Issue:** When `printed.endswith(expected)` fails and every triple is still found in order (extra text after the last triple, or between two triples), the function returns `installments[0]: ... is not the exact start of the printed installments`. The comment says "extra text around the first triple", but trailing text or a gap between triples also lands here, so the message blames the wrong place. It never causes a false pass; it only misleads whoever debugs a failure.
-**Fix:** Word the fallback neutrally ("installments are not the exact tail of the FATURA / DUPLICATAS region") or add a separate branch for `not printed.endswith(expected)` versus `len(printed) - len(expected) not in starts`.
+**File:** `python/tests/test_e2e_fake.py:705-707`
+**Issue:** The comment reads "That difference is known and left unfixed (an integer beyond the int32 range is closed in both flags)." The parenthesis says the opposite of the clause it hangs on: a reader can take the int32 overflow to be one of the unfixed differences, or take "closed" to refer to the oversized amount. Only the oversized amount remains open.
+**Fix:** Split it, for example: "That difference is known and left unfixed. An integer beyond the int32 range is not one of them: the grader refuses it under both flags (D-69 amendment)."
 
-### IN-06: The known pydantic-versus-.NET integer difference is pinned as expected behaviour and described as unfixable, though a bound check would close it
+## Note for the disposition ledger
 
-**File:** `python/tests/test_grader.py:548-549`, `python/src/carimbo_evals/grader.py:171`, `docs/DECISIONS.md` (D-69 amendment)
-**Issue:** `test_an_integer_beyond_int32_is_schema_invalid_to_the_jsonschema_check` asserts `schema_valid_pydantic is True` for `99999999999` and its comment says "the grader cannot reproduce .NET there". That is not true: the same module already reproduces it for the other flag with a one-line bound, and `_schema_grades` could apply the same range check to `number` and `series` after the strict pydantic parse. Unlike the oversized-amount difference (which needs a schema change and so moves every cache key), this one has no such cost. The test also locks the divergence in, so a later fix would have to rewrite it.
-**Fix:** Either close it (reject an out-of-range `number` or `series` in `_schema_grades` and flip the assertion to False, False), or reword the comment and the D-69 amendment to say the difference is accepted by choice, not that the grader cannot reproduce it.
-
-### IN-07: The grader module docstring does not mention the duplicate-key and integer rules
-
-**File:** `python/src/carimbo_evals/grader.py:3`
-**Issue:** The docstring lists only "full-matches every `pattern` and checks `format: date`" as the ways the jsonschema verdict mirrors the .NET parse boundary. After Phase 8 it also rejects repeated keys (`_reject_duplicate_keys`, which applies to both flags) and non-int32 integers (`_is_wire_int`). The next reader of the module header will assume the verdict is looser than it is.
-**Fix:** Add one sentence: "It also refuses a repeated JSON key and, for an integer field, a float or a value outside the int32 range."
+README line 368 (the Phase 8 verification bullet) states "over two rounds, all 10 fixed". Once IN-08 is fixed or dispositioned, update that sentence to cover round 3 (the counts become 3 warnings and 8 info findings over three rounds). `test_readme_drift.py` does not check this sentence.
 
 ---
 
-_Reviewed: 2026-12-10T15:00:00Z_
+_Reviewed: 2026-12-11T12:00:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
