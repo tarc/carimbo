@@ -2,40 +2,45 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
+current_phase: 9
+current_phase_name: Generator findings
 status: planning
-last_updated: "2026-12-04T10:20:00.000Z"
-last_activity: 2026-12-04
+stopped_at: Phase 08 complete, ready to plan Phase 9
+last_updated: "2026-12-11T21:27:13.077Z"
+last_activity: 2026-12-11
+last_activity_desc: "Phase 08 shipped as PR #19"
+state_head: b78364da2970828ae1a824e3a69b270517588b7c
 progress:
   total_phases: 4
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_phases: 9
+  total_plans: 10
+  completed_plans: 10
+  percent: 100
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-11)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** v1.1 Review debt — Phase 8: Grader and test findings
+**Current focus:** Phase 9 — Generator findings
 
 ## Current Position
 
-Phase: 08 — Grader and test findings (1 of 4 in v1.1, Phases 8-11)
+Phase: 9 — Generator findings
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-04 — v1.1 roadmap created: Phases 8-11, 18 of 18 requirements mapped
+Last activity: 2026-12-11 -- Phase 08 shipped as PR #19
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 114
+- Total plans completed: 124
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -51,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 | 05 | 13 | - | - |
 | 06 | 21 | - | - |
 | 07 | 15 | - | - |
+| 08 | 10 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -175,6 +181,16 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 07 P13 | n/a (human gates) | 3 tasks | 3 files |
 | Phase 07 P14 | n/a | 3 tasks | 3 files |
 | Phase 07 P15 | n/a (docs plan, CI checkpoint) | 4 tasks | 5 files |
+| Phase 08 P01 | 25 min | 2 tasks | 3 files |
+| Phase 08 P02 | 15min | 3 tasks | 1 files |
+| Phase 08 P05 | 12 min | 2 tasks | 4 files |
+| Phase 08 P06 | 9 min | 2 tasks | 4 files |
+| Phase 08 P03 | 25 min | 3 tasks | 1 files |
+| Phase 08 P04 | 25min | 3 tasks | 3 files |
+| Phase 08 P07 | 15min | 3 tasks | 1 files |
+| Phase 08 P08 | 10 min | 2 tasks | 8 files |
+| Phase 08 P09 | 25 min | 2 tasks | 8 files |
+| Phase 08 P10 | 25 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -360,23 +376,29 @@ Recent decisions affecting current work:
 - [Phase 07]: Phase 7 measured outcomes: both test looks null (Haiku text 57/60 vs 56/60, inconclusive; Sonnet 60/60, no change); barcode corrected 2 Haiku and 8 Sonnet test keys; MEAS-01 first pass 30/54 vs final 32/54
 - [Roadmap v1.1]: Review debt runs as four linear phases grouped by area, numbering continued from v1.0: Phase 8 grader and test findings (DEBT-01 to DEBT-04, DEBT-13), Phase 9 generator findings (DEBT-05 to DEBT-07, DEBT-16), Phase 10 pipeline findings (DEBT-08 to DEBT-12, DEBT-14), Phase 11 agent findings and closeout (DEBT-15, DEBT-17, DEBT-18). Ledgers reach open 0 as follows: 04 at the end of Phase 9; 01, 02 and 03 at the end of Phase 10; 03.1 at the end of Phase 11, which also verifies the frozen evidence against the v1.0 tag.
 - [Roadmap v1.1]: Evidence frozen in every phase (data/dataset, extract-003, evals/reports, evals/results, evals/fixtures, evals/gate/ci-subset.json byte-identical to v1.0; no paid call, no live recipe). A finding whose only fix would move that evidence is closed as won't-fix with that reason in its ledger.
+- [Phase 08]: 08-01: grader label stays grader-003 under the stricter verdict; plan 08-07 regrades published runs (D-01, D-02)
+- [Phase 08]: 08-01: oversized-amount difference with .NET stays known and unfixed, stated in the e2e comment (D-05)
+- [Phase 08]: 08-02: totals walk matches each label at a cursor with its own XML value; first problem only, one negative test per field
+- [Phase 08]: 08-05: duplicate-property tests use two valid wire names so only AllowDuplicateProperties=false can reject; no-echo exclusions are the empty string and 0 only
+- [Phase 08]: 08-06: Extraction:Model gets only a non-blank startup check (no pricing-table check, existing tests run unpriced models)
+- [Phase 08]: 08-06: prompt pins are one version-keyed dictionary with a key-set completeness test; an edited hash under an existing version stays a reviewable one-line diff (a test sees no history)
+- [Phase 08]: 08-03: printed_problems names problems by field path and zero-based position; D-07 did not trigger, 90 of 90 text cases print every graded field as the XML says
+- [Phase 08]: 08-04: only the literal 127.0.0.1 passes the compose exposure check; pyyaml pinned 6.0.3 after a blocking human check, uv.lock +2 lines
+- [Phase 08]: D-03 (plan 08-07): human replied accept-preexisting; the 3 skeleton-20261008T001300Z schema-valid differences (published True/True, new and old False/False) predate Phase 8
+- [Phase 08]: D-69 recorded as one record (grader strictness and parse boundary, refines D-42 and D-25); label stays grader-003; D-40 keeps its claim
+- [Phase 08]: 08-10: Phase 8 README opening ends with a verification sentence true both before and after re-verification; docs/DECISIONS.md untouched (D-69 already names the oversized-amount difference)
 
 ### Pending Todos
 
 - [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
-- [2026-12-03] [general] Phase 1 WR-06: grader schema verdict is more lenient than .NET for newlines and dates — [todo file](.planning/todos/pending/2026-12-03-phase-1-wr-06-grader-schema-verdict-is-more-lenient-than-net.md)
-- [2026-12-03] [general] Phase 2 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-2-open-review-info-findings-in-01-to-in-08.md)
-- [2026-12-03] [testing] Phase 2 WR-01: two totals-label assertions cannot fail — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-01-two-totals-label-assertions-cannot-fail.md)
 - [2026-12-03] [general] Phase 2 WR-02: recipient-name rule truncates names that contain a spaced hyphen — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-02-recipient-name-rule-truncates-names-that-conta.md)
 - [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
 - [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
 - [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
 - [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
 - [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
-- [2026-12-03] [testing] Phase 3 WR-03: compose loopback test checks only quoted short-syntax ports — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-03-compose-loopback-test-checks-only-quoted-short.md)
 - [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
 - [2026-12-03] [general] Phase 4 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-4-open-review-info-findings-in-01-to-in-08.md)
-- [2026-12-03] [testing] Phase 4 WR-02: text-equals-XML test does not prove every graded string is printed — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-02-text-equals-xml-test-does-not-prove-every-grad.md)
 - [2026-12-03] [general] Phase 4 WR-03: cli.py docstring claims a lazy import that does not happen — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-03-cli-py-docstring-claims-a-lazy-import-that-doe.md)
 - [2026-12-03] [general] Phase 4 WR-04: twin tags inherit barcode_unreadable from the base — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-04-twin-tags-inherit-barcode-unreadable-from-the.md)
 
@@ -396,6 +418,7 @@ Recent decisions affecting current work:
 - [Phase 7]: Code review warnings WR-01 to WR-03 and info items IN-01 to IN-05 are fixed (07-REVIEW-DISPOSITION.md, open 0), and the `usd8` zero format is resolved (quick 261203-upp).
 - [v1.0 close]: The still-open review findings of Phases 1 to 4 and 3.1 listed above are captured as 16 todos in `.planning/todos/pending/` (quick 261203-wao) and deferred at the close (Deferred Items below).
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
+- [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 
 ### Quick Tasks Completed
 
@@ -450,11 +473,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T10:20:00.000Z
-Stopped at: v1.1 roadmap created (Phases 8-11); Phase 8 ready to plan
+Last session: 2026-12-11T16:58:35.306Z
+Stopped at: Phase 08 complete, ready to plan Phase 9
 Resume file: None
 
 ## Operator Next Steps
 
-- Create the Phase 8 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-08-grader-and-test-findings origin/main`
-- Discuss Phase 8 with /gsd-discuss-phase 8, then plan it with /gsd-plan-phase 8
+- Ship Phase 8 with /gsd-ship 8 (pull request from `gsd/phase-08-grader-and-test-findings` into main, merge commit once CI is green)
+- After the merge, create the Phase 9 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-09-generator-findings origin/main`
+- Discuss Phase 9 with /gsd-discuss-phase 9, then plan it with /gsd-plan-phase 9

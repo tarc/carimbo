@@ -54,6 +54,8 @@ Current milestone: **v1.1 Review debt** (see Current Milestone below). Requireme
 - [ ] The frozen evidence stays byte-identical through every fix: dataset-001, prompt extract-003, every published run under `evals/` and the gate baseline; no paid model calls
 - [ ] All 16 todos move to `.planning/todos/completed/`, and every review ledger of Phases 1 to 4 and 3.1 reads `open: 0`
 
+Progress after Phase 8 (complete 2026-12-11): 4 of the 11 warnings (Phase 1 WR-06, Phase 2 WR-01, Phase 3 WR-03, Phase 4 WR-02) and the 8 Phase 2 info findings are fixed; 5 of the 16 todos are completed; ledgers read open 9 / 3 / 5 / 10 for Phases 1 to 4; the frozen evidence is unchanged (`regrade: runs=14 cases=682 published_diff=3 old_diff=0`, the three pre-existing in the Phase 1 run `skeleton-20261008T001300Z`, D-69). Phase 8's own code review found 3 warnings and 8 info findings over three rounds, all 11 fixed (`08-REVIEW-DISPOSITION.md`, open 0). UAT found one gap, G-08-1 (the README Phase 8 opening named no difference from .NET), closed by plan 08-10 and passed on re-test.
+
 ### Out of Scope
 
 - Real customer or personal data — all data is synthetic (D-14)
@@ -73,7 +75,7 @@ Current milestone: **v1.1 Review debt** (see Current Milestone below). Requireme
 - **Why NF-e:** the official XML gives free, exact ground truth for the DANFE PDF, and the 44-digit access key gives a natural business identifier for idempotency.
 - **Language split:** .NET for the production pipeline (domain, validators, LLM gateway, extraction, later agent, MCP, Temporal, API); Python for datagen, evals and reports. Python never reimplements pipeline logic and calls the .NET service over HTTP.
 - **Components as built in v1.0:** .NET `Domain`, `Decisions`, `Llm`, `Extraction`, `Validation`, `GroundTruth`, `Tools`, `Agent`, `Api`; Python `carimbo_datagen`, `carimbo_evals`, `carimbo_models` (generated). `Workflows` (Temporal) is Milestone 3.
-- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-68). Consult `DECISIONS.md` in every discuss phase.
+- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-69). Consult `DECISIONS.md` in every discuss phase.
 - **Open questions settled in v1.0:** docker compose for local services with devenv for the toolchain (not Aspire); the direct Anthropic SDK behind `ILlmGateway` (D-21); BrazilFiscalReport for the DANFE and ZXingCpp for the barcode (D-64); Haiku 5.5 against Sonnet 5.5 as the first pair (D-50); a 20-case CI subset gated by an exact baseline, not thresholds (D-55).
 
 ## Current State
@@ -169,6 +171,7 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-66 MEAS-01 as first pass against final (corrects Phase 7 context D-12) | Repair effect read from the same answers; a literal repair-0 run is an independent sample | ✓ Measured in Phase 7 (first pass 30 of 54, final 32 of 54; repair-0 run inconclusive, p 1) |
 | D-67 The Phase 7 test look (executes D-52; refines D-50 and D-61) | One more holdout look per model, with a freeze check and a keyless miss count | ✓ Taken once per model in Phase 7: Haiku text 57 of 60 against 56 of 60 (inconclusive, p 1), Sonnet 60 of 60 in both runs (no change) |
 | D-68 Phase 7 published results and the gate baseline (refines D-60 and D-64) | Write what was run, what it cost and what it showed in one place, null results stated as null | ✓ Recorded in Phase 7: five published runs, spend US$0.69386321 of the US$5 cap, gate baseline rebuilt on the barcode path with metrics unchanged |
+| D-69 Grader strictness and the parse boundary (refines D-42 and D-25) | The offline grader's schema verdict and the `Wire.Options` parse boundary reject trailing newlines, impossible dates, repeated keys and unsupported enum shapes; the label stays `grader-003` | ✓ Implemented in Phase 8; no published score moved; the three pre-existing differences of `skeleton-20261008T001300Z` accepted by the human (D-03); integer-field gaps (`1.0`, values beyond int32) found by the Phase 8 review and fixed; one difference remains and is stated: an amount beyond the .NET `decimal` range |
 
 ## Evolution
 
@@ -188,4 +191,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-04 after starting milestone v1.1 Review debt*
+*Last updated: 2026-12-11 after Phase 8*

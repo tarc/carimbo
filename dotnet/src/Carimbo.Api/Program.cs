@@ -72,6 +72,12 @@ public static class CarimboApi
             throw new InvalidOperationException("Extraction:MaxTokens must be positive.");
         }
 
+        // An empty or whitespace id would reach the provider as a request with no model (an absent key keeps the default).
+        if (string.IsNullOrWhiteSpace(extractionSettings.Model))
+        {
+            throw new InvalidOperationException("Extraction:Model must not be blank.");
+        }
+
         builder.Services.AddSingleton(extractionSettings);
 
         var agentSettings = builder.Configuration.GetSection("Agent").Get<AgentSettings>() ?? new AgentSettings();

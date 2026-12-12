@@ -2,7 +2,10 @@
 
 Imports no HTTP client. Schema validity is graded twice, independently of the .NET side: with
 ``jsonschema`` over the committed canonical schema and with the generated Pydantic model in
-strict JSON mode.
+strict JSON mode. The jsonschema verdict full-matches every ``pattern`` and checks ``format: date``,
+as the .NET parse boundary does. It also refuses a repeated JSON key and, for an integer field, a
+float or a value outside the int32 range; the pydantic verdict refuses the same three. The label
+stays ``grader-003`` (D-01, recorded in D-69).
 """
 
 from __future__ import annotations
@@ -10,13 +13,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker, validators
+from jsonschema.exceptions import ValidationError as SchemaValidationError
+from jsonschema.protocols import Validator
 from pydantic import ValidationError
 
 from carimbo_evals.ground_truth import invoice_from_xml
@@ -117,24 +123,66 @@ def _same_name(value: object, expected: str) -> bool:
     return isinstance(value, str) and normalize_name(value) == normalize_name(expected)
 
 
+def _full_match_pattern(
+    validator: Any, pattern: str, instance: object, schema: object
+) -> Iterator[SchemaValidationError]:
+    if isinstance(instance, str) and re.fullmatch(pattern, instance) is None:
+        yield SchemaValidationError(f"{instance!r} does not fully match {pattern!r}")
+
+
+def _in_int32(value: int) -> bool:
+    return -(2**31) <= value < 2**31
+
+
+def _is_wire_int(checker: object, instance: object) -> bool:
+    """The ``integer`` type as .NET parses it: a JSON integer in the int32 range.
+
+    Draft 2020-12 calls ``1.0`` and ``1e0`` integers and Python's ``json`` reads any magnitude,
+    while ``Invoice.Number`` and ``Invoice.Series`` are C# ``int`` and ``System.Text.Json`` throws
+    on ``1.0``, ``1e0`` and ``99999999999`` (D-69 amendment, WR-01 of the Phase 8 review).
+    """
+    return isinstance(instance, int) and not isinstance(instance, bool) and _in_int32(instance)
+
+
+# Python's ``$`` accepts a trailing newline that ECMA-262 and .NET ``Patterns.IsFullMatch`` reject.
+_StrictValidator = validators.extend(
+    Draft202012Validator,
+    {"pattern": _full_match_pattern},
+    type_checker=Draft202012Validator.TYPE_CHECKER.redefine("integer", _is_wire_int),
+)
+
+
 @cache
-def load_schema_validator(schema_path: Path) -> Draft202012Validator:
+def load_schema_validator(schema_path: Path) -> Validator:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    return _StrictValidator(schema, format_checker=FormatChecker())
 
 
-def _schema_grades(raw_output: object, validator: Draft202012Validator) -> tuple[bool, bool]:
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A repeated key in one JSON object is an error, as in .NET (``Wire.Options`` sets
+    AllowDuplicateProperties false, IN-07); pydantic and ``json.loads`` keep the last value."""
+    seen: set[str] = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        seen.add(key)
+    return dict(pairs)
+
+
+def _schema_grades(raw_output: object, validator: Validator) -> tuple[bool, bool]:
     """``(jsonschema_valid, pydantic_valid)`` for the model's raw text."""
     if not isinstance(raw_output, str):
         return False, False
     try:
-        instance = json.loads(raw_output)
+        instance = json.loads(raw_output, object_pairs_hook=_reject_duplicate_keys)
     except ValueError:
         return False, False
     try:
-        Invoice.model_validate_json(raw_output, strict=True)
-        pydantic_valid = True
+        invoice = Invoice.model_validate_json(raw_output, strict=True)
+        # Pydantic's ``int`` has no bound; the two integer fields are C# ``int`` in .NET, which
+        # throws beyond int32 (D-69 amendment, IN-06 of the Phase 8 review).
+        pydantic_valid = _in_int32(invoice.number) and _in_int32(invoice.series)
     except ValidationError:
         pydantic_valid = False
     return validator.is_valid(instance), pydantic_valid
@@ -371,7 +419,7 @@ def grade_case(
     truth: GroundTruth,
     tolerance: Decimal,
     *,
-    validator: Draft202012Validator | None = None,
+    validator: Validator | None = None,
     meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Grade one stored record.

@@ -17,7 +17,7 @@ findings:
     title: "`dataset-build --out DIR` deletes every unlisted `.xml` and `.pdf` in DIR"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`test_dataset_text_equals_xml` does not prove \"every graded string is printed\" (D-05)"
   - id: WR-03
     severity: warning
@@ -51,7 +51,7 @@ findings:
     severity: info
     disposition: open
     title: "The `barcode_readable` flag is constant within four of the eight rendering slices"
-open: 11
+open: 10
 total: 12
 recorded: 2026-10-29T19:51:33.994Z
 ---
@@ -63,7 +63,7 @@ recorded: 2026-10-29T19:51:33.994Z
 | IN-07 | info | open | - |
 | IN-08 | info | open | - |
 | WR-01 | warning | fixed | quick 261203-upp (21c4a29) |
-| WR-02 | warning | open | - |
+| WR-02 | warning | fixed | plan 08-03 (b97f820, 3325b48) |
 | WR-03 | warning | open | - |
 | WR-04 | warning | open | - |
 | IN-01 | info | open | - |

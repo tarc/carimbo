@@ -13,6 +13,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-09
+status: completed
 ---
 
 Phase 1 review WR-06 (warning, open): grader accepts trailing newlines and impossible dates
@@ -34,6 +36,7 @@ The e2e comment says "the grader's own schema verdict agrees with .NET for the p
 ## Solution
 
 **Fix:**
+
 ```python
 from jsonschema import Draft202012Validator, FormatChecker, validators
 import re
@@ -45,6 +48,7 @@ def _full_match_pattern(validator, patrn, instance, schema):
 Validator = validators.extend(Draft202012Validator, {"pattern": _full_match_pattern})
 return Validator(schema, format_checker=FormatChecker())
 ```
+
 `re.fullmatch` rejects `"...\n"` because the trailing newline is not consumed. Add grader tests for a trailing-newline key and for a calendar-invalid date.
 
 When fixed, set the ledger entry to `fixed` with the commit, and move this file to `.planning/todos/completed/`.

@@ -467,6 +467,21 @@ public class RepairLoopTests
     }
 
     [Fact]
+    public void The_null_value_rule_has_its_fixed_sentence_and_echoes_no_value()
+    {
+        var finding = new ValidationFinding("items[0]", RuleIds.NULL_VALUE, "EXPECTED-9", "ACTUAL-8", FindingSeverity.Error);
+
+        var text = RepairFeedback.Build("p", [finding], previousAnswerSchemaInvalid: false);
+
+        var entry = Assert.Single(FeedbackEntries(text));
+        Assert.Equal(
+            "A required value is missing from the previous answer. Re-read this part of the document and return every field.",
+            (string?)entry["detail"]);
+        Assert.DoesNotContain("EXPECTED", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("ACTUAL", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_repair_prompt_forbids_fabrication_and_allows_an_unchanged_answer()
     {
         var prompt = ExtractionContract.Default.RepairPrompt;

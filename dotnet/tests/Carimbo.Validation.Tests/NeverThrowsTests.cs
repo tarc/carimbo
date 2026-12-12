@@ -318,7 +318,13 @@ public class NeverThrowsTests
             }
         }
 
-        Assert.True(checkedLeaves >= 25, "expected many string and list leaves, checked " + checkedLeaves);
+        // Exactly 28 leaves, derived from Invoice.cs, the walker above and data/vectors/valid-invoice.json:
+        //   string leaves other than Ie: access_key and operation_nature (2), issuer cnpj, name, uf (3),
+        //   recipient tax_id, name, uf (3; tax_id_kind is an enum), six per line item (code, description,
+        //   ncm, cst_csosn, cfop, unit) x 2 items (12), and number x 2 installments (2) = 22;
+        //   list leaves: items and installments, three null positions each = 6.
+        // A different count means the model, the fixture or the walker changed: re-derive, do not copy.
+        Assert.Equal(28, checkedLeaves);
     }
 
     private static string SnakeCasePath(IReadOnlyList<object> path)

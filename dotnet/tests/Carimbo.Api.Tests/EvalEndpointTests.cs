@@ -773,6 +773,8 @@ public class EvalEndpointTests
     [InlineData("Extraction:MaxRepairs", "-1")]
     [InlineData("Extraction:MaxRepairs", "6")]
     [InlineData("Extraction:MaxTokens", "0")]
+    [InlineData("Extraction:Model", "")]
+    [InlineData("Extraction:Model", "   ")]
     public void An_out_of_range_extraction_setting_stops_startup_naming_the_key(string key, string value)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => CarimboApi.CreateApp(

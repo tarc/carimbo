@@ -23,6 +23,7 @@ from typer.testing import CliRunner
 from carimbo_evals.cli import app
 from carimbo_evals.compare import REGRADE_HINT
 from carimbo_evals.grader import (
+    CASE_ID_RE,
     GroundTruth,
     grade_case,
     grade_run,
@@ -459,6 +460,125 @@ def test_printed_cnpj_form_is_graded_equal_to_the_plain_form() -> None:
     assert graded["fields"]["issuer.cnpj"] is True
     assert graded["schema_valid_jsonschema"] is False  # the printed form violates the pattern
     assert graded["schema_valid_pydantic"] is False
+
+
+def test_a_trailing_newline_access_key_is_schema_invalid_under_both_checks() -> None:
+    truth = _truth()
+    invoice = _invoice(truth)
+    _set(invoice, "access_key", truth.expected("access_key") + "\n")
+    graded = _grade(_record("case-001", invoice))
+    assert graded["schema_valid_jsonschema"] is False
+    assert graded["schema_valid_pydantic"] is False
+    assert graded["schema_valid_jsonschema"] == graded["schema_valid_pydantic"]
+
+
+def _assert_invalid_under_both(graded: dict[str, Any]) -> None:
+    assert graded["schema_valid_jsonschema"] is False
+    assert graded["schema_valid_pydantic"] is False
+
+
+def test_a_trailing_newline_cnpj_is_schema_invalid_under_both_checks() -> None:
+    truth = _truth()
+    invoice = _invoice(truth)
+    _set(invoice, "issuer.cnpj", truth.expected("issuer.cnpj") + "\n")
+    _assert_invalid_under_both(_grade(_record("case-001", invoice)))
+
+
+def test_an_impossible_issue_date_is_schema_invalid_under_both_checks() -> None:
+    invoice = _invoice(_truth())
+    _set(invoice, "issue_date", "2026-02-30")
+    _assert_invalid_under_both(_grade(_record("case-001", invoice)))
+
+
+def test_a_real_leap_day_stays_schema_valid() -> None:
+    invoice = _invoice(_truth())
+    _set(invoice, "issue_date", "2028-02-29")
+    graded = _grade(_record("case-001", invoice))
+    assert graded["schema_valid_jsonschema"] is True
+    assert graded["schema_valid_pydantic"] is True
+
+
+@pytest.mark.parametrize("other_first", [True, False], ids=["other-first", "other-last"])
+def test_a_duplicate_json_key_is_schema_invalid_under_both_checks(other_first: bool) -> None:
+    truth = _truth()
+    correct = _invoice(truth)
+    key = truth.expected("access_key")
+    # Both values match the access-key pattern, so the surviving value is schema-valid whichever
+    # order is used: only the duplicate rule can make the verdict False, False (WR-02).
+    other_key = key[:-1] + ("0" if key[-1] != "0" else "1")
+    assert other_key != key
+    carried = copy.deepcopy(correct)
+    _set(carried, "access_key", key if other_first else other_key)
+    inserted = other_key if other_first else key
+    body = json.dumps(carried)
+    assert body.startswith("{")
+    raw = '{"access_key": ' + json.dumps(inserted) + ", " + body[1:]
+    graded = _grade(_record("case-001", correct, raw_output=raw))
+    _assert_invalid_under_both(graded)
+    assert graded["fields"]["access_key"] is True  # the parsed invoice is the correct one
+
+
+def _raw_with_number(literal: str) -> str:
+    """The correct invoice as JSON text whose ``number`` is the given raw JSON literal."""
+    invoice = _invoice(_truth())
+    invoice["number"] = "__NUMBER__"
+    return json.dumps(invoice).replace('"__NUMBER__"', literal)
+
+
+@pytest.mark.parametrize("literal", ["1.0", "1e0", "2.50e1"])
+def test_an_integral_float_for_an_integer_field_is_schema_invalid_under_both_checks(
+    literal: str,
+) -> None:
+    # Draft 2020-12 accepts 1.0 as an integer; .NET's int parse throws on it (D-69, WR-01).
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    _assert_invalid_under_both(graded)
+
+
+def test_an_integral_float_series_is_schema_invalid_under_both_checks() -> None:
+    invoice = _invoice(_truth())
+    invoice["series"] = "__SERIES__"
+    raw = json.dumps(invoice).replace('"__SERIES__"', "2.0")
+    _assert_invalid_under_both(_grade(_record("case-001", _invoice(_truth()), raw_output=raw)))
+
+
+@pytest.mark.parametrize("literal", ["2147483648", "99999999999", "-2147483649"])
+def test_an_integer_beyond_int32_is_schema_invalid_under_both_checks(literal: str) -> None:
+    # .NET: JsonException on an int overflow; pydantic's int has no bound, so the grader applies
+    # the int32 range to number and series itself (D-69 amendment, IN-06).
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    _assert_invalid_under_both(graded)
+
+
+@pytest.mark.parametrize("literal", ["2147483648", "-2147483649"])
+def test_a_series_beyond_int32_is_schema_invalid_under_both_checks(literal: str) -> None:
+    invoice = _invoice(_truth())
+    invoice["series"] = "__SERIES__"
+    raw = json.dumps(invoice).replace('"__SERIES__"', literal)
+    _assert_invalid_under_both(_grade(_record("case-001", _invoice(_truth()), raw_output=raw)))
+
+
+@pytest.mark.parametrize("literal", ["2147483647", "-2147483648", "0"])
+def test_the_int32_bounds_themselves_stay_schema_valid(literal: str) -> None:
+    graded = _grade(_record("case-001", _invoice(_truth()), raw_output=_raw_with_number(literal)))
+    assert graded["schema_valid_jsonschema"] is True
+    assert graded["schema_valid_pydantic"] is True
+
+
+@pytest.mark.parametrize("raw", [None, 7, "", "not json", "[1, 2"])
+def test_a_raw_output_that_is_not_json_text_grades_false_false(raw: object) -> None:
+    record = _record("case-001", _invoice(_truth()))
+    record["response"]["outcome"]["raw_output"] = raw
+    _assert_invalid_under_both(_grade(record))
+
+
+def test_every_committed_case_id_matches_the_grader_alphabet() -> None:
+    for name in ("skeleton", "dataset", "decision"):
+        manifest = json.loads((REPO_ROOT / "data" / name / "manifest.json").read_text("utf-8"))
+        ids = [case["case_id"] for case in manifest["cases"]]
+        assert ids, f"{name} manifest has no cases"
+        bad = [case_id for case_id in ids if CASE_ID_RE.fullmatch(case_id) is None]
+        assert not bad, f"{name} case ids outside the grader alphabet: {bad}"
+        print(f"{name}: {len(ids)} case ids")
 
 
 @pytest.mark.parametrize(

@@ -698,9 +698,14 @@ class TestTypedEdgeOutcomesOverHttp:
         assert graded["case-001"]["fields"] == dict.fromkeys(ALL_FIELDS, False)
         assert graded["case-002"]["fields"] == dict.fromkeys(ALL_FIELDS, True)
         assert graded["case-003"]["fields"] == dict.fromkeys(ALL_FIELDS, False)
-        # The grader's own schema verdict agrees with .NET for the pattern violation. The oversized
-        # amount is NOT asserted: the money pattern has no length bound, so Python still calls it
-        # schema-valid (bounding it is deferred to Phase 2, DOM-04).
+        # The grader's verdict agrees with .NET for case-003's lowercase CNPJ, which both checks
+        # grade schema-invalid as .NET's Patterns.IsFullMatch does. Trailing newlines, impossible
+        # dates, duplicate keys and integral or int32-overflowing integer fields are pinned by the
+        # grader tests in python/tests/test_grader.py (D-69). The oversized amount of case-001 is
+        # not asserted: the money pattern has no length bound, so Python grades an amount beyond
+        # the .NET decimal range schema-valid while .NET reports schema_invalid. That difference is
+        # known and left unfixed. An integer beyond the int32 range is not one of them: the grader
+        # refuses it under both flags (D-69 amendment).
         assert graded["case-003"]["schema_valid_jsonschema"] is False
         assert graded["case-003"]["schema_valid_pydantic"] is False
         assert summary["field_accuracy"]["issuer.cnpj"] == {"correct": 1, "n": 3}

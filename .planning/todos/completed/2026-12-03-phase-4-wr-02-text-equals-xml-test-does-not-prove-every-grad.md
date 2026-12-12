@@ -12,6 +12,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-09
+status: completed
 ---
 
 Phase 4 review WR-02 (warning, open): text-equals-XML test covers part of the graded surface

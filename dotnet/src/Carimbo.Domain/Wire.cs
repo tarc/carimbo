@@ -240,6 +240,10 @@ public sealed class StrictEnumJsonConverter : JsonConverterFactory
     public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
     {
         ArgumentNullException.ThrowIfNull(typeToConvert);
+
+        // Validate the enum shape here: the converter constructor runs through Activator.CreateInstance,
+        // so an exception thrown from it would surface wrapped in a TargetInvocationException.
+        _ = Wire.EnumNames(typeToConvert);
         var converterType = typeof(StrictEnumConverter<>).MakeGenericType(typeToConvert);
         return (JsonConverter)Activator.CreateInstance(converterType)!;
     }
@@ -291,7 +295,7 @@ public static class Wire
     /// <summary>
     /// The single options object for schema export (plan 01-04) and for parsing model output
     /// (plan 01-03), so the schema describes exactly what is accepted. snake_case names, string
-    /// enums, money, quantities and rates as decimal strings; unknown, missing or null members raise
+    /// enums, money, quantities and rates as decimal strings; unknown, missing, null or repeated members raise
     /// <see cref="JsonException"/>. The serializer enforces names, types, required and non-null
     /// members and the decimal patterns (via the Money, Decimal4 and Rate converters), and reads an
     /// enum only by its exact wire name (<see cref="StrictEnumJsonConverter"/>). It ignores the
@@ -306,7 +310,9 @@ public static class Wire
     /// <summary>
     /// The wire names of the defined members of an enum: snake_case of each member name, in ascending
     /// value order. The strict enum converter and the exported schema both use this table, so the
-    /// parser and the schema cannot drift apart.
+    /// parser and the schema cannot drift apart. A <c>[Flags]</c> enum, or an enum in which two
+    /// members share one value, has no one-to-one wire name per value and throws
+    /// <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IReadOnlyList<string> EnumNames(Type enumType)
     {
@@ -314,6 +320,19 @@ public static class Wire
         if (!enumType.IsEnum)
         {
             throw new ArgumentException($"{enumType} is not an enum.", nameof(enumType));
+        }
+
+        if (enumType.IsDefined(typeof(FlagsAttribute), inherit: false))
+        {
+            throw new InvalidOperationException(
+                $"{enumType} is a [Flags] enum; the wire format supports plain enums only.");
+        }
+
+        var values = Enum.GetValues(enumType).Cast<object>().ToArray();
+        if (values.Distinct().Count() != values.Length)
+        {
+            throw new InvalidOperationException(
+                $"{enumType} has two members with one value; each wire name needs its own value.");
         }
 
         return Enum.GetValues(enumType)
@@ -330,6 +349,7 @@ public static class Wire
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            AllowDuplicateProperties = false,
             TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
         };
         options.Converters.Add(new StrictEnumJsonConverter());

@@ -249,6 +249,35 @@ public class DomainTests
         Assert.True(JsonNode.DeepEquals(original, written), written.ToJsonString());
     }
 
+    // Number and Series are C# int. The Python grader mirrors this bound under both schema flags
+    // (D-69 amendment, IN-06 of the Phase 8 review), so this pins the .NET side it relies on.
+    [Theory]
+    [InlineData("number", "2147483648")]
+    [InlineData("number", "99999999999")]
+    [InlineData("number", "-2147483649")]
+    [InlineData("series", "2147483648")]
+    [InlineData("series", "-2147483649")]
+    public void An_invoice_number_or_series_outside_int32_is_a_json_error(string field, string literal)
+    {
+        var text = MutatedText(node => node[field] = JsonNode.Parse(literal));
+
+        Assert.Contains($"\"{field}\":{literal}", text, StringComparison.Ordinal);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(text, Wire.Options));
+    }
+
+    [Theory]
+    [InlineData("number", "2147483647")]
+    [InlineData("number", "-2147483648")]
+    [InlineData("series", "2147483647")]
+    [InlineData("series", "-2147483648")]
+    public void An_invoice_number_or_series_at_the_int32_bounds_parses(string field, string literal)
+    {
+        var invoice = Parse(node => node[field] = JsonNode.Parse(literal));
+
+        var expected = int.Parse(literal, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, field == "number" ? invoice.Number : invoice.Series);
+    }
+
     [Fact]
     public void A_cpf_recipient_parses_and_has_no_pattern_violations()
     {
@@ -477,23 +506,66 @@ public class DomainTests
     }
 
     [Theory]
-    [InlineData("0")]
-    [InlineData("1")]
-    [InlineData("7")]
-    [InlineData("-1")]
-    [InlineData("\"0\"")]
-    [InlineData("\"1\"")]
-    [InlineData("\"CNPJ\"")]
-    [InlineData("\"Cnpj\"")]
-    [InlineData("\"cPF\"")]
-    [InlineData("\" cnpj\"")]
-    [InlineData("\"cnpj \"")]
-    [InlineData("\"cnpj,cpf\"")]
-    [InlineData("\"\"")]
-    [InlineData("\"passport\"")]
-    [InlineData("true")]
-    [InlineData("null")]
-    [InlineData("{}")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Strict_parsing_rejects_a_duplicate_property(bool otherValueFirst)
+    {
+        // A JsonNode cannot hold a duplicate, so the repeated member is built by editing the text.
+        // Both spellings are valid wire names, so only the duplicate rule can reject the text; the
+        // differing value comes first or last, and neither order may be accepted.
+        var original = "\"tax_id_kind\": \"cnpj\",";
+        var duplicated = otherValueFirst
+            ? "\"tax_id_kind\": \"cpf\",\n    " + original
+            : original + "\n    \"tax_id_kind\": \"cpf\",";
+        var text = FixtureText.Replace(original, duplicated, StringComparison.Ordinal);
+        Assert.NotEqual(FixtureText, text);
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(text, Wire.Options));
+    }
+
+    [Fact]
+    public void Strict_parsing_rejects_a_duplicate_top_level_access_key_whatever_the_order()
+    {
+        var original = "\"access_key\": \"" + FixtureAccessKey + "\",";
+        var otherKey = "\"access_key\": \"" + new string('1', 44) + "\",";
+        Assert.Contains(original, FixtureText, StringComparison.Ordinal);
+
+        var otherFirst = FixtureText.Replace(original, otherKey + original, StringComparison.Ordinal);
+        var otherLast = FixtureText.Replace(original, original + otherKey, StringComparison.Ordinal);
+        Assert.NotEqual(FixtureText, otherFirst);
+        Assert.NotEqual(FixtureText, otherLast);
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(otherFirst, Wire.Options));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Invoice>(otherLast, Wire.Options));
+    }
+
+    /// <summary>
+    /// Every spelling of the tax_id_kind value the strict parser must refuse, as raw JSON text. Shared by
+    /// the rejection Theory and the no-echo Theory, so both cover the same matrix.
+    /// </summary>
+    public static TheoryData<string> TaxIdKindSpellings { get; } =
+    [
+        "0",
+        "1",
+        "7",
+        "-1",
+        "\"0\"",
+        "\"1\"",
+        "\"CNPJ\"",
+        "\"Cnpj\"",
+        "\"cPF\"",
+        "\" cnpj\"",
+        "\"cnpj \"",
+        "\"cnpj,cpf\"",
+        "\"\"",
+        "\"passport\"",
+        "true",
+        "null",
+        "{}",
+    ];
+
+    [Theory]
+    [MemberData(nameof(TaxIdKindSpellings))]
     public void Strict_parsing_rejects_a_tax_id_kind_that_is_not_an_exact_wire_name(string rawJsonValue)
     {
         Assert.Throws<JsonException>(() =>
@@ -551,19 +623,69 @@ public class DomainTests
         }
     }
 
+    // The duplicate value is the subject of this test, so the analyzer that flags it is silenced here only.
+#pragma warning disable CA1069
+    public enum AliasedForTest
+    {
+        First = 1,
+        Alias = 1,
+    }
+#pragma warning restore CA1069
+
+    [Flags]
+    public enum FlagsForTest
+    {
+        None = 0,
+        A = 1,
+        B = 2,
+    }
+
+    [Fact]
+    public void An_aliased_enum_fails_fast()
+    {
+        Assert.Throws<InvalidOperationException>(() => Wire.EnumNames(typeof(AliasedForTest)));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Serialize(AliasedForTest.First, Wire.Options));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Deserialize<AliasedForTest>("\"first\"", Wire.Options));
+    }
+
+    [Fact]
+    public void A_flags_enum_fails_fast()
+    {
+        Assert.Throws<InvalidOperationException>(() => Wire.EnumNames(typeof(FlagsForTest)));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Serialize(FlagsForTest.A, Wire.Options));
+        Assert.Throws<InvalidOperationException>(() => JsonSerializer.Deserialize<FlagsForTest>("\"a\"", Wire.Options));
+    }
+
     [Fact]
     public void An_undefined_enum_value_is_never_written()
     {
         Assert.Throws<JsonException>(() => JsonSerializer.Serialize((TaxIdKind)7, Wire.Options));
     }
 
-    [Fact]
-    public void The_enum_parse_error_names_the_json_path_and_never_echoes_the_value()
+    [Theory]
+    [MemberData(nameof(TaxIdKindSpellings))]
+    public void The_enum_parse_error_names_the_json_path_and_never_echoes_the_value(string rawJsonValue)
     {
-        var ex = Assert.Throws<JsonException>(() => Parse(node => node["recipient"]!.AsObject()["tax_id_kind"] = "CNPJ"));
+        var ex = Assert.Throws<JsonException>(() =>
+            Parse(node => node["recipient"]!.AsObject()["tax_id_kind"] = JsonNode.Parse(rawJsonValue)));
 
         Assert.Contains("$.recipient.tax_id_kind", ex.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("CNPJ", ex.Message, StringComparison.Ordinal);
+
+        // The message reads "<text> Path: <path> | LineNumber: <n> | BytePositionInLine: <n>.". The two
+        // positions are digits that depend on the fixture's layout, so they are cut off before the
+        // no-echo assertion; what is left is the text and the path, which must never carry the value.
+        var positions = ex.Message.IndexOf(" | LineNumber:", StringComparison.Ordinal);
+        Assert.True(positions >= 0, ex.Message);
+        var withoutPositions = ex.Message[..positions];
+
+        // The empty string is a substring of every message, so it cannot be asserted absent.
+        var echoed = rawJsonValue.Trim('"', ' ');
+        if (echoed.Length == 0)
+        {
+            return;
+        }
+
+        Assert.DoesNotContain(echoed, withoutPositions, StringComparison.Ordinal);
     }
 
     [Fact]

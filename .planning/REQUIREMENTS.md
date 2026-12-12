@@ -11,10 +11,10 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 
 ### Grader and tests
 
-- [ ] **DEBT-01**: The offline grader's schema-validity verdict rejects what the .NET extractor rejects: trailing newlines in pattern-checked fields and impossible calendar dates, with a test for each (Phase 1 WR-06)
-- [ ] **DEBT-02**: The DANFE totals-label test fails when VALOR DO ICMS, BASE DE CÁLCULO DO ICMS or DESCONTO is missing from its printed position (Phase 2 WR-01)
-- [ ] **DEBT-03**: The text-equals-XML test proves every graded string is printed as the DANFE prints it, or its claim is narrowed to the strings it lists, recorded as a superseding note rather than a rewrite of D-40 (Phase 4 WR-02)
-- [ ] **DEBT-04**: The compose loopback test checks every published port in short and long syntax, quoted or not, and forbids `network_mode: host` (Phase 3 WR-03)
+- [x] **DEBT-01**: The offline grader's schema-validity verdict rejects what the .NET extractor rejects: trailing newlines in pattern-checked fields and impossible calendar dates, with a test for each (Phase 1 WR-06)
+- [x] **DEBT-02**: The DANFE totals-label test fails when VALOR DO ICMS, BASE DE CÁLCULO DO ICMS or DESCONTO is missing from its printed position (Phase 2 WR-01)
+- [x] **DEBT-03**: The text-equals-XML test proves every graded string is printed as the DANFE prints it, or its claim is narrowed to the strings it lists, recorded as a superseding note rather than a rewrite of D-40 (Phase 4 WR-02)
+- [x] **DEBT-04**: The compose loopback test checks every published port in short and long syntax, quoted or not, and forbids `network_mode: host` (Phase 3 WR-03)
 
 ### Synthetic data
 
@@ -32,7 +32,7 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 ### Info findings
 
 - [ ] **DEBT-12**: Phase 1 info findings IN-01 to IN-09 each end fixed or closed with a reason
-- [ ] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
+- [x] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
 - [ ] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
 - [ ] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
 - [ ] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
@@ -90,10 +90,10 @@ Which phases cover which requirements. Filled during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEBT-01 | Phase 8 | Pending |
-| DEBT-02 | Phase 8 | Pending |
-| DEBT-03 | Phase 8 | Pending |
-| DEBT-04 | Phase 8 | Pending |
+| DEBT-01 | Phase 8 | Complete |
+| DEBT-02 | Phase 8 | Complete |
+| DEBT-03 | Phase 8 | Complete |
+| DEBT-04 | Phase 8 | Complete |
 | DEBT-05 | Phase 9 | Pending |
 | DEBT-06 | Phase 9 | Pending |
 | DEBT-07 | Phase 9 | Pending |
@@ -102,7 +102,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-10 | Phase 10 | Pending |
 | DEBT-11 | Phase 10 | Pending |
 | DEBT-12 | Phase 10 | Pending |
-| DEBT-13 | Phase 8 | Pending |
+| DEBT-13 | Phase 8 | Complete |
 | DEBT-14 | Phase 10 | Pending |
 | DEBT-15 | Phase 11 | Pending |
 | DEBT-16 | Phase 9 | Pending |

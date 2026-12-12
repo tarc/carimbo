@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-06
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The grader's jsonschema verdict is more lenient than .NET for trailing newlines and dates, which contradicts the comment in the e2e test"
   - id: WR-07
     severity: warning
@@ -71,7 +71,7 @@ findings:
     severity: info
     disposition: open
     title: "Cwd-relative default paths in the grader and CLI"
-open: 10
+open: 9
 total: 17
 recorded: 2026-10-08T03:35:01.945Z
 ---
@@ -80,7 +80,7 @@ recorded: 2026-10-08T03:35:01.945Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-06 | warning | open | - |
+| WR-06 | warning | fixed | plan 08-01 (31c7549, 2a686f1); regrade in plan 08-07, D-69 |
 | WR-07 | warning | fixed | phase 05 review fix IN-05 (f3a5007) |
 | IN-08 | info | open | - |
 | IN-09 | info | open | - |

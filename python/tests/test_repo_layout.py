@@ -1,7 +1,9 @@
 """Static checks for the agent files, the justfile recipes and the CI workflow shape.
 
-Text-only on purpose (no YAML library): these files are contracts between the repo and its
-readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them is silent.
+Text-only on purpose, except compose.yaml, which is parsed with ``yaml.safe_load`` so that every
+published port is checked in whatever syntax it is written: these files are contracts between the
+repo and its readers (humans, Claude Code, OpenCode, GitHub Actions), and drift between them is
+silent.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -517,6 +520,69 @@ def test_replay_dispatches_a_decision_report_to_a_replay_api_with_the_tools_host
     assert "model gateway: replay-only" in body
 
 
+# A short-syntax port passes only when its host IP is the literal 127.0.0.1, with an optional host
+# port (or range), a container port (or range) and an optional protocol (D-11, D-12).
+_LOOPBACK_SHORT = re.compile(r"127\.0\.0\.1:(?:\d+(?:-\d+)?)?:?\d+(?:-\d+)?(?:/(?:tcp|udp|sctp))?")
+
+
+def compose_exposure_problems(compose: object) -> list[str]:
+    """Every way a compose document could expose a service beyond this machine (DEBT-04, D-12).
+
+    The Jaeger UI and the OTLP receivers have no authentication (REPO-05), so a published port
+    passes only with the exact host IP ``127.0.0.1``, in short or long syntax. An unquoted port
+    that YAML read as an integer (``53:53`` is 3233 in base 60) and ``network_mode: host`` are
+    problems too. A document without a non-empty ``services`` mapping is one problem; a service
+    without ports passes. Every bad entry of every service is reported, one problem each.
+    """
+    if not isinstance(compose, dict):
+        return ["compose document is not a mapping"]
+    services = compose.get("services")
+    if not isinstance(services, dict) or not services:
+        return ["compose document has no services"]
+    problems: list[str] = []
+    for name, service in services.items():
+        if not isinstance(service, dict):
+            problems.append(f"service {name!r} is not a mapping")
+            continue
+        if str(service.get("network_mode", "")).strip().lower() == "host":
+            problems.append(f"service {name!r} uses network_mode: host")
+        ports = service.get("ports") or []
+        if not isinstance(ports, list):
+            problems.append(f"service {name!r} ports is a {type(ports).__name__}, not a list")
+            continue
+        for port in ports:
+            if isinstance(port, dict):
+                if port.get("host_ip") != "127.0.0.1":
+                    problems.append(
+                        f"service {name!r} publishes {port!r} without host_ip 127.0.0.1"
+                    )
+            elif isinstance(port, str):
+                if not _LOOPBACK_SHORT.fullmatch(port):
+                    problems.append(f"service {name!r} publishes {port!r} off 127.0.0.1")
+            else:
+                problems.append(
+                    f"service {name!r} has a port that YAML read as {type(port).__name__} "
+                    f"({port!r}); quote it and bind it to 127.0.0.1"
+                )
+    return problems
+
+
+def _published_ports(compose: object) -> list[str]:
+    """The short-syntax ports as written and the long-syntax ones as host_ip:published:target."""
+    if not isinstance(compose, dict):
+        return []
+    published: list[str] = []
+    for service in (compose.get("services") or {}).values():
+        for port in service.get("ports") or []:
+            if isinstance(port, str):
+                published.append(port)
+            elif isinstance(port, dict):
+                published.append(
+                    f"{port.get('host_ip')}:{port.get('published')}:{port.get('target')}"
+                )
+    return published
+
+
 def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
     compose = _read("compose.yaml")
     assert re.search(
@@ -525,10 +591,11 @@ def test_compose_starts_a_pinned_loopback_trace_viewer() -> None:
         flags=re.MULTILINE,
     )
     assert ":latest" not in compose
-    mappings = re.findall(r'"(\d+(?:\.\d+){3}:\d+:\d+|\d+:\d+)"', compose)
+    parsed = yaml.safe_load(compose)
+    problems = compose_exposure_problems(parsed)
+    assert problems == [], "; ".join(problems)
+    mappings = _published_ports(parsed)
     assert mappings, "compose.yaml publishes no ports"
-    for mapping in mappings:
-        assert mapping.startswith("127.0.0.1:"), f"port mapping {mapping!r} is not loopback-only"
     assert any(m.startswith("127.0.0.1:16686:") for m in mappings)
     assert any(m.startswith("127.0.0.1:4317:") for m in mappings)
     readme = _read("README.md")
@@ -744,3 +811,76 @@ def test_docs_say_read_only_needs_no_provider_key() -> None:
         assert not re.search(r"key must (still )?be present", text), name
     for name in ("README.md", "AGENTS.md"):
         assert "CARIMBO_REPLAY_CACHE_DIR" in _read(name), name
+
+
+def _compose_text(service_lines: str) -> str:
+    """A one-service compose document around the given indented service body lines."""
+    return "services:\n  jaeger:\n    image: example/jaeger:2.20.0\n" + service_lines
+
+
+def _ports_text(entry: str) -> str:
+    return _compose_text(f"    ports:\n      - {entry}\n")
+
+
+_OFF_LOOPBACK_PORTS = [
+    pytest.param("0.0.0.0:4317:4317", id="unquoted-all-interfaces"),
+    pytest.param('"0.0.0.0:4317:4317"', id="quoted-all-interfaces"),
+    pytest.param('"4317:4317"', id="bare-short"),
+    pytest.param('"4317"', id="container-only"),
+    pytest.param('"4317:4317/tcp"', id="bare-short-tcp"),
+    pytest.param('"0.0.0.0:4317:4317/udp"', id="all-interfaces-udp"),
+    pytest.param('"${BIND:-0.0.0.0}:4317:4317"', id="interpolated-host"),
+    pytest.param('"[::]:4317:4317"', id="ipv6-any"),
+    pytest.param('"[::1]:4317:4317"', id="ipv6-loopback"),
+    pytest.param('"localhost:4317:4317"', id="localhost-name"),
+    pytest.param('"127.0.0.2:4317:4317"', id="adjacent-loopback-address"),
+    pytest.param("53:53", id="unquoted-base-60-integer"),
+    pytest.param('{target: 4317, published: "4317"}', id="long-without-host-ip"),
+    pytest.param(
+        '{target: 4317, published: "4317", host_ip: 0.0.0.0}', id="long-with-all-interfaces"
+    ),
+]
+
+
+@pytest.mark.parametrize("entry", _OFF_LOOPBACK_PORTS)
+def test_compose_exposure_fails_on_every_off_loopback_form(entry: str) -> None:
+    problems = compose_exposure_problems(yaml.safe_load(_ports_text(entry)))
+    assert len(problems) == 1, problems
+    assert "'jaeger'" in problems[0]
+
+
+@pytest.mark.parametrize("mode", ["host", "HOST"])
+def test_compose_exposure_fails_on_host_network_mode(mode: str) -> None:
+    compose = yaml.safe_load(_compose_text(f"    network_mode: {mode}\n"))
+    problems = compose_exposure_problems(compose)
+    assert len(problems) == 1, problems
+    assert "'jaeger'" in problems[0]
+
+
+@pytest.mark.parametrize(
+    "service_lines",
+    [
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317"\n', id="short"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317/tcp"\n', id="short-tcp"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317:4317/udp"\n', id="short-udp"),
+        pytest.param('    ports:\n      - "127.0.0.1:4317-4318:4317-4318"\n', id="range"),
+        pytest.param('    ports:\n      - "127.0.0.1::4317"\n', id="ephemeral-host-port"),
+        pytest.param(
+            '    ports:\n      - {target: 4317, published: "4317", host_ip: 127.0.0.1}\n',
+            id="long-with-loopback",
+        ),
+        pytest.param("", id="no-ports-key"),
+    ],
+)
+def test_compose_exposure_accepts_loopback_forms(service_lines: str) -> None:
+    assert compose_exposure_problems(yaml.safe_load(_compose_text(service_lines))) == []
+
+
+@pytest.mark.parametrize("text", ["", "services: {}\n"], ids=["empty-document", "empty-services"])
+def test_compose_exposure_reports_an_empty_document(text: str) -> None:
+    assert len(compose_exposure_problems(yaml.safe_load(text))) == 1
+
+
+def test_compose_exposure_reports_every_bad_port() -> None:
+    text = _compose_text('    ports:\n      - "0.0.0.0:4317:4317"\n      - "4318:4318"\n')
+    assert len(compose_exposure_problems(yaml.safe_load(text))) == 2

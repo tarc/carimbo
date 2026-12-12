@@ -69,6 +69,12 @@ public class ExtractorTests
 
     [Theory]
     [InlineData("\"CNPJ\"")]
+    [InlineData("\"Cnpj\"")]
+    [InlineData("\"cPF\"")]
+    [InlineData("\" cnpj\"")]
+    [InlineData("\"cnpj \"")]
+    [InlineData("\"cnpj,cpf\"")]
+    [InlineData("\"passport\"")]
     [InlineData("0")]
     public async Task A_tax_id_kind_that_is_not_an_exact_wire_name_is_schema_invalid(string rawJsonValue)
     {
@@ -78,7 +84,13 @@ public class ExtractorTests
 
         var invalid = Assert.IsType<ExtractionOutcome.SchemaInvalid>(result.Outcome);
         Assert.Contains("$.recipient.tax_id_kind", invalid.Error, StringComparison.Ordinal);
-        Assert.DoesNotContain("CNPJ", invalid.Error, StringComparison.Ordinal);
+
+        // The error names the path, never the rejected spelling. The number 0 has no text to look for: its error carries byte positions.
+        if (rawJsonValue.StartsWith('"'))
+        {
+            Assert.DoesNotContain(rawJsonValue.Trim('"', ' '), invalid.Error, StringComparison.OrdinalIgnoreCase);
+        }
+
         Assert.Equal(text, result.RawOutput);
     }
 
@@ -163,19 +175,32 @@ public class ExtractorTests
         Assert.Equal("repair-001", contract.RepairPromptVersion);
 
         Assert.True(
-            Sha256Hex(contract.Prompt) == PinnedExtractPromptSha256,
+            Sha256Hex(contract.Prompt) == PinnedPromptSha256[contract.PromptVersion],
             $"The extraction prompt text changed: a prompt text change needs a new prompt version and a new pinned hash. Actual SHA-256: {Sha256Hex(contract.Prompt)}");
         Assert.True(
-            Sha256Hex(contract.RepairPrompt) == PinnedRepairPromptSha256,
+            Sha256Hex(contract.RepairPrompt) == PinnedPromptSha256[contract.RepairPromptVersion],
             $"The repair prompt text changed: a prompt text change needs a new prompt version and a new pinned hash. Actual SHA-256: {Sha256Hex(contract.RepairPrompt)}");
     }
 
-    private const string PinnedExtractPromptSha256 = "be77df54dc23bdec817b572c18c40645bd15370e4b7796b96658f45bc056ac53";
+    // One pin per prompt version. A test cannot see history, so a hash edited under an existing version is only a
+    // reviewable one-line diff here, while a new prompt version has to add a key (the completeness test below).
+    private static readonly IReadOnlyDictionary<string, string> PinnedPromptSha256 = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        // extract-002, restored byte-exact from the parent of commit 44c4323 (D-30).
+        ["extract-002"] = "e1b74d1060ff8d5a8967babe4c0ae45ad66521f89e4aa2a625cd073377146d01",
+        ["extract-003"] = "be77df54dc23bdec817b572c18c40645bd15370e4b7796b96658f45bc056ac53",
+        ["repair-001"] = "6ee06c849022369fca6b28c347180a4dc6ea55170d74701c4ef837c35bcaa0a4",
+    };
 
-    // extract-002, restored byte-exact from the parent of commit 44c4323 (D-30).
-    private const string PinnedExtract002Sha256 = "e1b74d1060ff8d5a8967babe4c0ae45ad66521f89e4aa2a625cd073377146d01";
+    [Fact]
+    public void Every_prompt_version_has_exactly_one_pin()
+    {
+        var expected = PromptCatalog.Versions.Append(ExtractionContract.Default.RepairPromptVersion).ToHashSet(StringComparer.Ordinal);
 
-    private const string PinnedRepairPromptSha256 = "6ee06c849022369fca6b28c347180a4dc6ea55170d74701c4ef837c35bcaa0a4";
+        Assert.True(
+            expected.SetEquals(PinnedPromptSha256.Keys),
+            $"The pinned versions [{string.Join(", ", PinnedPromptSha256.Keys.Order(StringComparer.Ordinal))}] differ from the catalog versions plus the repair version [{string.Join(", ", expected.Order(StringComparer.Ordinal))}].");
+    }
 
     [Fact]
     public void The_catalog_holds_exactly_extract_002_and_extract_003_with_pinned_texts_and_extract_003_is_the_default()
@@ -185,8 +210,14 @@ public class ExtractorTests
 
         Assert.True(PromptCatalog.TryGet("extract-002", out var extract002));
         Assert.True(PromptCatalog.TryGet("extract-003", out var extract003));
-        Assert.Equal(PinnedExtract002Sha256, Sha256Hex(extract002));
-        Assert.Equal(PinnedExtractPromptSha256, Sha256Hex(extract003));
+        Assert.Equal(PinnedPromptSha256["extract-002"], Sha256Hex(extract002));
+        Assert.Equal(PinnedPromptSha256["extract-003"], Sha256Hex(extract003));
+        foreach (var version in PromptCatalog.Versions)
+        {
+            Assert.True(PromptCatalog.TryGet(version, out var text), version);
+            Assert.Equal(PinnedPromptSha256[version], Sha256Hex(text));
+        }
+
         Assert.Equal(extract003, ExtractionContract.Default.Prompt);
         Assert.Equal(PromptCatalog.DefaultVersion, ExtractionContract.Default.PromptVersion);
     }
@@ -209,7 +240,7 @@ public class ExtractorTests
         var swapped = ExtractionContract.Default.WithPromptVersion("extract-002");
 
         Assert.Equal("extract-002", swapped.PromptVersion);
-        Assert.Equal(PinnedExtract002Sha256, Sha256Hex(swapped.Prompt));
+        Assert.Equal(PinnedPromptSha256["extract-002"], Sha256Hex(swapped.Prompt));
         Assert.Equal(ExtractionContract.Default.RepairPromptVersion, swapped.RepairPromptVersion);
         Assert.Equal(ExtractionContract.Default.RepairPrompt, swapped.RepairPrompt);
         Assert.Equal(ExtractionContract.Default.OutputSchemaJson, swapped.OutputSchemaJson);
@@ -222,7 +253,7 @@ public class ExtractorTests
     {
         var same = ExtractionContract.Default.WithPromptVersion("extract-003");
 
-        Assert.Equal(PinnedExtractPromptSha256, Sha256Hex(same.Prompt));
+        Assert.Equal(PinnedPromptSha256[same.PromptVersion], Sha256Hex(same.Prompt));
         Assert.Equal("extract-003", same.PromptVersion);
     }
 

@@ -501,6 +501,7 @@ exact.
 ---
 
 ## D-25 The parse boundary accepts only what the committed schema allows (refines D-23)
+**Refined by:** D-69 (2026-12-09)
 **Phase:** 2
 
 **Decision:**
@@ -941,7 +942,7 @@ replayed.
 ---
 
 ## D-42 Correct-invoice rate and the grader-003 rules (refines D-05 and D-24)
-**Refined by:** D-49 (2026-11-06)
+**Refined by:** D-49 (2026-11-06), D-69 (2026-12-09)
 **Phase:** 5
 
 **Decision:**
@@ -1583,6 +1584,50 @@ replayed.
 - Citing the larger of two spend figures or the workspace console: the project cites the recorded `spent_usd` of each published run and the plan summaries, and the workspace figures were not stated.
 - Reporting the image rows with a new statistic: five invoices rendered many times are not independent samples (D-67).
 - Reading the repair-0 run as the paired repair effect: it is a fresh sample, and the paired view is the first-pass grade of the repair-2 run (D-66).
+
+---
+
+## D-69 Grader strictness and the parse boundary (refines D-42 and D-25)
+**Phase:** 8
+
+**Context:** DEBT-01, DEBT-13 and D-13 of `.planning/phases/08-grader-and-test-findings/08-CONTEXT.md`. Phase 7 left the offline grader's `jsonschema` verdict more lenient than the .NET parse boundary on three inputs (a trailing newline in a pattern-checked string, an impossible date, a repeated JSON key), so a green `just check` could say a raw answer was schema-valid that the extractor rejects. Phase 8 closed that gap in the grader and the parse boundary without moving frozen evidence, and regraded every published run to prove it. This record states what changed, what the regrade showed and what stays different.
+
+**Decision:**
+- Reading guide: "CONTEXT D-nn" is decision nn of `08-CONTEXT.md`; "D-nn" alone is this file. Recorded 2026-12-09 on the Phase 8 branch in plan 08-08, after the regrade of plan 08-07 and the human's D-03 reply.
+- Grader, refining D-42 (CONTEXT D-01, D-13): the `jsonschema` verdict is a Draft 2020-12 validator whose `pattern` keyword full-matches (`re.fullmatch`) and which is built with a `FormatChecker`, so `format: date` is checked; a raw answer with a repeated JSON key grades both checks false (`json.loads` with an `object_pairs_hook` that rejects duplicates). What got stricter, each now schema-invalid under `jsonschema` as under pydantic and .NET: a trailing newline in a pattern-checked string (an access key or a CNPJ with a final `\n`), an impossible or non-ISO date in `issue_date` or an installment `due_date` (`2026-02-30`; a real leap day, `2028-02-29`, stays valid), and a repeated key (in either order). Plan 08-01 (`31c7549`, `2a686f1`) pins each with a test; the field grades of a parsed invoice are untouched.
+- The label stays `grader-003` and `summary_version` is unchanged. The gate baseline's identity pins `grader_version: grader-003` (`gate.summary_identity`, `evals/gate/ci-subset.json`), and the baseline, the published runs and their fixtures are frozen for v1.1 (DEBT-17). A `grader-003` summary written before this record was therefore graded by the more lenient verdict; this record and the regrade below are what tell the two apart.
+- Regrade evidence (CONTEXT D-02, D-03), copied from `08-07-SUMMARY.md`. The driver is `.planning/phases/08-grader-and-test-findings/regrade-schema-flags.py` (`01958fe`); the pre-phase commit is the merge-base of HEAD and `origin/main`, `a33fae2ea6369f892508ff4a4adba172713ee713`, and HEAD at the run was `01958fef42d8fcc90db82dcb5c194b1f759476e4`. It regraded all 14 published extraction runs (682 case rows) with the Phase 8 grader and the pre-phase grader. The final line:
+
+  ```
+  regrade: runs=14 cases=682 published_diff=3 old_diff=0
+  ```
+
+  The per-run lines that show a difference (13 of the 14 runs show `published_diff=0 old_diff=0`, 679 case rows):
+
+  ```
+  regrade: skeleton-20261008T001300Z: cases=3 published_diff=3 old_diff=0
+      case-001 published=(True, True) new=(False, False) old=(False, False)
+      case-002 published=(True, True) new=(False, False) old=(False, False)
+      case-003 published=(True, True) new=(False, False) old=(False, False)
+  ```
+
+  `skeleton-20261008T001300Z` is a Phase 1 run (`summary_version` 1, `grader_version` grader-001, graded against the Phase 1 schema). Its published summary claims 3 of 3 schema-valid on both checks; no grader in this repository reproduces that, the pre-phase grader included, which also gives 0 of 3. The difference predates Phase 8: Phase 8 moved no published schema-valid flag.
+- Replay gates after the regrade, at `01958fe`: `just replay-gate` printed `gate: declared exclusions: 0` and `gate: OK: 20 cases equal gate-baseline-1`; `just replay-all` printed `replay-all: 8 run(s), 0 did not match`. Nothing under `evals/`, `data/` or `evals/gate/` changed.
+- D-03 outcome, verbatim: the pause predicate held (`published_diff=3`, `old_diff=0`), and the human replied `accept-preexisting` (2026-12-09T23:21:55Z). It is allowed only when `old_diff` is 0 for every differing case, and it is. The published file stays frozen; its unreproducibility is stated here and not fixed.
+- Parse boundary, refining D-25 (CONTEXT D-10, IN-07 and IN-05; plan 08-05, `964e025` and `d25db6d`): `Wire.Options` sets `AllowDuplicateProperties = false`, so a repeated property is `schema_invalid`, D-25's "accepts only what the committed schema allows" now holds for repeated keys, and the grader matches it. `Wire.EnumNames` and the strict enum converter refuse a `[Flags]` enum or an enum with a shared value with `InvalidOperationException`, so a future enum cannot silently parse a spelling the schema does not list. The exported schemas did not change.
+- The null asymmetry is intended (IN-06, refining D-25 with D-23's rule "A `schema_invalid` inside a repair attempt consumes one unit; `schema_invalid` on the first attempt is the outcome"): a null in the first answer is `schema_invalid` and is the outcome; the same null in a repair answer is `schema_invalid` inside the loop and consumes one unit of the repair budget. The `NULL_VALUE` repair sentence stays as validator defence in depth, is unreachable through the extractor and is pinned by a test (plan 08-06, `b24b9b3`), so the repair feedback and the repair cache keys are unchanged.
+- A known remaining difference: an amount beyond the .NET `decimal` range is schema-valid to the grader (the money pattern has no length bound) and `schema_invalid` in .NET. Bounding the pattern would change the committed and model-facing schemas and so every recorded cache key, which v1.1 forbids. The e2e comment in `python/tests/test_e2e_fake.py` names it without a promise of a later fix.
+- Amendment, 2026-12-10 (WR-01 of the Phase 8 code review; the text above is unchanged): the `jsonschema` verdict also refuses the two integer-field values that .NET refuses. The Draft 2020-12 `integer` type is redefined in the grader's validator to accept a JSON integer in the int32 range only, as `Invoice.Number` and `Invoice.Series` are C# `int`: an integral float (`1.0`, `1e0`) and an integer outside -2147483648 to 2147483647 (`99999999999`) are now schema-invalid under `jsonschema`, and `System.Text.Json` throws on each. Pydantic's strict check already refused the integral float, so both flags are False for it. Pydantic's `int` has no bound, so the grader applies the same int32 range to `number` and `series` (the schema's only two `integer` fields) after the strict parse in `_schema_grades` (IN-06 of the same review, closed in the same phase): for text such as `99999999999` both flags are now False, as .NET reports `schema_invalid`. The oversized amount in the item above is therefore the one known remaining difference. The committed schemas, every cache key and every published score are unchanged: after the change `just replay-gate` printed `gate: OK: 20 cases equal gate-baseline-1` and `just replay-all` printed `replay-all: 8 run(s), 0 did not match`. The tests are in `python/tests/test_grader.py`.
+- D-40 keeps its claim, "Printed text and renderer fidelity", now proven field by field: plan 08-03 (`b97f820`, `3325b48`) found no committed DANFE departing from its XML on a graded field (90 of 90 text cases), so D-07 did not trigger and D-40 gets no superseding note.
+
+**Rationale:** A green `just check` must mean the grader rejects what .NET rejects, without moving frozen evidence. The label is kept because relabelling would break the gate identity and force a republished baseline for no change in any published score. The regrade is the proof that nothing published moved: 679 of 682 case rows are identical under both graders, and the other 3 differ from their published summary exactly as the pre-phase grader already did.
+
+**Rejected:**
+- A `grader-004` bump: it breaks the frozen gate identity and needs a republished baseline (DEBT-17 forbids it for v1.1).
+- Stating the gap instead of fixing it (CONTEXT D-01): the three differences were cheap to close and each now has a test.
+- A cross-stack parity fixture (CONTEXT D-05): the oversized-amount difference is stated here, not hidden behind a fixture.
+- Dropping the `NULL_VALUE` entry (CONTEXT D-10): it is cheap defence in depth and changing the repair text would change the repair cache keys.
+- Softening D-25 to match what the .NET parser did (CONTEXT D-10, IN-07): the parse boundary was made to match D-25 instead.
 
 ---
 
