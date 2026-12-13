@@ -85,7 +85,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. The generator cannot produce a recipient name that contains ` - `. A test asserts that no skeleton or dataset recipient name contains it, and `docs/DANFE-MAPPING.md` records the limit under the recipient-name assumption. Prompt `extract-003` is unchanged.
   2. A twin's `barcode_unreadable` tag is set or cleared from its own `barcode_readable` flag and never inherited from its base, as a test with an unreadable base and a readable twin shows.
-  3. Either `carimbo-datagen build` and `check` run without importing the scan stack (numpy, pypdfium2, zxing-cpp, Pillow, reportlab), as a test shows, or the `cli.py` docstring no longer claims they do.
+  3. Either `carimbo-datagen build` and `check` run without importing pypdfium2, zxing-cpp or reportlab, which only the dataset twins need, as a test shows (fpdf2 loads numpy and Pillow for the DANFE itself), or the `cli.py` docstring no longer claims they do.
   4. Phase 4 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `04-REVIEW-DISPOSITION.md`. A finding whose fix would change dataset-001 bytes is closed with that reason. The ledger reads `open: 0`.
   5. `just datagen-check` and `just dataset-check` pass: `data/skeleton` and `data/dataset` regenerate byte-identical to the `v1.0` tag.
 **Phase end:** ships from branch `gsd/phase-09-generator-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 9:` Verification bullet links `09-VERIFICATION.md`.
