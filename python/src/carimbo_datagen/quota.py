@@ -20,8 +20,6 @@ from typing import Any
 
 from carimbo_datagen.scan import RENDERINGS
 
-DATASET_SEED = 20261022
-
 _REGIMES = ("normal", "simples")
 _LENGTHS = ("short", "medium", "many_items", "multi_page")
 _PAGES = ("single", "multi")

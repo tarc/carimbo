@@ -21,7 +21,8 @@ from typing import Any
 import pytest
 
 from carimbo_datagen import quota
-from carimbo_datagen.quota import DATASET_SEED, QUOTA, plan_cases, select_ci_subset
+from carimbo_datagen.common import DATASET_SEED
+from carimbo_datagen.quota import QUOTA, plan_cases, select_ci_subset
 from carimbo_datagen.scan import RENDERINGS
 
 ROOT = Path(__file__).resolve().parents[2]

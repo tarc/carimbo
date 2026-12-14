@@ -1,7 +1,10 @@
 """Command line for the seeded datasets: ``build`` writes the skeleton, ``check`` proves it current.
 
-``dataset-build`` and ``dataset-check`` do the same for the quota-driven ``data/dataset``
-(``carimbo_datagen.dataset``, imported lazily so the skeleton commands never load the scan stack).
+``dataset-build`` and ``dataset-check`` do the same for the quota-driven ``data/dataset``. They
+import ``carimbo_datagen.dataset`` (and with it ``quota`` and ``scan``) only inside their own
+bodies, so ``build`` and ``check`` never load pypdfium2, zxing-cpp or reportlab, which only the
+dataset twins need (python/tests/test_datagen_imports.py shows it). fpdf2, which renders the DANFE
+itself, loads numpy and Pillow, so no command avoids those two.
 
 ``build`` renders every case through ``build_nfe_xml`` and ``render_danfe`` and writes a manifest
 of per-file SHA-256 values. ``check`` regenerates into a temporary directory and compares bytes
@@ -25,9 +28,9 @@ from typing import Annotated, Any
 
 import typer
 
+from carimbo_datagen.common import DATASET_SEED
 from carimbo_datagen.danfe import render_danfe
 from carimbo_datagen.nfe_xml import build_nfe_xml
-from carimbo_datagen.quota import DATASET_SEED
 from carimbo_datagen.spec import CASE_IDS, MASTER_SEED, CaseSpec, build_case_spec
 
 DATASET = "skeleton"

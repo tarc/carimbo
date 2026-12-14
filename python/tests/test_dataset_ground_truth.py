@@ -19,8 +19,9 @@ from typing import Any
 import pytest
 
 from carimbo_datagen.cli import _expected
+from carimbo_datagen.common import DATASET_SEED
 from carimbo_datagen.dataset_spec import build_dataset_spec
-from carimbo_datagen.quota import DATASET_SEED, plan_cases
+from carimbo_datagen.quota import plan_cases
 from carimbo_evals.grader import load_schema_validator
 from carimbo_evals.ground_truth import invoice_from_xml
 from carimbo_models.generated import Invoice
