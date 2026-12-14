@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from carimbo_datagen import dataset
+from carimbo_datagen import dataset, dataset_spec
 from carimbo_datagen.spec import MASTER_SEED, build_case_spec
 
 
@@ -50,3 +50,24 @@ def test_entry_sets_and_clears_barcode_unreadable_from_its_own_flag(
 
     assert entry["barcode_readable"] is flag
     assert ("barcode_unreadable" in entry["tags"]) is (not flag)
+
+
+@pytest.mark.parametrize(
+    ("item_count", "tag"),
+    [
+        (1, "short"),
+        (8, "short"),
+        (9, "medium"),
+        (25, "medium"),
+        (26, "many_items"),
+        (80, "many_items"),
+    ],
+)
+def test_length_tag_follows_the_quota_band_boundaries(item_count: int, tag: str) -> None:
+    assert dataset._length_tag(item_count) == tag
+
+
+def test_the_st_code_set_is_the_ordered_tuple_the_spec_rng_samples_from() -> None:
+    assert dataset_spec.ST_CODES == ("10", "30", "51", "70")
+    assert isinstance(dataset_spec.ST_CODES, tuple)
+    assert not hasattr(dataset, "_ST_CODES")
