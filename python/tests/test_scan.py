@@ -14,6 +14,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_raw
 import pytest
 from PIL import Image
+from reportlab import rl_config
 
 from carimbo_datagen import scan
 
@@ -171,6 +172,29 @@ def test_writing_a_pdf_restores_source_date_epoch(monkeypatch: pytest.MonkeyPatc
     monkeypatch.delenv("SOURCE_DATE_EPOCH")
     with pytest.raises(ValueError):
         scan.write_image_only_pdf([page, page], [(595.2756, 841.8898)])
+    assert "SOURCE_DATE_EPOCH" not in os.environ
+
+
+@pytest.mark.parametrize("value", [1, 0])
+def test_writing_a_pdf_restores_the_reportlab_a85_setting(
+    monkeypatch: pytest.MonkeyPatch, value: int
+) -> None:
+    monkeypatch.setattr(rl_config, "useA85", value)
+    _white_pdf()
+    assert rl_config.useA85 == value
+
+    page = Image.new("L", (1654, 2339), 255)
+    with pytest.raises(ValueError):  # two pages, one size: zip(strict=True) raises in the scope
+        scan.write_image_only_pdf([page, page], [(595.2756, 841.8898)])
+    assert rl_config.useA85 == value
+
+
+def test_the_pin_tolerates_a_block_that_clears_source_date_epoch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
+    with scan._pinned_pdf_state():  # pyright: ignore[reportPrivateUsage]
+        os.environ.pop("SOURCE_DATE_EPOCH")
     assert "SOURCE_DATE_EPOCH" not in os.environ
 
 
