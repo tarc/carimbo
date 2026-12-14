@@ -33,6 +33,9 @@ SYNTHETIC_MARKER = "SINTETICA"
 _NAME_SUFFIX = f" {SYNTHETIC_MARKER} LTDA"
 _PERSON_SUFFIX = f" {SYNTHETIC_MARKER}"
 _NAME_MAX = 60
+# The DANFE receipt stub prints ``DESTINATARIO: <name> - <address>`` and the extraction rule reads
+# the recipient name up to the first separator (docs/DANFE-MAPPING.md).
+STUB_SEPARATOR = " - "
 _MODEL = 55
 _EMISSION_TYPE = 1
 _BRT = timezone(timedelta(hours=-3))
@@ -372,6 +375,19 @@ def _person_name(fake: Faker) -> str:
     return base[: _NAME_MAX - len(_PERSON_SUFFIX)].rstrip() + _PERSON_SUFFIX
 
 
+def ensure_recipient_name(case_id: str, name: str) -> None:
+    """Raise ``ValueError`` when ``name`` contains the receipt stub's separator.
+
+    The generator refuses a drawn name instead of redrawing it, so the guard consumes no random
+    number and cannot move a committed byte.
+    """
+    if STUB_SEPARATOR in name:
+        raise ValueError(
+            f"{case_id}: recipient name {name!r} contains {STUB_SEPARATOR!r}, "
+            "which the receipt-stub rule would cut short (docs/DANFE-MAPPING.md)"
+        )
+
+
 def _party(fake: Faker, rng: random.Random, *, tax_id: str, name: str) -> PartySpec:
     uf = rng.choice(sorted(IBGE_UF_CODES))
     return PartySpec(
@@ -478,6 +494,7 @@ def build_case_spec(master_seed: int, case_id: str) -> CaseSpec:
     recipient = _recipient(fake, rng, profile.recipient_tax_id_kind)
     while recipient.tax_id == issuer.tax_id or recipient.name == issuer.name:
         recipient = _recipient(fake, rng, profile.recipient_tax_id_kind)
+    ensure_recipient_name(case_id, recipient.name)
     issuer_ie = _ISENTO if profile.issuer_isento else _state_registration(rng)
     recipient_ie = _state_registration(rng) if profile.recipient_has_ie else None
 

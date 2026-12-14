@@ -19,6 +19,8 @@ from carimbo_datagen import spec
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _NS = {"n": "http://www.portalfiscal.inf.br/nfe"}
 _SEPARATOR = " - "
+# U+2013 between spaces: the stub rule does not split on it, so the guard accepts it.
+EN_DASH = chr(0x2013)
 
 
 @pytest.mark.parametrize("directory", ["skeleton", "dataset"])
@@ -50,7 +52,7 @@ def test_the_guard_refuses_the_separator_and_names_the_case(name: str) -> None:
         "ACME- COMERCIO LTDA",
         "",
         "-",
-        "ACME – COMERCIO LTDA",
+        f"ACME {EN_DASH} COMERCIO LTDA",
     ],
 )
 def test_the_guard_accepts_names_without_the_separator(name: str) -> None:
