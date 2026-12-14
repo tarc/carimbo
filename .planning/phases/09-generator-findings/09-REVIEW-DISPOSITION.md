@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "New D-70 sentence cites plan 09-07 without a commit sha"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`ensure_recipient_name` accepts a name that still breaks the stub rule (trailing ` -`)"
   - id: IN-01
     severity: info
@@ -21,22 +21,22 @@ findings:
     title: "README Phase 4 bullet says IN-06 and IN-07 are \"fixed\"; D-70 closes them by note"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The import-isolation test also asserts the committed skeleton is current"
-open: 3
+open: 0
 total: 5
-recorded: 2026-12-14T14:11:36.885Z
+recorded: 2026-12-14T14:48:40.140Z
 ---
 
 # Phase 09: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-04 | info | open | - |
-| WR-01 | warning | open | - (not in the current review) |
+| IN-04 | info | fixed | 09-REVIEW-FIX.md |
+| WR-01 | warning | fixed | 09-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | plan 09-07 (392bd76) (not in the current review) |
 | IN-02 | info | fixed | plan 09-07 (07a57f8) (not in the current review) |
-| IN-03 | info | open | - (not in the current review) |
+| IN-03 | info | fixed | 09-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
