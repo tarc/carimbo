@@ -40,20 +40,29 @@ created: "2026-12-14"
 
 Filled by the planner per task; the requirement-level map is in `10-RESEARCH.md` § Validation Architecture.
 
-| Req | Behavior | Test Type | Automated Command | File Exists | Status |
-|-----|----------|-----------|-------------------|-------------|--------|
-| DEBT-08 | handler attempt sequences → 0 or null | unit | `cd dotnet && dotnet test --project tests/Carimbo.Llm.Tests -- --filter-class Carimbo.Llm.Tests.AnthropicGatewayTests` | partial | ⬜ pending |
-| DEBT-08 | endpoints report `"0.00000000"` for unbilled, null otherwise | unit | `cd dotnet && dotnet test --project tests/Carimbo.Api.Tests` | partial | ⬜ pending |
-| DEBT-08 / IN-08 | runner and summaries: unbilled at 0 with no `cost_cap`; may-be-billed charges `max(reserve, largest)`; `run.json` breakdown; readers tolerate absence | unit | `uv run --project python pytest python/tests/test_runner.py python/tests/test_decision_runner.py python/tests/test_replay.py -q` | partial | ⬜ pending |
-| DEBT-08 | e2e pair through the scripted host | e2e | `uv run --project python pytest python/tests/test_e2e_outage.py -q -m e2e` | ❌ W0 | ⬜ pending |
-| DEBT-09 | host disposes the created gateway, never a supplied instance | unit | `cd dotnet && dotnet test --project tests/Carimbo.Api.Tests -- --filter-class Carimbo.Api.Tests.GatewayDisposalTests` | ❌ W0 | ⬜ pending |
-| DEBT-10 | four endpoint cases; malformed value stops startup without echoing it | unit | `cd dotnet && dotnet test --project tests/Carimbo.Api.Tests -- --filter-class Carimbo.Api.Tests.TracingWiringTests` | partial | ⬜ pending |
-| DEBT-11 | other-table entry reports its version; two tables report `mixed:` | unit | `cd dotnet && dotnet test --project tests/Carimbo.Api.Tests` | ❌ W0 | ⬜ pending |
-| DEBT-11 | published replays and gate unchanged | integration | `just replay-all` and `just replay-gate` | ✅ | ⬜ pending |
-| DEBT-12 | IN-05 rule, IN-09 messages, IN-01/02 mapping | unit | `cd dotnet && dotnet test` | partial | ⬜ pending |
-| DEBT-12 | IN-07 refusal and anchored defaults; IN-04 constant | unit | `uv run --project python pytest python/tests -q` | partial | ⬜ pending |
-| DEBT-14 | justfile argument guard; TracingGatewayTests without `Task.Delay` | unit | `uv run --project python pytest python/tests/test_justfile_args.py -q` / `TracingGatewayTests` filter | ❌ W0 | ⬜ pending |
-| DEBT-17 | frozen evidence byte-identical | git | `git diff --stat v1.0 -- data/dataset evals/reports evals/results evals/fixtures evals/gate` | ✅ | ⬜ pending |
+| Task | Req | Behavior | Test Type | Automated Command | File Exists | Status |
+|------|-----|----------|-----------|-------------------|-------------|--------|
+| 10-01 T1 | DEBT-08 | refused connection on every attempt is provably unbilled | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Llm.Tests -- --filter-class Carimbo.Llm.Tests.AnthropicGatewayTests'` | partial (throwing step added in the task) | ⬜ pending |
+| 10-01 T2 | DEBT-08, DEBT-12, DEBT-14 | attempt-sequence matrix; 408/409 kinds; span tests without sleeps | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Llm.Tests'`; `devenv shell -- just dotnet-check` | partial | ⬜ pending |
+| 10-02 T1 | DEBT-10 | four endpoint cases, scheme://host:port line, malformed value stops startup, loopback receiver | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Api.Tests -- --filter-class Carimbo.Api.Tests.TracingWiringTests'` | partial | ⬜ pending |
+| 10-02 T2 | DEBT-09, DEBT-12 | host disposes created gateways, never a supplied instance | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Api.Tests'`; `devenv shell -- just dotnet-check` | ❌ W0 (GatewayDisposalTests.cs created in the task) | ⬜ pending |
+| 10-03 T1 | DEBT-11 | replay of an entry priced under another table reports it; two tables give `mixed:` | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Api.Tests -- --filter-class Carimbo.Api.Tests.PricingVersionReplayTests'` | ❌ W0 (created in the task) | ⬜ pending |
+| 10-03 T2 | DEBT-11 | decision endpoint follows; helper pinned; gate unchanged | unit, integration | `... --filter-class Carimbo.Llm.Tests.PricingVersionLabelTests`; `devenv shell -- just dotnet-check`; `devenv shell -- just replay-gate` | ❌ W0 (created in the task) | ⬜ pending |
+| 10-04 T1 | DEBT-12 (IN-08) | unknown calls and possibly-paid harness errors charged `max(reserve, largest)`; breakdown in run.json and the run line | unit | `devenv shell -- uv run --project python pytest python/tests/test_runner.py -q` | partial | ⬜ pending |
+| 10-04 T2 | DEBT-08, DEBT-12 | order-free resume; unbilled and may-be-billed branches in runner and summary tests; --resume help | unit | `devenv shell -- uv run --project python pytest python/tests/test_runner.py python/tests/test_decision_runner.py python/tests/test_grader.py python/tests/test_decision_grader.py python/tests/test_replay.py python/tests/test_results.py -q`; `devenv shell -- just py-check` | partial | ⬜ pending |
+| 10-05 T1 | DEBT-12 (IN-05) | AMOUNT_NEGATIVE after a zero-negative scan (precondition) | unit | `devenv shell -- bash -c 'cd dotnet && dotnet test --project tests/Carimbo.Validation.Tests'`; same for `Carimbo.Extraction.Tests` | ❌ W0 (AmountSignRuleTests.cs created in the task) | ⬜ pending |
+| 10-05 T2 | DEBT-12 (IN-05, IN-09) | committed scan guard; parse messages without input | unit | `devenv shell -- bash -c 'CARIMBO_NEGSCAN_CACHE_DIR=.cache/llm uv run --project python pytest python/tests/test_negative_amounts.py -q -s -rs'`; `just dotnet-check`; `just py-check` | ❌ W0 (created in the task) | ⬜ pending |
+| 10-06 T1 | DEBT-14 (IN-03) | keyless recipes refuse a malformed argument; gate green | integration | `devenv shell -- bash -c 'out=$(just replay "a;b" 2>&1) && exit 1; grep -q "does not match pattern" <<<"$out"'`; `devenv shell -- just replay-gate` | ✅ | ⬜ pending |
+| 10-06 T2 | DEBT-14 (IN-03) | every recipe parameter positional and pattern-checked; guard test | unit, e2e | `devenv shell -- uv run --project python pytest python/tests/test_justfile_args.py python/tests/test_repo_layout.py -q`; `... pytest python/tests/test_e2e_live_tier.py python/tests/test_e2e_recipe_replay.py -q -m e2e` | ❌ W0 (test_justfile_args.py created in the task) | ⬜ pending |
+| 10-06 T3 | DEBT-12 (IN-06) | SHA-pinned actions, just 1.58.0, `.env.example` not ignored | unit | `devenv shell -- uv run --project python pytest python/tests/test_repo_layout.py -q`; the `git check-ignore` command | partial | ⬜ pending |
+| 10-07 T1 | DEBT-08 | e2e pair over HTTP: unbilled outage at US$0, may-be-billed stops on the cap | e2e | `devenv shell -- uv run --project python pytest python/tests/test_e2e_unbilled_outage.py -q -m e2e`; Api tests | ❌ W0 (created in the task) | ⬜ pending |
+| 10-07 T2 | DEBT-08 | both endpoints pinned by evidence tests | unit | `devenv shell -- just dotnet-check` | partial | ⬜ pending |
+| 10-08 T1 | DEBT-12 (IN-07) | remote plain-http `--base-url` refused before the key | unit | `devenv shell -- uv run --project python pytest python/tests/test_cli_inputs.py python/tests/test_replay.py python/tests/test_count_misses.py python/tests/test_runner.py python/tests/test_decision_runner.py -q` | ❌ W0 (test_cli_inputs.py created in the task) | ⬜ pending |
+| 10-08 T2 | DEBT-12 (IN-07, IN-04) | anchored defaults; one schema default; contract versions tied to files | unit | `devenv shell -- uv run --project python pytest python/tests/test_cli_inputs.py python/tests/test_contract_golden.py python/tests/test_grader.py -q`; `just py-check` | partial | ⬜ pending |
+| 10-09 T1 | all | D-71 content and figures; docs range D-18 to D-71 | script | the D-71 `python3 -I -c` check; `devenv shell -- just docs-check`; `test_readme_drift.py` | ✅ | ⬜ pending |
+| 10-09 T2 | all | three ledgers at open 0 with commits | script | the ledger `python3 -I -c` check | ✅ | ⬜ pending |
+| 10-10 T1 | all | README Phase 10 narrative, Status row In progress | unit | `devenv shell -- uv run --project python pytest python/tests/test_readme_drift.py python/tests/test_repo_layout.py -q` | ✅ | ⬜ pending |
+| 10-10 T2 | all, DEBT-17 | todos completed; phase gate | gate | `just check`, `just replay-all`, `just replay-gate`, `git diff --quiet v1.0 -- data evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs`, the scan with `.cache/llm` | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -61,11 +70,15 @@ Filled by the planner per task; the requirement-level map is in `10-RESEARCH.md`
 
 ## Wave 0 Requirements
 
-- [ ] `python/tests/test_e2e_outage.py` (marker `e2e`): two scripted-host runs; ScriptedHost `failure` evidence first
-- [ ] `python/tests/test_justfile_args.py`: guard for unquoted `{{ param }}` in shell lines
-- [ ] `dotnet/tests/Carimbo.Api.Tests/GatewayDisposalTests.cs`: dispose-counting fake gateway
-- [ ] Throwing steps in the `RecordingHandler` of `AnthropicGatewayTests.cs`
-- [ ] Pricing-label test class (cache entry seeded with another table's `Cost`)
+Each test file below is created by the task that first needs it (no separate Wave 0 plan):
+
+- [ ] `python/tests/test_e2e_unbilled_outage.py` (marker `e2e`): two scripted-host runs; plan 10-07 Task 1, after the scripted host's `failure.http_attempts`
+- [ ] `python/tests/test_justfile_args.py`: guard for interpolated recipe parameters and missing patterns; plan 10-06 Task 2
+- [ ] `dotnet/tests/Carimbo.Api.Tests/GatewayDisposalTests.cs`: dispose-counting fake gateway; plan 10-02 Task 2
+- [ ] Throwing steps in the `RecordingHandler` of `AnthropicGatewayTests.cs`; plan 10-01 Task 1
+- [ ] `dotnet/tests/Carimbo.Api.Tests/PricingVersionReplayTests.cs` and `dotnet/tests/Carimbo.Llm.Tests/PricingVersionLabelTests.cs`; plan 10-03
+- [ ] `dotnet/tests/Carimbo.Validation.Tests/AmountSignRuleTests.cs` and `python/tests/test_negative_amounts.py`; plan 10-05
+- [ ] `python/tests/test_cli_inputs.py`; plan 10-08 Task 1
 
 ---
 
