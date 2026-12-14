@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -94,6 +94,24 @@ def _spec_tags(plan: BasePlan, spec: CaseSpec, pages: int) -> set[str]:
     if spec.installments:
         tags.add("installments")
     return tags
+
+
+def _twin_tags(base_tags: Iterable[str], rendering: str, severity: str | None) -> set[str]:
+    """A twin's tags: its base's without ``text_layer`` and ``barcode_unreadable``, plus its own."""
+    tags = {t for t in base_tags if t not in ("text_layer", "barcode_unreadable")}
+    tags |= {"image_only", rendering}
+    if severity is not None:
+        tags.add(severity)
+    return tags
+
+
+def _with_barcode_tag(tags: set[str], readable: bool) -> set[str]:
+    """``tags`` with ``barcode_unreadable`` exactly when ``readable`` is False.
+
+    The flag is measured per case (Phase 4 D-09), so a twin never inherits its base's.
+    """
+    tags = tags - {"barcode_unreadable"}
+    return tags if readable else tags | {"barcode_unreadable"}
 
 
 def _check_pages(plan: BasePlan, pages: int) -> None:
@@ -244,9 +262,7 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         xml, base_pdf = base_bytes[twin.base_case]
         _write_twin(seed, twin, spec, xml, base_pdf, out_dir)
         base_entry = entries[twin.base_case]
-        tags = {t for t in base_entry["tags"] if t != "text_layer"} | {"image_only", twin.rendering}
-        if twin.severity is not None:
-            tags.add(twin.severity)
+        tags = _twin_tags(base_entry["tags"], twin.rendering, twin.severity)
         entries[twin.case_id] = _entry(
             twin.case_id,
             out_dir,
@@ -295,8 +311,7 @@ def _entry(
 ) -> dict[str, Any]:
     pdf_path = out_dir / f"{case_id}.pdf"
     readable = barcode_readable(pdf_path.read_bytes(), spec.access_key)
-    if not readable:
-        tags = tags | {"barcode_unreadable"}
+    tags = _with_barcode_tag(tags, readable)
     return {
         "case_id": case_id,
         "xml": f"{case_id}.xml",
