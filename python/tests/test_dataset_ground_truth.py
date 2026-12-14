@@ -18,8 +18,7 @@ from typing import Any
 
 import pytest
 
-from carimbo_datagen.cli import _expected
-from carimbo_datagen.common import DATASET_SEED
+from carimbo_datagen.common import DATASET_SEED, expected_block
 from carimbo_datagen.dataset_spec import build_dataset_spec
 from carimbo_datagen.quota import plan_cases
 from carimbo_evals.grader import load_schema_validator
@@ -82,7 +81,7 @@ def test_expected_blocks_are_recomputed_from_the_quota_plan_never_from_the_xml()
     assert sorted(CASE_IDS) == sorted(planned), "the manifest and the quota plan list other cases"
     for base in plan.bases:
         spec = build_dataset_spec(DATASET_SEED, base)
-        assert CASES[base.case_id]["expected"] == _expected(spec), base.case_id
+        assert CASES[base.case_id]["expected"] == expected_block(spec), base.case_id
     for twin in plan.twins:
         assert CASES[twin.case_id]["expected"] == CASES[twin.base_case]["expected"], twin.case_id
 

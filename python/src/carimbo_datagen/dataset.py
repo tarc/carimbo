@@ -5,10 +5,10 @@ text DANFE writers render it, and ``scan.render_twin`` makes its image-only twin
 byte copy of its base's: the ground truth is the same document, and the runner pairs each PDF with
 a same-stem XML (user-approved amendment of CONTEXT D-06/D-18, 2026-10-22).
 
-Each manifest ``expected`` block comes from ``cli._expected`` of the spec the case was built from,
-never from the generated XML, so the ground-truth gates judge the XML against an independent
-answer. The ``dataset-001`` label is pre-publication until plan 04-07 commits the final bytes
-(CONTEXT D-17, qualified 2026-10-29).
+Each manifest ``expected`` block comes from ``common.expected_block`` of the spec the case was
+built from, never from the generated XML, so the ground-truth gates judge the XML against an
+independent answer. The ``dataset-001`` label is pre-publication until plan 04-07 commits the
+final bytes (CONTEXT D-17, qualified 2026-10-29).
 """
 
 from __future__ import annotations
@@ -20,14 +20,16 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from carimbo_datagen.cli import (
-    _PYTHON_MAJOR_MINOR,
+from carimbo_datagen.common import (
+    GENERATOR_PACKAGES,
     MANIFEST_NAME,
-    _compare_directories,
-    _expected,
-    _render_pdf_atomic,
-    _sha256,
-    _write_atomic,
+    PYTHON_MAJOR_MINOR,
+    SCAN_PACKAGES,
+    compare_directories,
+    expected_block,
+    file_sha256,
+    render_pdf_atomic,
+    write_atomic,
 )
 from carimbo_datagen.dataset_spec import build_dataset_spec
 from carimbo_datagen.nfe_xml import build_nfe_xml
@@ -46,19 +48,6 @@ DATASET = "dataset"
 DATASET_VERSION = "dataset-001"
 AS_OF_DATE = "2026-10-01"
 DEFAULT_DIR = Path("data/dataset")
-_GENERATOR_PACKAGES = (
-    "carimbo",
-    "brazilfiscalreport",
-    "fpdf2",
-    "python-barcode",
-    "faker",
-    "lxml",
-    "pillow",
-    "numpy",
-    "reportlab",
-    "pypdfium2",
-    "zxing-cpp",
-)
 _ST_CODES = frozenset({"10", "30", "51", "70"})
 
 
@@ -128,8 +117,8 @@ def _write_base(seed: int, base: BasePlan, out_dir: Path) -> tuple[CaseSpec, byt
     spec = build_dataset_spec(seed, base)
     xml = build_nfe_xml(spec)
     xml_path, pdf_path = out_dir / f"{base.case_id}.xml", out_dir / f"{base.case_id}.pdf"
-    _write_atomic(xml_path, xml)
-    pages = _render_pdf_atomic(xml, pdf_path)
+    write_atomic(xml_path, xml)
+    pages = render_pdf_atomic(xml, pdf_path)
     _check_pages(base, pages)
     return spec, xml, pdf_path.read_bytes(), pages
 
@@ -138,7 +127,7 @@ def _write_twin(
     seed: int, twin: TwinPlan, spec: CaseSpec, base_xml: bytes, base_pdf: bytes, out_dir: Path
 ) -> None:
     """Write one twin: a byte copy of its base's XML and a degraded image-only PDF."""
-    _write_atomic(out_dir / f"{twin.case_id}.xml", base_xml)
+    write_atomic(out_dir / f"{twin.case_id}.xml", base_xml)
     scan = render_twin(
         base_pdf,
         twin.rendering,
@@ -146,7 +135,7 @@ def _write_twin(
         seed_text=f"{seed}:{twin.case_id}:scan",
         access_key=spec.access_key,
     )
-    _write_atomic(out_dir / f"{twin.case_id}.pdf", scan)
+    write_atomic(out_dir / f"{twin.case_id}.pdf", scan)
 
 
 def build_case_files(seed: int, case_ids: Sequence[str], out_dir: Path) -> None:
@@ -281,9 +270,9 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         "dataset_version": DATASET_VERSION,
         "as_of_date": AS_OF_DATE,
         "master_seed": seed,
-        "python": _PYTHON_MAJOR_MINOR,
+        "python": PYTHON_MAJOR_MINOR,
         "generator": {
-            **{name: version(name) for name in _GENERATOR_PACKAGES},
+            **{name: version(name) for name in (*GENERATOR_PACKAGES, *SCAN_PACKAGES)},
             "scan": scan_parameters(),
         },
         "quota_sha256": quota_sha256(),
@@ -291,7 +280,7 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         "cases": cases,
     }
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    _write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
+    write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
 
     listed = {name for entry in cases for name in (entry["xml"], entry["pdf"])}
     _remove_stale_files(out_dir, previous, listed)
@@ -315,12 +304,12 @@ def _entry(
     return {
         "case_id": case_id,
         "xml": f"{case_id}.xml",
-        "xml_sha256": _sha256(out_dir / f"{case_id}.xml"),
+        "xml_sha256": file_sha256(out_dir / f"{case_id}.xml"),
         "pdf": f"{case_id}.pdf",
-        "pdf_sha256": _sha256(pdf_path),
+        "pdf_sha256": file_sha256(pdf_path),
         "pages": pages,
         "tags": sorted(tags),
-        "expected": _expected(spec),
+        "expected": expected_block(spec),
         "split": split,
         "base_case": base_case,
         "rendering": rendering,
@@ -334,4 +323,4 @@ def check_dataset(seed: int, directory: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         fresh_dir = Path(tmp)
         build_dataset_files(seed, fresh_dir)
-        return _compare_directories(fresh_dir, directory)
+        return compare_directories(fresh_dir, directory)
