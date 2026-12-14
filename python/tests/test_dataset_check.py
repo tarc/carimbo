@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from carimbo_datagen import dataset
+from carimbo_datagen import cli, dataset
 from carimbo_datagen.cli import _compare_directories, app
 
 MISSING = "missing from the committed directory"
@@ -90,3 +90,33 @@ def test_dataset_check_exits_0_with_the_ok_line_when_nothing_differs(
     result = CliRunner().invoke(app, ["dataset-check", "--dir", str(tmp_path)])
     assert result.exit_code == 0
     assert f"ok: {tmp_path} matches a regeneration from seed 20261022" in result.stdout
+
+
+def test_dataset_check_exits_2_with_an_error_line_when_generation_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = "nfe-0001: expected 1 page, the renderer produced 2"
+
+    def raising(seed: int, directory: Path) -> list[str]:
+        raise ValueError(message)
+
+    monkeypatch.setattr(dataset, "check_dataset", raising)
+    result = CliRunner().invoke(app, ["dataset-check", "--dir", str(tmp_path)])
+    assert result.exit_code == 2
+    assert f"error: {message}" in result.stderr
+    assert "ok:" not in result.stdout
+
+
+def test_check_exits_2_with_an_error_line_when_generation_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = "case-003: recipient name 'ACME - COMERCIO LTDA' contains ' - '"
+
+    def raising(seed: int, out_dir: Path, case_ids: object) -> dict[str, object]:
+        raise ValueError(message)
+
+    monkeypatch.setattr(cli, "build_dataset", raising)
+    result = CliRunner().invoke(app, ["check", "--dir", str(tmp_path)])
+    assert result.exit_code == 2
+    assert f"error: {message}" in result.stderr
+    assert "ok:" not in result.stdout
