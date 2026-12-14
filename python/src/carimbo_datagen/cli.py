@@ -237,7 +237,11 @@ def check(
     """Regenerate into a temporary directory and compare every file byte for byte with --dir."""
     with tempfile.TemporaryDirectory() as tmp:
         fresh_dir = Path(tmp)
-        build_dataset(seed, fresh_dir, CASE_IDS)
+        try:
+            build_dataset(seed, fresh_dir, CASE_IDS)
+        except ValueError as error:
+            typer.echo(f"error: {error}", err=True)
+            raise typer.Exit(2) from error
         differing = _compare_directories(fresh_dir, directory)
     if differing:
         for line in differing:
@@ -279,7 +283,11 @@ def dataset_check(
     """Regenerate into a temporary directory and compare every file byte for byte with --dir."""
     from carimbo_datagen import dataset
 
-    differing = dataset.check_dataset(seed, directory)
+    try:
+        differing = dataset.check_dataset(seed, directory)
+    except ValueError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
     if differing:
         for line in differing:
             typer.echo(line, err=True)
