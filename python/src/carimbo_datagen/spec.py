@@ -36,6 +36,8 @@ _NAME_MAX = 60
 # The DANFE receipt stub prints ``DESTINATARIO: <name> - <address>`` and the extraction rule reads
 # the recipient name up to the first separator (docs/DANFE-MAPPING.md).
 STUB_SEPARATOR = " - "
+# What the stub prints before the name: the label ``DESTINATARIO:`` and one space.
+STUB_LABEL = "DESTINATARIO: "
 _MODEL = 55
 _EMISSION_TYPE = 1
 _BRT = timezone(timedelta(hours=-3))
@@ -378,16 +380,17 @@ def _person_name(fake: Faker) -> str:
 def ensure_recipient_name(case_id: str, name: str) -> None:
     """Raise ``ValueError`` when the receipt stub's separator would cut ``name`` short.
 
-    The stub prints ``<name>`` followed by the separator, so the name is refused when it contains
-    the separator or ends with it minus its trailing space (the separator would then start inside
-    the name). The generator refuses a drawn name instead of redrawing it, so the guard consumes no
-    random number and cannot move a committed byte.
+    The stub prints ``DESTINATARIO: <name> - <address>``, so the name is refused when the first
+    separator in the printed text is not the one after it (the separator would start inside the
+    name, at its end or at its start). The generator refuses a drawn name instead of redrawing it,
+    so the guard consumes no random number and cannot move a committed byte.
     """
-    if STUB_SEPARATOR in name or name.endswith(STUB_SEPARATOR.rstrip()):
+    stub = f"{STUB_LABEL}{name}{STUB_SEPARATOR}"
+    if stub.find(STUB_SEPARATOR) != len(stub) - len(STUB_SEPARATOR):
         raise ValueError(
             f"{case_id}: recipient name {name!r} would be cut short by {STUB_SEPARATOR!r} on the "
-            f"receipt stub (it contains the separator or ends with {STUB_SEPARATOR.rstrip()!r}; "
-            "docs/DANFE-MAPPING.md)"
+            "receipt stub (the separator would start inside the name, at its end or at its "
+            "start; docs/DANFE-MAPPING.md)"
         )
 
 

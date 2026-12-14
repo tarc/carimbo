@@ -1,10 +1,10 @@
 """The generator refuses a recipient name that the receipt stub's ` - ` separator would cut short.
 
 The DANFE receipt stub prints ``DESTINATARIO: <name> - <address>`` and the extraction rule reads the
-name up to the first ` - ` (docs/DANFE-MAPPING.md). A drawn name that itself contains the separator
-(or that ends with ` -`, which the separator then starts inside) would make the ground truth
-disagree with that rule, so both spec builders raise instead of redrawing (Phase 2 WR-02,
-DEBT-05, D-04). The negative inputs are synthetic (DECISIONS D-14).
+name up to the first ` - ` (docs/DANFE-MAPPING.md). A drawn name that itself contains the separator,
+ends with ` -` or starts with `- ` (the separator then starts inside the name) would make the
+ground truth disagree with that rule, so both spec builders raise instead of redrawing (Phase 2
+WR-02, DEBT-05, D-04). The negative inputs are synthetic (DECISIONS D-14).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def test_no_committed_recipient_name_contains_the_stub_separator(directory: str)
 
 @pytest.mark.parametrize(
     "name",
-    ["ACME - COMERCIO LTDA", "ANA - SILVA SINTETICA", " - ", "ACME -"],
+    ["ACME - COMERCIO LTDA", "ANA - SILVA SINTETICA", " - ", "ACME -", "-", "- ACME"],
 )
 def test_the_guard_refuses_the_separator_and_names_the_case(name: str) -> None:
     with pytest.raises(ValueError, match="case-x"):
@@ -54,7 +54,7 @@ def test_the_guard_refuses_the_separator_and_names_the_case(name: str) -> None:
         "ACME -COMERCIO LTDA",
         "ACME- COMERCIO LTDA",
         "",
-        "-",
+        "-ACME",
         f"ACME {EN_DASH} COMERCIO LTDA",
     ],
 )
