@@ -4,18 +4,18 @@ milestone: v1.1
 milestone_name: Review debt
 current_phase: 09
 current_phase_name: Generator findings
-status: executing
-stopped_at: Completed 09-05-PLAN.md
-last_updated: "2026-12-14T12:46:15.990Z"
+status: verifying
+stopped_at: Completed 09-06-PLAN.md
+last_updated: "2026-12-14T12:58:22.581Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 execution started
-state_head: 56d42f8d9876b8ec182e40a3ec57364596ca30bb
+state_head: 3839321eb2eccec65163570a5c8521e9a7590bb1
 progress:
   total_phases: 4
   completed_phases: 9
   total_plans: 16
-  completed_plans: 15
-  percent: 94
+  completed_plans: 16
+  percent: 100
 ---
 
 # Project State
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-12-11)
 
 Phase: 09 (Generator findings) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-14 — Phase 09 execution started
 
-Progress: [█████████░] 94%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
@@ -196,6 +196,7 @@ Progress: [█████████░] 94%
 | Phase 09 P03 | 14 min | 2 tasks | 4 files |
 | Phase 09 P04 | 20 min | 2 tasks | 9 files |
 | Phase 09 P05 | 10 min | 2 tasks | 6 files |
+| Phase 09 P06 | 20 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -400,6 +401,7 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-04: moved helpers take public names in common.py; ST_CODES stays the ordered tuple rng.sample draws from; length tag and QUOTA bands share SHORT_MAX_ITEMS and MEDIUM_MAX_ITEMS
 - [Phase 09]: D-70 records the Phase 9 generator findings (refines D-40 and D-41); IN-04 closed won't-fix (nfe-0087 item 12 fully discounted, capping would change dataset-001 bytes); docs-check range now D-18 to D-70
 - [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 twin renderings; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
+- [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
 
 ### Pending Todos
 
@@ -482,8 +484,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T12:46:15.921Z
-Stopped at: Completed 09-05-PLAN.md
+Last session: 2026-12-14T12:58:22.513Z
+Stopped at: Completed 09-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

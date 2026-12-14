@@ -18,9 +18,9 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 
 ### Synthetic data
 
-- [ ] **DEBT-05**: Synthetic recipient names never contain ` - `, asserted by a test, with the limit recorded in `docs/DANFE-MAPPING.md` (Phase 2 WR-02)
-- [ ] **DEBT-06**: A twin's `barcode_unreadable` tag follows its own `barcode_readable` flag and never inherits the base's (Phase 4 WR-04)
-- [ ] **DEBT-07**: The skeleton `carimbo-datagen` commands do not load the scan stack, or the `cli.py` docstring stops claiming they do not (Phase 4 WR-03)
+- [x] **DEBT-05**: Synthetic recipient names never contain ` - `, asserted by a test, with the limit recorded in `docs/DANFE-MAPPING.md` (Phase 2 WR-02)
+- [x] **DEBT-06**: A twin's `barcode_unreadable` tag follows its own `barcode_readable` flag and never inherits the base's (Phase 4 WR-04)
+- [x] **DEBT-07**: The skeleton `carimbo-datagen` commands do not load the scan stack, or the `cli.py` docstring stops claiming they do not (Phase 4 WR-03)
 
 ### Pipeline
 
@@ -35,7 +35,7 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 - [x] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
 - [ ] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
 - [ ] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
-- [ ] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
+- [x] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
 
 ### Frozen evidence and closeout
 
@@ -94,9 +94,9 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-02 | Phase 8 | Complete |
 | DEBT-03 | Phase 8 | Complete |
 | DEBT-04 | Phase 8 | Complete |
-| DEBT-05 | Phase 9 | Pending |
-| DEBT-06 | Phase 9 | Pending |
-| DEBT-07 | Phase 9 | Pending |
+| DEBT-05 | Phase 9 | Complete |
+| DEBT-06 | Phase 9 | Complete |
+| DEBT-07 | Phase 9 | Complete |
 | DEBT-08 | Phase 10 | Pending |
 | DEBT-09 | Phase 10 | Pending |
 | DEBT-10 | Phase 10 | Pending |
@@ -105,7 +105,7 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-13 | Phase 8 | Complete |
 | DEBT-14 | Phase 10 | Pending |
 | DEBT-15 | Phase 11 | Pending |
-| DEBT-16 | Phase 9 | Pending |
+| DEBT-16 | Phase 9 | Complete |
 | DEBT-17 | Phase 11 | Pending |
 | DEBT-18 | Phase 11 | Pending |
 
