@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The guard fixes the trailing edge of the stub name but not the leading edge, and the test accepts `\"-\"`"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: fixed
     title: "README and D-70 describe the guard differently, and the committed-data test checks less than the README says"
   - id: IN-06
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The guard's error message and docstring call the trailing case a separator \"start\" without saying it is the label side that matters"
   - id: IN-04
     severity: info
@@ -35,18 +35,18 @@ findings:
     severity: info
     disposition: fixed
     title: "The import-isolation test also asserts the committed skeleton is current"
-open: 3
+open: 0
 total: 8
-recorded: 2026-12-14T15:49:51.000Z
+recorded: 2026-12-14T15:55:03.473Z
 ---
 
 # Phase 09: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-02 | warning | open | - |
-| IN-05 | info | open | - |
-| IN-06 | info | open | - |
+| WR-02 | warning | fixed | 09-REVIEW-FIX.md |
+| IN-05 | info | fixed | 09-REVIEW-FIX.md |
+| IN-06 | info | fixed | 09-REVIEW-FIX.md |
 | IN-04 | info | fixed | 09-REVIEW-FIX.md (not in the current review) |
 | WR-01 | warning | fixed | 09-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | plan 09-07 (392bd76) (not in the current review) |
