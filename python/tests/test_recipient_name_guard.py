@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 
 from carimbo_datagen import spec
+from carimbo_datagen.dataset_spec import build_dataset_spec
+from carimbo_datagen.quota import plan_cases
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _NS = {"n": "http://www.portalfiscal.inf.br/nfe"}
@@ -65,3 +67,20 @@ def test_build_case_spec_refuses_a_drawn_recipient_name_with_the_separator(
     monkeypatch.setattr(spec, "_person_name", lambda fake: "ACME - COMERCIO LTDA")
     with pytest.raises(ValueError, match="case-003"):
         spec.build_case_spec(spec.MASTER_SEED, "case-003")
+
+
+def test_build_dataset_spec_refuses_a_drawn_recipient_name_with_the_separator(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A CPF recipient draws its name from _person_name; the base carries neither text-shaping
+    # trait, so the drawn name is the last one written.
+    base = next(
+        plan
+        for plan in plan_cases().bases
+        if "cpf_recipient" in plan.traits
+        and "long_text" not in plan.traits
+        and "confusable" not in plan.traits
+    )
+    monkeypatch.setattr(spec, "_person_name", lambda fake: "ACME - COMERCIO LTDA")
+    with pytest.raises(ValueError, match=base.case_id):
+        build_dataset_spec(spec.MASTER_SEED, base)
