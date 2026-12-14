@@ -21,7 +21,6 @@ from carimbo_datagen.quota import plan_cases
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _NS = {"n": "http://www.portalfiscal.inf.br/nfe"}
-_SEPARATOR = " - "
 # U+2013 between spaces: the stub rule does not split on it, so the guard accepts it.
 EN_DASH = chr(0x2013)
 
@@ -35,7 +34,7 @@ def test_no_committed_recipient_name_contains_the_stub_separator(directory: str)
     for path in xml_files:
         node = ET.fromstring(path.read_bytes()).find(".//n:dest/n:xNome", _NS)
         assert node is not None and node.text, f"{path.name}: dest/xNome missing"
-        assert _SEPARATOR not in node.text, f"{path.name}: recipient name {node.text!r}"
+        spec.ensure_recipient_name(path.stem, node.text)
 
 
 @pytest.mark.parametrize(
