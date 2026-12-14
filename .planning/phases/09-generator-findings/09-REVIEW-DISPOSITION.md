@@ -13,13 +13,13 @@ findings:
     title: "D-70 and README call 8 slices \"twin renderings\"; the manifest has 5 renderings"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "README Phase 4 bullet says IN-06 and IN-07 are \"fixed\"; D-70 closes them by note"
   - id: IN-03
     severity: info
     disposition: open
     title: "The import-isolation test also asserts the committed skeleton is current"
-open: 3
+open: 2
 total: 4
 recorded: 2026-12-14T13:03:14.657Z
 ---
@@ -30,7 +30,7 @@ recorded: 2026-12-14T13:03:14.657Z
 |---------|----------|-------------|--------|
 | WR-01 | warning | open | - |
 | IN-01 | info | fixed | plan 09-07 (392bd76) |
-| IN-02 | info | open | - |
+| IN-02 | info | fixed | plan 09-07 (07a57f8) |
 | IN-03 | info | open | - |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
