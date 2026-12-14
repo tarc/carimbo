@@ -378,19 +378,17 @@ def _person_name(fake: Faker) -> str:
 
 
 def ensure_recipient_name(case_id: str, name: str) -> None:
-    """Raise ``ValueError`` when the receipt stub's separator would cut ``name`` short.
+    """Raise ``ValueError`` unless the stub's first separator is the one after ``name``.
 
-    The stub prints ``DESTINATARIO: <name> - <address>``, so the name is refused when the first
-    separator in the printed text is not the one after it (the separator would start inside the
-    name, at its end or at its start). The generator refuses a drawn name instead of redrawing it,
-    so the guard consumes no random number and cannot move a committed byte.
+    The stub prints ``DESTINATARIO: <name> - <address>`` and the extraction rule reads the name
+    up to the first separator, so that is the one property the name must keep. The guard only
+    raises: it consumes no random number and cannot move a committed byte.
     """
     stub = f"{STUB_LABEL}{name}{STUB_SEPARATOR}"
     if stub.find(STUB_SEPARATOR) != len(stub) - len(STUB_SEPARATOR):
         raise ValueError(
-            f"{case_id}: recipient name {name!r} would be cut short by {STUB_SEPARATOR!r} on the "
-            "receipt stub (the separator would start inside the name, at its end or at its "
-            "start; docs/DANFE-MAPPING.md)"
+            f"{case_id}: recipient name {name!r}: the receipt stub would print the separator "
+            f"{STUB_SEPARATOR!r} inside or next to the name (docs/DANFE-MAPPING.md)"
         )
 
 
