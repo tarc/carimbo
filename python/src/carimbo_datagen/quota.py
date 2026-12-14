@@ -20,10 +20,12 @@ from typing import Any
 
 from carimbo_datagen.scan import RENDERINGS
 
-DATASET_SEED = 20261022
-
 _REGIMES = ("normal", "simples")
 _LENGTHS = ("short", "medium", "many_items", "multi_page")
+# The upper item counts of the short and medium strata. The QUOTA bands are written with them and
+# dataset.py derives the length tag from them, so a band and its tag cannot drift apart.
+SHORT_MAX_ITEMS = 8
+MEDIUM_MAX_ITEMS = 25
 _PAGES = ("single", "multi")
 _SPLITS = ("dev", "test")
 _MEI_CELLS = ("simples-short", "simples-medium")
@@ -77,18 +79,19 @@ def _cell(
 
 
 # The slot tuples below are fixed by plans 04-05 to 04-07 and asserted literally by
-# test_dataset_spec.py. Plan 04-07 fixes the eight curve slots (single-page bases, none of them MEI,
-# long_text or confusable, so their twins stay free of those traits):
-# the table fixes case ids, bytes and slice sizes (CONTEXT D-03), so a change of any slot is a
-# reviewed change. The item bands leave 41 to 49 items out on purpose (RESEARCH Pitfall 2: 45
-# one-line items still fit one page, 50 spill to a second).
+# test_dataset_spec.py. The table fixes case ids, bytes and slice sizes (CONTEXT D-03), so a change
+# of any slot is a reviewed change. The item bands leave 41 to 49 items out on purpose (RESEARCH
+# Pitfall 2: 45 one-line items still fit one page, 50 spill to a second).
+#
+# Plan 04-07 fixes the eight curve slots: single-page bases, none of them MEI, long_text or
+# confusable, so their twins stay free of those traits.
 QUOTA: tuple[Cell, ...] = (
     _cell(
         "normal-short",
         "normal",
         "short",
         14,
-        (1, 8),
+        (1, SHORT_MAX_ITEMS),
         "single",
         traits={
             "st_deferral": (0, 3, 5, 9),
@@ -107,7 +110,7 @@ QUOTA: tuple[Cell, ...] = (
         "normal",
         "medium",
         14,
-        (9, 25),
+        (SHORT_MAX_ITEMS + 1, MEDIUM_MAX_ITEMS),
         "single",
         traits={
             "st_deferral": (0, 6, 8, 10),
@@ -125,7 +128,7 @@ QUOTA: tuple[Cell, ...] = (
         "normal",
         "many_items",
         7,
-        (26, 40),
+        (MEDIUM_MAX_ITEMS + 1, 40),
         "single",
         traits={
             "st_deferral": (0, 3),
@@ -159,7 +162,7 @@ QUOTA: tuple[Cell, ...] = (
         "simples",
         "short",
         14,
-        (1, 8),
+        (1, SHORT_MAX_ITEMS),
         "single",
         traits={
             "mixed_tax_codes": (0, 4, 7, 10, 11),
@@ -178,7 +181,7 @@ QUOTA: tuple[Cell, ...] = (
         "simples",
         "medium",
         14,
-        (9, 25),
+        (SHORT_MAX_ITEMS + 1, MEDIUM_MAX_ITEMS),
         "single",
         traits={
             "mixed_tax_codes": (0, 5, 6, 8, 11),
@@ -196,7 +199,7 @@ QUOTA: tuple[Cell, ...] = (
         "simples",
         "many_items",
         7,
-        (26, 40),
+        (MEDIUM_MAX_ITEMS + 1, 40),
         "single",
         traits={
             "mixed_tax_codes": (2, 4),

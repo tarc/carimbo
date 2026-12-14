@@ -45,7 +45,9 @@ PDF_EPOCH = 315532800
 # rotation: degrees; blur: Gaussian sigma in pixels at SCAN_DPI; low_dpi: raster DPI embedded at the
 # full page size. Blur severe was 2.4 until UAT G-04-1 (2026-10-29), where a careful reader misread
 # the item-table digits of nfe-0095 at 220 DPI; the user chose 1.8 on native-resolution previews
-# (CONTEXT D-08: severe is hard but still readable).
+# (CONTEXT D-08: severe is hard but still readable). The evidence and the rejected values are in
+# docs/DECISIONS.md D-41; the measured blur mild and blur severe slices of the published runs are in
+# D-70.
 DEGRADATION: dict[str, dict[str, float]] = {
     "rotation": {"mild": 1.0, "severe": 3.5},
     "blur": {"mild": 1.2, "severe": 1.8},
@@ -102,17 +104,25 @@ def page_sizes(pdf: bytes) -> list[tuple[float, float]]:
 
 
 @contextmanager
-def _pinned_source_date_epoch() -> Iterator[None]:
-    """Set SOURCE_DATE_EPOCH to ``PDF_EPOCH`` for the block, then restore the caller's state."""
-    previous = os.environ.get("SOURCE_DATE_EPOCH")
+def _pinned_pdf_state() -> Iterator[None]:
+    """Pin ``SOURCE_DATE_EPOCH`` to ``PDF_EPOCH`` and reportlab's ``useA85`` to 0 for the block.
+
+    The caller's values of both are restored on a normal exit and on an exception. The generator
+    runs in a single thread: the pin rewrites process-global state and is not thread-safe, and there
+    is no lock.
+    """
+    previous_epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    previous_a85 = rl_config.useA85
     os.environ["SOURCE_DATE_EPOCH"] = str(PDF_EPOCH)
+    rl_config.useA85 = 0  # the default wraps the JPEG in ASCII85 (+25%)
     try:
         yield
     finally:
-        if previous is None:
-            del os.environ["SOURCE_DATE_EPOCH"]
+        rl_config.useA85 = previous_a85
+        if previous_epoch is None:
+            os.environ.pop("SOURCE_DATE_EPOCH", None)
         else:
-            os.environ["SOURCE_DATE_EPOCH"] = previous
+            os.environ["SOURCE_DATE_EPOCH"] = previous_epoch
 
 
 def write_image_only_pdf(
@@ -121,9 +131,8 @@ def write_image_only_pdf(
     quality: int = JPEG_QUALITY,
 ) -> bytes:
     """Wrap ``pages`` (mode ``L``) as full-page grayscale JPEG images in one reportlab PDF."""
-    rl_config.useA85 = 0  # the default wraps the JPEG in ASCII85 (+25%)
     buffer = io.BytesIO()
-    with _pinned_source_date_epoch():
+    with _pinned_pdf_state():
         pdf = canvas.Canvas(buffer, pagesize=sizes[0], invariant=1, pageCompression=0)
         for page, (width, height) in zip(pages, sizes, strict=True):
             pdf.setPageSize((width, height))

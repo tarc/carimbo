@@ -1,7 +1,10 @@
 """Command line for the seeded datasets: ``build`` writes the skeleton, ``check`` proves it current.
 
-``dataset-build`` and ``dataset-check`` do the same for the quota-driven ``data/dataset``
-(``carimbo_datagen.dataset``, imported lazily so the skeleton commands never load the scan stack).
+``dataset-build`` and ``dataset-check`` do the same for the quota-driven ``data/dataset``. They
+import ``carimbo_datagen.dataset`` (and with it ``quota`` and ``scan``) only inside their own
+bodies, so ``build`` and ``check`` never load pypdfium2, zxing-cpp or reportlab, which only the
+dataset twins need (python/tests/test_datagen_imports.py shows it). fpdf2, which renders the DANFE
+itself, loads numpy and Pillow, so no command avoids those two.
 
 ``build`` renders every case through ``build_nfe_xml`` and ``render_danfe`` and writes a manifest
 of per-file SHA-256 values. ``check`` regenerates into a temporary directory and compares bytes
@@ -14,9 +17,7 @@ identical on every machine that has the pinned generator packages.
 
 from __future__ import annotations
 
-import hashlib
 import json
-import os
 import tempfile
 from collections.abc import Sequence
 from importlib.metadata import version
@@ -25,10 +26,19 @@ from typing import Annotated, Any
 
 import typer
 
-from carimbo_datagen.danfe import render_danfe
+from carimbo_datagen.common import (
+    DATASET_SEED,
+    GENERATOR_PACKAGES,
+    MANIFEST_NAME,
+    PYTHON_MAJOR_MINOR,
+    compare_directories,
+    expected_block,
+    file_sha256,
+    render_pdf_atomic,
+    write_atomic,
+)
 from carimbo_datagen.nfe_xml import build_nfe_xml
-from carimbo_datagen.quota import DATASET_SEED
-from carimbo_datagen.spec import CASE_IDS, MASTER_SEED, CaseSpec, build_case_spec
+from carimbo_datagen.spec import CASE_IDS, MASTER_SEED, build_case_spec
 
 DATASET = "skeleton"
 DATASET_VERSION = "skeleton-002"
@@ -36,16 +46,6 @@ DATASET_VERSION = "skeleton-002"
 # within 2026-01-01 .. 2026-09-30, so no case trips the future-date rule.
 AS_OF_DATE = "2026-10-01"
 DEFAULT_DIR = Path("data/skeleton")
-MANIFEST_NAME = "manifest.json"
-_PYTHON_MAJOR_MINOR = "3.12"
-_GENERATOR_PACKAGES = (
-    "carimbo",
-    "brazilfiscalreport",
-    "fpdf2",
-    "python-barcode",
-    "faker",
-    "lxml",
-)
 _TAGS = {
     "case-001": ["csosn_101", "numeric_cnpj", "simples_nacional", "single_page"],
     "case-002": [
@@ -70,59 +70,6 @@ app = typer.Typer(
     add_completion=False,
     help="Seeded synthetic NF-e dataset generator: build the skeleton cases and check them.",
 )
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _write_atomic(path: Path, data: bytes) -> None:
-    """Write via a temporary sibling then ``os.replace``, so no half-written file is ever left."""
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(data)
-    os.replace(tmp, path)
-
-
-def _render_pdf_atomic(xml: bytes, pdf_path: Path) -> int:
-    tmp = pdf_path.with_name(pdf_path.name + ".tmp")
-    pages = render_danfe(xml, tmp)
-    os.replace(tmp, pdf_path)
-    return pages
-
-
-def _expected(spec: CaseSpec) -> dict[str, Any]:
-    """What the extraction of this case must contain, computed from the spec alone.
-
-    Never derived by reading the XML back: tests compare an independent XML reader against it.
-    """
-    return {
-        "item_count": len(spec.items),
-        "installment_count": len(spec.installments),
-        "invoice_total": f"{spec.invoice_total:.2f}",
-        "issuer_cnpj": spec.issuer.tax_id,
-        "recipient_tax_id": spec.recipient.tax_id,
-        "recipient_tax_id_kind": spec.recipient_tax_id_kind,
-        "regime": spec.regime,
-    }
-
-
-def _compare_directories(fresh_dir: Path, directory: Path) -> list[str]:
-    """One line per file that is missing, extra or byte-different, in sorted name order."""
-    fresh = {path.name: path for path in fresh_dir.iterdir() if path.is_file()}
-    committed = (
-        {path.name: path for path in directory.iterdir() if path.is_file()}
-        if directory.is_dir()
-        else {}
-    )
-    differing: list[str] = []
-    for name in sorted(fresh.keys() | committed.keys()):
-        if name not in committed:
-            differing.append(f"{directory / name}: missing from the committed directory")
-        elif name not in fresh:
-            differing.append(f"{directory / name}: not produced by a regeneration")
-        elif fresh[name].read_bytes() != committed[name].read_bytes():
-            differing.append(f"{directory / name}: bytes differ from a regeneration")
-    return differing
 
 
 def _existing_cases(manifest_path: Path, header: dict[str, Any]) -> list[dict[str, Any]]:
@@ -161,8 +108,8 @@ def build_dataset(seed: int, out_dir: Path, case_ids: Sequence[str]) -> dict[str
         "dataset_version": DATASET_VERSION,
         "as_of_date": AS_OF_DATE,
         "master_seed": seed,
-        "python": _PYTHON_MAJOR_MINOR,
-        "generator": {name: version(name) for name in _GENERATOR_PACKAGES},
+        "python": PYTHON_MAJOR_MINOR,
+        "generator": {name: version(name) for name in GENERATOR_PACKAGES},
     }
     manifest_path = out_dir / MANIFEST_NAME
     kept: list[dict[str, Any]] = []
@@ -178,24 +125,24 @@ def build_dataset(seed: int, out_dir: Path, case_ids: Sequence[str]) -> dict[str
         spec = build_case_spec(seed, case_id)
         xml = build_nfe_xml(spec)
         xml_name, pdf_name = f"{case_id}.xml", f"{case_id}.pdf"
-        _write_atomic(out_dir / xml_name, xml)
-        pages = _render_pdf_atomic(xml, out_dir / pdf_name)
+        write_atomic(out_dir / xml_name, xml)
+        pages = render_pdf_atomic(xml, out_dir / pdf_name)
         built.append(
             {
                 "case_id": case_id,
                 "xml": xml_name,
-                "xml_sha256": _sha256(out_dir / xml_name),
+                "xml_sha256": file_sha256(out_dir / xml_name),
                 "pdf": pdf_name,
-                "pdf_sha256": _sha256(out_dir / pdf_name),
+                "pdf_sha256": file_sha256(out_dir / pdf_name),
                 "pages": pages,
                 "tags": _TAGS[case_id],
-                "expected": _expected(spec),
+                "expected": expected_block(spec),
             }
         )
     cases = sorted(kept + built, key=lambda entry: str(entry["case_id"]))
     manifest: dict[str, Any] = {**header, "cases": cases}
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    _write_atomic(manifest_path, text.encode("utf-8"))
+    write_atomic(manifest_path, text.encode("utf-8"))
     return {**header, "cases": built}
 
 
@@ -234,8 +181,12 @@ def check(
     """Regenerate into a temporary directory and compare every file byte for byte with --dir."""
     with tempfile.TemporaryDirectory() as tmp:
         fresh_dir = Path(tmp)
-        build_dataset(seed, fresh_dir, CASE_IDS)
-        differing = _compare_directories(fresh_dir, directory)
+        try:
+            build_dataset(seed, fresh_dir, CASE_IDS)
+        except ValueError as error:
+            typer.echo(f"error: {error}", err=True)
+            raise typer.Exit(2) from error
+        differing = compare_directories(fresh_dir, directory)
     if differing:
         for line in differing:
             typer.echo(line, err=True)
@@ -276,7 +227,11 @@ def dataset_check(
     """Regenerate into a temporary directory and compare every file byte for byte with --dir."""
     from carimbo_datagen import dataset
 
-    differing = dataset.check_dataset(seed, directory)
+    try:
+        differing = dataset.check_dataset(seed, directory)
+    except ValueError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
     if differing:
         for line in differing:
             typer.echo(line, err=True)

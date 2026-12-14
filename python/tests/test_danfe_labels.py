@@ -291,6 +291,7 @@ def test_the_name_box_prints_the_homologation_notice_and_the_stub_prints_the_nam
     assert "RECEBEMOS DE" in page
     recipient = _collapse(_xml_text(case_id, ".//n:dest/n:xNome"))
     assert f"DESTINATARIO: {recipient} - " in page
+    assert " - " not in recipient
 
 
 @pytest.mark.parametrize("case_id", _CASE_IDS)

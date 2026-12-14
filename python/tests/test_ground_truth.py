@@ -1,8 +1,8 @@
 """The Python XML reader against the spec-derived manifest, and the mapping rules in isolation.
 
 The manifest ``expected`` blocks are computed from the ``CaseSpec`` without reading any XML
-(``carimbo_datagen.cli._expected``), so agreement with ``invoice_from_xml`` is evidence that the
-generator and the reader, written separately, follow the same documented mapping
+(``carimbo_datagen.common.expected_block``), so agreement with ``invoice_from_xml`` is evidence
+that the generator and the reader, written separately, follow the same documented mapping
 (docs/DANFE-MAPPING.md).
 """
 
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from carimbo_datagen.cli import _expected
+from carimbo_datagen.common import expected_block
 from carimbo_datagen.spec import CASE_IDS, MASTER_SEED, build_case_spec
 from carimbo_evals.ground_truth import invoice_from_xml
 from carimbo_models.generated import Invoice
@@ -58,7 +58,7 @@ def test_manifest_expected_blocks_are_the_spec_computation() -> None:
     cases = _cases()
     assert list(cases) == list(CASE_IDS)
     for case_id in CASE_IDS:
-        assert cases[case_id]["expected"] == _expected(build_case_spec(MASTER_SEED, case_id))
+        assert cases[case_id]["expected"] == expected_block(build_case_spec(MASTER_SEED, case_id))
 
 
 def test_manifest_carries_the_version_the_as_of_date_and_the_tags() -> None:

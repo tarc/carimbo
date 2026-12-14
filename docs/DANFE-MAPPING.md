@@ -80,6 +80,7 @@ These XML values are not printed, so they are not in the target and no field is 
 - **CST 60 is treated as not taxed.** The item ICMS amount must be `0.00` for it, as for the other codes in that family.
 - **The IPI base equals the item total.** The DANFE has no IPI base column, so `ipi_amount` is checked against `items[].total` times `ipi_rate`.
 - **The recipient name comes from the receipt stub.** BrazilFiscalReport prints the homologation notice in the DESTINATÁRIO / REMETENTE name box whenever `ide/tpAmb` is 2. Every synthetic case is a homologation document (D-14), so `dest/xNome` is printed only in the RECEBEMOS DE stub. A production DANFE (`tpAmb` 1) prints the name in the box.
+  - The stub rule (the name runs up to the first ` - `) would cut short a legal name that itself contains ` - `, for example `ACME - COMERCIO LTDA`. The synthetic generator refuses such a name, and any name the stub's first separator would cut short, including one that ends with ` -` or starts with `- ` (`ensure_recipient_name` raises `ValueError`), so the dataset never exercises that case. Real DANFEs can carry such names; a robust rule would anchor on the end of the address instead (`, CNPJ:` or `, CPF:`), which needs a new prompt version and is out of scope while `extract-003` is frozen (D-70).
 - **IE is kept as printed.** `ISENTO` stays `ISENTO`, and a blank cell is null.
 - **Dates are the printed local date.** There is no time zone conversion.
 - **Quantities and unit prices keep four decimals**, matching the DANFE; they are not rounded to cents.

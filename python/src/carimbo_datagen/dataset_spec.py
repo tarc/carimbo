@@ -36,6 +36,7 @@ from carimbo_datagen.spec import (
     _party,
     _recipient,
     _state_registration,
+    ensure_recipient_name,
     installment_plan,
 )
 
@@ -78,7 +79,9 @@ DATASET_GOODS: tuple[tuple[str, str, str], ...] = (
 # One family per invoice by construction (RESEARCH Pitfall 7): Normal bases draw CSTs, Simples
 # bases CSOSNs. The ST pool is reachable only through the st_deferral trait.
 _NORMAL_CODES: tuple[str, ...] = ("00", "20", "90", "40", "41", "50", "60")
-_ST_CODES: tuple[str, ...] = ("10", "30", "51", "70")
+# The one definition of the ST code set: rng.sample draws from it, so its order is part of the RNG
+# stream and it stays a tuple; dataset.py tags st_deferral from it.
+ST_CODES: tuple[str, ...] = ("10", "30", "51", "70")
 _SIMPLES_CODES: tuple[str, ...] = ("101", "102", "103", "300", "400", "500", "900")
 # An MEI issuer (CRT 4) is on the simplified regime: no credit, no ST, no other-state codes.
 _MEI_CODES: tuple[str, ...] = ("102", "103", "400")
@@ -189,7 +192,7 @@ def _item_codes(rng: random.Random, plan: BasePlan, count: int) -> list[str]:
     else:
         codes = [rng.choice(pool)] * count
     if "st_deferral" in plan.traits:
-        st_chosen = rng.sample(_ST_CODES, rng.randint(1, 2))
+        st_chosen = rng.sample(ST_CODES, rng.randint(1, 2))
         # A non-empty subset; with two or more items it is a proper one, so the codes mix.
         size = rng.randint(1, count - 1) if count >= 2 else 1
         for position in rng.sample(range(count), size):
@@ -239,6 +242,8 @@ def build_dataset_spec(master_seed: int, plan: BasePlan) -> CaseSpec:
                     kind == "cnpj",
                 ),
             )
+    # After the last rewrite of the recipient name (draw, confusable, long_text).
+    ensure_recipient_name(plan.case_id, recipient.name)
     # The NF-e XSD pattern for CEP is eight digits: the dataset writes them without the hyphen.
     issuer = _plain_cep(issuer)
     recipient = _plain_cep(recipient)

@@ -21,8 +21,9 @@ import pypdfium2 as pdfium
 import pytest
 
 from carimbo_datagen import quota
+from carimbo_datagen.common import DATASET_SEED
 from carimbo_datagen.dataset_spec import build_dataset_spec
-from carimbo_datagen.quota import DATASET_SEED, QUOTA, BasePlan, assign_splits, plan_cases
+from carimbo_datagen.quota import QUOTA, BasePlan, assign_splits, plan_cases
 from carimbo_datagen.scan import RENDERINGS
 from carimbo_datagen.spec import CaseSpec
 

@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 9
-current_phase_name: Generator findings
+current_phase: 10
+current_phase_name: Pipeline findings
 status: planning
-stopped_at: Phase 08 complete, ready to plan Phase 9
-last_updated: "2026-12-11T21:27:13.077Z"
-last_activity: 2026-12-11
-last_activity_desc: "Phase 08 shipped as PR #19"
-state_head: b78364da2970828ae1a824e3a69b270517588b7c
+stopped_at: Phase 09 complete, ready to plan Phase 10
+last_updated: "2026-12-14T16:21:20.858Z"
+last_activity: 2026-12-14
+last_activity_desc: "Phase 09 shipped as PR #20"
+state_head: 1a447cc3bc3a5fbd1a12724bf2c80f8178d58353
 progress:
   total_phases: 4
-  completed_phases: 9
-  total_plans: 10
-  completed_plans: 10
+  completed_phases: 10
+  total_plans: 17
+  completed_plans: 17
   percent: 100
 ---
 
@@ -22,17 +22,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-11)
+See: .planning/PROJECT.md (updated 2026-12-14)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 9 — Generator findings
+**Current focus:** Phase 10 — Pipeline findings
 
 ## Current Position
 
-Phase: 9 — Generator findings
+Phase: 10 — Pipeline findings
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-11 -- Phase 08 shipped as PR #19
+Last activity: 2026-12-14 -- Phase 09 shipped as PR #20
 
 Progress: [██████████] 100%
 
@@ -40,7 +40,7 @@ Progress: [██████████] 100%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 124
+- Total plans completed: 131
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -57,6 +57,7 @@ Progress: [██████████] 100%
 | 06 | 21 | - | - |
 | 07 | 15 | - | - |
 | 08 | 10 | - | - |
+| 09 | 7 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -191,6 +192,13 @@ Progress: [██████████] 100%
 | Phase 08 P08 | 10 min | 2 tasks | 8 files |
 | Phase 08 P09 | 25 min | 2 tasks | 8 files |
 | Phase 08 P10 | 25 min | 2 tasks | 3 files |
+| Phase 09 P01 | 20 min | 2 tasks | 9 files |
+| Phase 09 P02 | 12 min | 2 tasks | 5 files |
+| Phase 09 P03 | 14 min | 2 tasks | 4 files |
+| Phase 09 P04 | 20 min | 2 tasks | 9 files |
+| Phase 09 P05 | 10 min | 2 tasks | 6 files |
+| Phase 09 P06 | 20 min | 2 tasks | 6 files |
+| Phase 09 P07 | 8 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -387,20 +395,26 @@ Recent decisions affecting current work:
 - [Phase 08]: D-03 (plan 08-07): human replied accept-preexisting; the 3 skeleton-20261008T001300Z schema-valid differences (published True/True, new and old False/False) predate Phase 8
 - [Phase 08]: D-69 recorded as one record (grader strictness and parse boundary, refines D-42 and D-25); label stays grader-003; D-40 keeps its claim
 - [Phase 08]: 08-10: Phase 8 README opening ends with a verification sentence true both before and after re-verification; docs/DECISIONS.md untouched (D-69 already names the oversized-amount difference)
+- [Phase 09]: DATASET_SEED lives in carimbo_datagen/common.py (D-01); the cli.py docstring claims only what the fresh-interpreter test shows (D-02)
+- [Phase 09]: check maps a build_dataset ValueError to error: <message> and exit 2, for parity with dataset-check (RESEARCH open question 3)
+- [Phase 09]: 09-02: ensure_recipient_name refuses (raises ValueError) a recipient name containing ' - ' in both spec builders instead of redrawing; no random draw, committed bytes and extract-003 unchanged
+- [Phase 09]: 09-03: a case's barcode_unreadable tag is derived from its own barcode_readable flag (_twin_tags, _with_barcode_tag); a twin never inherits its base's
+- [Phase 09]: 09-03: _pinned_pdf_state scopes SOURCE_DATE_EPOCH and rl_config.useA85, restores both on every exit; single-thread assumption documented, no lock
+- [Phase 09]: 09-04: moved helpers take public names in common.py; ST_CODES stays the ordered tuple rng.sample draws from; length tag and QUOTA bands share SHORT_MAX_ITEMS and MEDIUM_MAX_ITEMS
+- [Phase 09]: D-70 records the Phase 9 generator findings (refines D-40 and D-41); IN-04 closed won't-fix (nfe-0087 item 12 fully discounted, capping would change dataset-001 bytes); docs-check range now D-18 to D-70
+- [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 rendering and severity slices of the twins; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
+- [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
+- [Phase 09]: Plan 09-07: D-70 corrected in place (not superseded) because it had not reached origin/main; no figure or rule changed; reading guide records the correction
 
 ### Pending Todos
 
 - [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
-- [2026-12-03] [general] Phase 2 WR-02: recipient-name rule truncates names that contain a spaced hyphen — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-02-recipient-name-rule-truncates-names-that-conta.md)
 - [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
 - [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
 - [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
 - [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
 - [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
 - [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
-- [2026-12-03] [general] Phase 4 open review info findings IN-01 to IN-08 — [todo file](.planning/todos/pending/2026-12-03-phase-4-open-review-info-findings-in-01-to-in-08.md)
-- [2026-12-03] [general] Phase 4 WR-03: cli.py docstring claims a lazy import that does not happen — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-03-cli-py-docstring-claims-a-lazy-import-that-doe.md)
-- [2026-12-03] [general] Phase 4 WR-04: twin tags inherit barcode_unreadable from the base — [todo file](.planning/todos/pending/2026-12-03-phase-4-wr-04-twin-tags-inherit-barcode-unreadable-from-the.md)
 
 ### Blockers/Concerns
 
@@ -473,8 +487,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:58:35.306Z
-Stopped at: Phase 08 complete, ready to plan Phase 9
+Last session: 2026-12-14T14:06:33.889Z
+Stopped at: Phase 09 complete, ready to plan Phase 10
 Resume file: None
 
 ## Operator Next Steps

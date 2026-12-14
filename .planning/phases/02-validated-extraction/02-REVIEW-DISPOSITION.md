@@ -9,7 +9,7 @@ findings:
     title: "Two of the totals-label assertions cannot fail, so the \"labels stay honest\" guard is weaker than advertised"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The recipient-name rule (\"up to the ` - ` that starts the address\") is ambiguous for names containing ` - `, and no test covers it"
   - id: IN-01
     severity: info
@@ -63,7 +63,7 @@ findings:
     severity: critical
     disposition: fixed
     title: "A `null` element in `items` or `installments` passes parsing and crashes the validator, so the endpoint returns 500"
-open: 3
+open: 2
 total: 15
 recorded: 2026-10-08T23:50:59.170Z
 ---
@@ -73,7 +73,7 @@ recorded: 2026-10-08T23:50:59.170Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-01 | warning | fixed | plan 08-02 (84b366f, c9e10f9) |
-| WR-02 | warning | open | - |
+| WR-02 | warning | fixed | plan 09-02 (b859ed9, 0e3500e) |
 | IN-01 | info | fixed | plan 08-02 (11b8244) |
 | IN-02 | info | fixed | plan 08-06 (b24b9b3) |
 | IN-03 | info | fixed | plan 08-02 (11b8244) |

@@ -5,33 +5,37 @@ text DANFE writers render it, and ``scan.render_twin`` makes its image-only twin
 byte copy of its base's: the ground truth is the same document, and the runner pairs each PDF with
 a same-stem XML (user-approved amendment of CONTEXT D-06/D-18, 2026-10-22).
 
-Each manifest ``expected`` block comes from ``cli._expected`` of the spec the case was built from,
-never from the generated XML, so the ground-truth gates judge the XML against an independent
-answer. The ``dataset-001`` label is pre-publication until plan 04-07 commits the final bytes
-(CONTEXT D-17, qualified 2026-10-29).
+Each manifest ``expected`` block comes from ``common.expected_block`` of the spec the case was
+built from, never from the generated XML, so the ground-truth gates judge the XML against an
+independent answer. The ``dataset-001`` label is pre-publication until plan 04-07 commits the
+final bytes (CONTEXT D-17, qualified 2026-10-29).
 """
 
 from __future__ import annotations
 
 import json
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from carimbo_datagen.cli import (
-    _PYTHON_MAJOR_MINOR,
+from carimbo_datagen.common import (
+    GENERATOR_PACKAGES,
     MANIFEST_NAME,
-    _compare_directories,
-    _expected,
-    _render_pdf_atomic,
-    _sha256,
-    _write_atomic,
+    PYTHON_MAJOR_MINOR,
+    SCAN_PACKAGES,
+    compare_directories,
+    expected_block,
+    file_sha256,
+    render_pdf_atomic,
+    write_atomic,
 )
-from carimbo_datagen.dataset_spec import build_dataset_spec
+from carimbo_datagen.dataset_spec import ST_CODES, build_dataset_spec
 from carimbo_datagen.nfe_xml import build_nfe_xml
 from carimbo_datagen.quota import (
+    MEDIUM_MAX_ITEMS,
+    SHORT_MAX_ITEMS,
     BasePlan,
     TwinPlan,
     assign_splits,
@@ -46,26 +50,12 @@ DATASET = "dataset"
 DATASET_VERSION = "dataset-001"
 AS_OF_DATE = "2026-10-01"
 DEFAULT_DIR = Path("data/dataset")
-_GENERATOR_PACKAGES = (
-    "carimbo",
-    "brazilfiscalreport",
-    "fpdf2",
-    "python-barcode",
-    "faker",
-    "lxml",
-    "pillow",
-    "numpy",
-    "reportlab",
-    "pypdfium2",
-    "zxing-cpp",
-)
-_ST_CODES = frozenset({"10", "30", "51", "70"})
 
 
 def _length_tag(item_count: int) -> str:
-    if item_count <= 8:
+    if item_count <= SHORT_MAX_ITEMS:
         return "short"
-    if item_count <= 25:
+    if item_count <= MEDIUM_MAX_ITEMS:
         return "medium"
     return "many_items"
 
@@ -83,7 +73,7 @@ def _spec_tags(plan: BasePlan, spec: CaseSpec, pages: int) -> set[str]:
         tags.add("cpf_recipient")
     elif not spec.recipient.tax_id.isdigit():
         tags.add("alphanumeric_recipient")
-    if codes & _ST_CODES:
+    if codes.intersection(ST_CODES):
         tags.add("st_deferral")
     if len(codes) >= 2:
         tags.add("mixed_tax_codes")
@@ -94,6 +84,24 @@ def _spec_tags(plan: BasePlan, spec: CaseSpec, pages: int) -> set[str]:
     if spec.installments:
         tags.add("installments")
     return tags
+
+
+def _twin_tags(base_tags: Iterable[str], rendering: str, severity: str | None) -> set[str]:
+    """A twin's tags: its base's without ``text_layer`` and ``barcode_unreadable``, plus its own."""
+    tags = {t for t in base_tags if t not in ("text_layer", "barcode_unreadable")}
+    tags |= {"image_only", rendering}
+    if severity is not None:
+        tags.add(severity)
+    return tags
+
+
+def _with_barcode_tag(tags: set[str], readable: bool) -> set[str]:
+    """``tags`` with ``barcode_unreadable`` exactly when ``readable`` is False.
+
+    The flag is measured per case (Phase 4 D-09), so a twin never inherits its base's.
+    """
+    tags = tags - {"barcode_unreadable"}
+    return tags if readable else tags | {"barcode_unreadable"}
 
 
 def _check_pages(plan: BasePlan, pages: int) -> None:
@@ -110,8 +118,8 @@ def _write_base(seed: int, base: BasePlan, out_dir: Path) -> tuple[CaseSpec, byt
     spec = build_dataset_spec(seed, base)
     xml = build_nfe_xml(spec)
     xml_path, pdf_path = out_dir / f"{base.case_id}.xml", out_dir / f"{base.case_id}.pdf"
-    _write_atomic(xml_path, xml)
-    pages = _render_pdf_atomic(xml, pdf_path)
+    write_atomic(xml_path, xml)
+    pages = render_pdf_atomic(xml, pdf_path)
     _check_pages(base, pages)
     return spec, xml, pdf_path.read_bytes(), pages
 
@@ -120,7 +128,7 @@ def _write_twin(
     seed: int, twin: TwinPlan, spec: CaseSpec, base_xml: bytes, base_pdf: bytes, out_dir: Path
 ) -> None:
     """Write one twin: a byte copy of its base's XML and a degraded image-only PDF."""
-    _write_atomic(out_dir / f"{twin.case_id}.xml", base_xml)
+    write_atomic(out_dir / f"{twin.case_id}.xml", base_xml)
     scan = render_twin(
         base_pdf,
         twin.rendering,
@@ -128,7 +136,7 @@ def _write_twin(
         seed_text=f"{seed}:{twin.case_id}:scan",
         access_key=spec.access_key,
     )
-    _write_atomic(out_dir / f"{twin.case_id}.pdf", scan)
+    write_atomic(out_dir / f"{twin.case_id}.pdf", scan)
 
 
 def build_case_files(seed: int, case_ids: Sequence[str], out_dir: Path) -> None:
@@ -244,9 +252,7 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         xml, base_pdf = base_bytes[twin.base_case]
         _write_twin(seed, twin, spec, xml, base_pdf, out_dir)
         base_entry = entries[twin.base_case]
-        tags = {t for t in base_entry["tags"] if t != "text_layer"} | {"image_only", twin.rendering}
-        if twin.severity is not None:
-            tags.add(twin.severity)
+        tags = _twin_tags(base_entry["tags"], twin.rendering, twin.severity)
         entries[twin.case_id] = _entry(
             twin.case_id,
             out_dir,
@@ -265,9 +271,9 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         "dataset_version": DATASET_VERSION,
         "as_of_date": AS_OF_DATE,
         "master_seed": seed,
-        "python": _PYTHON_MAJOR_MINOR,
+        "python": PYTHON_MAJOR_MINOR,
         "generator": {
-            **{name: version(name) for name in _GENERATOR_PACKAGES},
+            **{name: version(name) for name in (*GENERATOR_PACKAGES, *SCAN_PACKAGES)},
             "scan": scan_parameters(),
         },
         "quota_sha256": quota_sha256(),
@@ -275,7 +281,7 @@ def build_dataset_files(seed: int, out_dir: Path) -> dict[str, Any]:
         "cases": cases,
     }
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    _write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
+    write_atomic(out_dir / MANIFEST_NAME, text.encode("utf-8"))
 
     listed = {name for entry in cases for name in (entry["xml"], entry["pdf"])}
     _remove_stale_files(out_dir, previous, listed)
@@ -295,17 +301,16 @@ def _entry(
 ) -> dict[str, Any]:
     pdf_path = out_dir / f"{case_id}.pdf"
     readable = barcode_readable(pdf_path.read_bytes(), spec.access_key)
-    if not readable:
-        tags = tags | {"barcode_unreadable"}
+    tags = _with_barcode_tag(tags, readable)
     return {
         "case_id": case_id,
         "xml": f"{case_id}.xml",
-        "xml_sha256": _sha256(out_dir / f"{case_id}.xml"),
+        "xml_sha256": file_sha256(out_dir / f"{case_id}.xml"),
         "pdf": f"{case_id}.pdf",
-        "pdf_sha256": _sha256(pdf_path),
+        "pdf_sha256": file_sha256(pdf_path),
         "pages": pages,
         "tags": sorted(tags),
-        "expected": _expected(spec),
+        "expected": expected_block(spec),
         "split": split,
         "base_case": base_case,
         "rendering": rendering,
@@ -319,4 +324,4 @@ def check_dataset(seed: int, directory: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         fresh_dir = Path(tmp)
         build_dataset_files(seed, fresh_dir)
-        return _compare_directories(fresh_dir, directory)
+        return compare_directories(fresh_dir, directory)

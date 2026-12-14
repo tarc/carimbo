@@ -13,6 +13,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-14
+status: completed
 ---
 
 Phase 4 review WR-04 (warning, open): twin tags inherit barcode_unreadable from the base
@@ -30,9 +32,11 @@ Current location: `python/src/carimbo_datagen/dataset.py:243-257` (the twin loop
 ## Solution
 
 **Fix:** Strip the inherited tag before recomputing:
+
 ```python
 tags = {t for t in base_entry["tags"] if t not in ("text_layer", "barcode_unreadable")} | {...}
 ```
+
 and have `_entry` set or clear `barcode_unreadable` from `readable`.
 
 When fixed, set the ledger entry to `fixed` with the commit, and move this file to `.planning/todos/completed/`.
