@@ -68,7 +68,7 @@ def test_a_skeleton_command_loads_no_twin_only_package(command: str, tmp_path: P
         else ["build", "--out", str(tmp_path / "skeleton")]
     )
     report = json.loads(_run(_COMMAND_PROGRAM, *argv))
-    assert report["exit_code"] == 0
+    assert report["exit_code"] == 0, "skeleton drift or a generation error, see just datagen-check"
     assert _twin_only_loaded(report["modules"]) == []
 
 
