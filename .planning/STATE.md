@@ -22,10 +22,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-11)
+See: .planning/PROJECT.md (updated 2026-12-14)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 09 — Generator findings
+**Current focus:** Phase 10 — Pipeline findings
 
 ## Current Position
 
