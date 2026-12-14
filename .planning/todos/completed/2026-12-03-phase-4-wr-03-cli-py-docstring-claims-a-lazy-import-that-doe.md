@@ -14,6 +14,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-14
+status: completed
 ---
 
 Phase 4 review WR-03 (warning, open): cli.py claims a lazy import but loads the scan stack

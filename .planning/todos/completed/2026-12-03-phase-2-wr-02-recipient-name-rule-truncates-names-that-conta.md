@@ -14,6 +14,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-14
+status: completed
 ---
 
 Phase 2 review WR-02 (warning, open): recipient-name rule is ambiguous for names with ' - '
