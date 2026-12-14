@@ -2,46 +2,70 @@
 phase: 09-generator-findings
 reviewed: 2026-12-14T00:00:00Z
 depth: standard
-files_reviewed: 2
+files_reviewed: 5
 files_reviewed_list:
   - README.md
   - docs/DECISIONS.md
+  - python/src/carimbo_datagen/spec.py
+  - python/tests/test_datagen_imports.py
+  - python/tests/test_recipient_name_guard.py
 findings:
   critical: 0
-  warning: 0
-  info: 1
-  total: 1
+  warning: 1
+  info: 2
+  total: 3
   necessity: 0
 status: issues_found
 ---
 
-# Phase 9: Code Review Report (round 2, incremental)
+# Phase 9: Code Review Report (round 3, incremental)
 
 **Reviewed:** 2026-12-14
 **Depth:** standard
-**Files Reviewed:** 2
+**Files Reviewed:** 5
 **Status:** issues_found
 
 ## Summary
 
-Incremental re-review of the plan 09-07 hunks (`d713a3d..HEAD`) in `README.md` (line 123 and the Phase 4 bullet at line 384) and `docs/DECISIONS.md` (D-70: the reading-guide bullet and the IN-06 bullet). Every data claim in the changed sentences was checked against the committed files.
+Incremental re-review of `0454a4c..HEAD`: the WR-01 guard change (e5b0fba), the IN-03 assertion message (89b3d9f), the IN-04 commit sha in D-70 (c96a9d4) and the README Phase 9 completion edit (dbf430a).
 
-Verified against `data/dataset/manifest.json` (154 cases):
-- 90 cases have `rendering: "text"` and all 90 have `barcode_readable: true`. The other 64 are twins, and each twin has `base_case != case_id`.
-- Among the 64 twins, `rendering` takes exactly 5 values: `barcode_damaged`, `blur`, `image_clean`, `low_dpi`, `rotation`. Blur, low_dpi and rotation each have `mild` and `severe` slices. `image_clean` and `barcode_damaged` have `severity: null`. That is 8 rendering and severity slices of 8 twins each.
-- `barcode_readable` is true in all 8 twins of image_clean and rotation mild. It is false in all 8 twins of blur mild, blur severe, low_dpi mild, low_dpi severe and barcode_damaged. It is split 4 true and 4 false in rotation severe. So "constant in 7 of the 8 slices" and "4 of 8 twins readable" are exact.
+Checked and sound:
+- `ensure_recipient_name` now refuses `" - "` anywhere and a name ending in `" -"`. I traced the stub string `<name> - <address>` for `"ACME -"`: the first separator lands inside the name, so the refusal is correct. `"ACME-"`, `"-"` (trailing side), `"ACME -COMERCIO"` and the en dash name are not cut short at the end, and the test's accepted and refused lists agree with that. The guard still draws no random number.
+- All 157 committed XML files (3 skeleton, 154 dataset) hold a `dest/xNome` that neither ends in `" -"` nor starts with `"- "`, so no committed byte moves. `test_recipient_name_guard.py` and `test_datagen_imports.py` pass (17 passed).
+- The IN-03 message is accurate for both parametrised commands (drift for `check`, a generation error for `build`).
+- The D-70 sha `392bd76` matches the disposition ledger. The README review counts (0 critical, 1 warning, 4 info over two rounds, 5 fixed) match the ledger rows; they will need a third-round clause if the findings below are accepted.
 
-Verified IN-07 figures against the committed summaries: Haiku 5.5 test has blur mild 1/5 and blur severe 0/5, and Sonnet 5.5 test has 4/5 and 2/5. These match the README line 123 and D-70, and the JSON pointers resolve.
+The guard has a mirror-image gap at the start of the name, and the new trailing-case behaviour is documented and tested unevenly.
 
-The IN-06/IN-07 disposition is consistent across README line 123, README line 384, D-70 and `04-REVIEW-DISPOSITION.md`. The ledger has IN-06 and IN-07 as fixed (D-70, plan 09-05), IN-04 as skipped (won't fix) and open 0. The README Phase 4 bullet lists the same fixed set as D-70 (WR-03, WR-04, IN-01 to IN-03, IN-05 and IN-08). The old wording "7 of the 8 twin renderings" no longer appears in either file. No correctness or factual defect was found in the changed text.
+## Warnings
+
+### WR-02: The guard fixes the trailing edge of the stub name but not the leading edge, and the test accepts `"-"`
+
+**File:** `python/src/carimbo_datagen/spec.py:386` (and `python/tests/test_recipient_name_guard.py:55`)
+**Issue:** WR-01's reasoning is that the separator is matched against the printed stub text, so it can start inside the name. The same holds at the front. The stub prints `DESTINATARIO: <name> - <address>`, and the prompt rule is "the text after `DESTINATARIO:` up to the ` - ` that starts the address". A name that begins with `"- "` (for example `"- ACME"`) or equals `"-"` prints `DESTINATARIO: - ACME - ...` or `DESTINATARIO: - - ...`. The first ` - ` then starts at the space after the colon, and read literally the name is empty. The guard accepts both, and `test_the_guard_accepts_names_without_the_separator` pins `"-"` as accepted. Under a lenient reading (the model strips the space after the colon) `"-"` survives, but the guard's own premise (refuse whatever a literal separator search would cut short) says it should be refused. No committed name is affected (checked), so this is a robustness gap in the guard, not a data defect.
+**Fix:**
+```python
+def ensure_recipient_name(case_id: str, name: str) -> None:
+    stub_text = f": {name}{STUB_SEPARATOR}"  # label tail plus name plus separator
+    first = stub_text.find(STUB_SEPARATOR)
+    if first != len(stub_text) - len(STUB_SEPARATOR):
+        raise ValueError(...)
+```
+This checks the guard's property directly (the first separator in the printed stub is the one after the name) and covers the contained, trailing and leading cases. Move `"-"` to the refused cases of the test, add `"- ACME"`, and keep `"ACME-"` and `"SANTA-RITA ..."` accepted.
 
 ## Info
 
-### IN-04: New D-70 sentence cites plan 09-07 without a commit sha
+### IN-05: README and D-70 describe the guard differently, and the committed-data test checks less than the README says
 
-**File:** `docs/DECISIONS.md:1641`
-**Issue:** The reading-guide bullet of D-70 states "Commits are cited as `plan 09-0N (sha)`", and every other plan reference in the record follows that form. The added sentence ("plan 09-07 corrected the IN-06 bullet below ... (09-REVIEW IN-01)") names the plan but gives no sha, so the correction cannot be traced to a commit from the record. The commit is already recorded in `09-REVIEW-DISPOSITION.md` as `392bd76` for IN-01. This is a convention slip only, and no figure is affected.
-**Fix:** Add the sha in the stated form, for example "plan 09-07 (392bd76) corrected the IN-06 bullet below ...". Confirm the sha is the commit that changed the D-70 text, since `1192c36` is the later ledger-marking commit.
+**File:** `README.md:120`, `docs/DECISIONS.md:1643`, `python/tests/test_recipient_name_guard.py:34`
+**Issue:** README now says the generator refuses a name "containing ` - `, or ending in ` -`" and then "A test finds none in the 3 skeleton and 154 dataset XML files". D-70, which README cites as the record, still says the guard refuses a name "containing" the separator and that the test "proves that none of the 3 skeleton and 154 dataset XML files holds the separator". `docs/DANFE-MAPPING.md:83` says the same. So the decision record and the mapping doc omit the trailing-edge rule that e5b0fba added. Separately, `test_no_committed_recipient_name_contains_the_stub_separator` asserts only `_SEPARATOR not in node.text`; it does not assert the trailing-edge condition, so the README sentence reads as covering a check the test does not make. The fix report chose not to touch D-70 because "refuses such a name" was still true, but "such a name" is defined as one containing the separator.
+**Fix:** Either add `or node.text.endswith(" -")` (and, if WR-02 is accepted, a leading check) to the committed-data test by calling `spec.ensure_recipient_name(path.stem, node.text)` instead of the bare `in` check, which keeps the test and the guard from drifting, and add one clause to the D-70 guard bullet and the DANFE-MAPPING bullet saying a name ending in ` -` is refused too. Or narrow the README sentence to what the test checks.
+
+### IN-06: The guard's error message and docstring call the trailing case a separator "start" without saying it is the label side that matters
+
+**File:** `python/src/carimbo_datagen/spec.py:379-391`
+**Issue:** The message says the name "contains the separator or ends with ' -'". If WR-02 is fixed, the leading case needs the same words, and the message hard-codes two conditions that duplicate the docstring. Deriving the message from the single stub-text check proposed in WR-02 (one condition, one message) removes the duplication. Minor.
+**Fix:** After the WR-02 change, use one message: "the receipt stub would print the separator inside or next to the name".
 
 ---
 
