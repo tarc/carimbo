@@ -36,6 +36,7 @@ from carimbo_datagen.spec import (
     _party,
     _recipient,
     _state_registration,
+    ensure_recipient_name,
     installment_plan,
 )
 
@@ -239,6 +240,8 @@ def build_dataset_spec(master_seed: int, plan: BasePlan) -> CaseSpec:
                     kind == "cnpj",
                 ),
             )
+    # After the last rewrite of the recipient name (draw, confusable, long_text).
+    ensure_recipient_name(plan.case_id, recipient.name)
     # The NF-e XSD pattern for CEP is eight digits: the dataset writes them without the hyphen.
     issuer = _plain_cep(issuer)
     recipient = _plain_cep(recipient)
