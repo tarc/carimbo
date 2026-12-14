@@ -89,7 +89,22 @@ Plans:
   4. Phase 4 info findings IN-01 to IN-08 each end fixed, or closed as won't-fix with the reason in `04-REVIEW-DISPOSITION.md`. A finding whose fix would change dataset-001 bytes is closed with that reason. The ledger reads `open: 0`.
   5. `just datagen-check` and `just dataset-check` pass: `data/skeleton` and `data/dataset` regenerate byte-identical to the `v1.0` tag.
 **Phase end:** ships from branch `gsd/phase-09-generator-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 9:` Verification bullet links `09-VERIFICATION.md`.
-**Plans:** TBD
+**Plans:** 6 plans
+
+Plans:
+**Wave 1**
+- [ ] 09-01-PLAN.md — Tracer: `DATASET_SEED` to a light `common.py`, so `build` and `check` load no pypdfium2, zxing-cpp or reportlab (fresh-interpreter test with a positive control), honest cli.py docstring; IN-01 exit 2 on a generation error (wave 1)
+- [ ] 09-02-PLAN.md — Tracer: recipient-name guard refusing ` - ` in both spec builders, committed-names scan, stub-test assertion, DANFE-MAPPING.md limit (wave 1)
+- [ ] 09-03-PLAN.md — Tracer: twin `barcode_unreadable` tag from the twin's own flag; the twin PDF writer restores `useA85` and `SOURCE_DATE_EPOCH`; D-41/D-70 pointer (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 09-04-PLAN.md — Tracer: shared helpers and package lists into `common.py` (dataset.py imports nothing from cli.py), one `ST_CODES` tuple, length tag from quota band constants, QUOTA comment (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 09-05-PLAN.md — D-70 from the committed files and docs range D-18 to D-70; Phase 4 ledger to open 0 (IN-04 won't-fix) and Phase 2 WR-02 closed (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 09-06-PLAN.md — README Phase 9 narrative (the phase's README task); four folded todos completed; phase gate (wave 4)
 
 ### Phase 10: Pipeline findings
 
@@ -131,6 +146,6 @@ Plans:
 | 6. Gated CI and Results | 21/21 | Complete    | 2026-11-29 |
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
-| 9. Generator findings | 0/? | Not started | - |
+| 9. Generator findings | 0/6 | Not started | - |
 | 10. Pipeline findings | 0/? | Not started | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |
