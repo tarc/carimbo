@@ -36,7 +36,7 @@ created: "2026-12-14"
 | Threat ID | Category | Component | Severity | Disposition | Mitigation | Evidence | Status |
 |-----------|----------|-----------|----------|-------------|------------|----------|--------|
 | T-9-01 | Tampering | generator refactor (`common.py`, `cli.py`, `quota.py`) silently changing committed bytes | medium | mitigate | `just datagen-check`, `just dataset-check`, `git diff --quiet v1.0 -- data` (09-01) | `git diff --quiet v1.0 -- data evals schema python/src/carimbo_models` exits 0 on the final tree | closed |
-| T-9-02 | Tampering | recipient-name input to the generator (a ` - ` in a drawn name) | medium | mitigate | `ensure_recipient_name` raises `ValueError` naming the case in both builders; builder tests (09-02) | `spec.py:378` guard, called at `spec.py:497` and `dataset_spec.py:246`; `test_recipient_name_guard.py` refuses/accepts tests and both builder tests. Residual: 09-REVIEW WR-01 (a name ending in ` -` passes), unreachable today because every generated name ends with a fixed suffix; tracked open in `09-REVIEW-DISPOSITION.md` | closed |
+| T-9-02 | Tampering | recipient-name input to the generator (a ` - ` in a drawn name) | medium | mitigate | `ensure_recipient_name` raises `ValueError` naming the case in both builders; builder tests (09-02) | `spec.py:378` guard, called at `spec.py:500` and `dataset_spec.py:246`; `test_recipient_name_guard.py` refuses/accepts tests and both builder tests. 09-REVIEW WR-01 (a name ending in ` -` passed) is fixed in e5b0fba: the guard also refuses a trailing ` -`, and `"ACME -"` is among the refused cases (`test_recipient_name_guard.py:43`); `09-REVIEW-DISPOSITION.md` reads `open: 0` | closed |
 | T-9-03 | Repudiation | a ledger row closed without its commit or reason, or counts that disagree | low | mitigate | ledger check: SHA per fixed row, IN-04 reason tokens, D-70 for IN-06 and IN-07, agreeing open counts (09-05) | `04-REVIEW-DISPOSITION.md` rows cite a commit per fixed row, IN-04 `skipped` with its reason, `open: 0` | closed |
 | T-9-04 | Repudiation | a docstring isolation claim the code does not honour (WR-03) | low | mitigate | fresh-interpreter test of `check` and `build` with a positive control (09-01) | `test_datagen_imports.py`: `sys.executable -c` subprocess, `test_a_skeleton_command_loads_no_twin_only_package` and the positive control `test_importing_the_dataset_module_loads_every_twin_only_package` | closed |
 | T-9-05 | Information disclosure | a real taxpayer name added as a test input | low | mitigate | synthetic `ACME - COMERCIO LTDA` and made-up variants only; nothing written under data/ (D-14) | synthetic inputs in `test_recipient_name_guard.py` and `test_dataset_check.py`; data unchanged since v1.0 | closed |
@@ -84,3 +84,11 @@ No accepted risks.
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-12-14
+
+## Security Audit 2026-12-14
+
+| Metric | Count |
+|---|---|
+| Threats found | 20 |
+| Closed | 20 |
+| Open | 0 |
