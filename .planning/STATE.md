@@ -4,18 +4,18 @@ milestone: v1.1
 milestone_name: Review debt
 current_phase: 09
 current_phase_name: Generator findings
-status: verifying
+status: executing
 stopped_at: Completed 09-06-PLAN.md
-last_updated: "2026-12-14T12:58:22.581Z"
+last_updated: "2026-12-14T14:01:46.469Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 execution started
-state_head: 3839321eb2eccec65163570a5c8521e9a7590bb1
+state_head: a40578669e1cc7652acc12cbf645b05596ae9516
 progress:
   total_phases: 4
   completed_phases: 9
-  total_plans: 16
+  total_plans: 17
   completed_plans: 16
-  percent: 100
+  percent: 94
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-11)
 ## Current Position
 
 Phase: 09 (Generator findings) — EXECUTING
-Plan: 6 of 6
-Status: Phase complete — ready for verification
+Plan: 7 of 7
+Status: Executing Phase 09
 Last activity: 2026-12-14 — Phase 09 execution started
 
-Progress: [██████████] 100%
+Progress: [█████████░] 94%
 
 
 ## Performance Metrics
@@ -400,7 +400,7 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-03: _pinned_pdf_state scopes SOURCE_DATE_EPOCH and rl_config.useA85, restores both on every exit; single-thread assumption documented, no lock
 - [Phase 09]: 09-04: moved helpers take public names in common.py; ST_CODES stays the ordered tuple rng.sample draws from; length tag and QUOTA bands share SHORT_MAX_ITEMS and MEDIUM_MAX_ITEMS
 - [Phase 09]: D-70 records the Phase 9 generator findings (refines D-40 and D-41); IN-04 closed won't-fix (nfe-0087 item 12 fully discounted, capping would change dataset-001 bytes); docs-check range now D-18 to D-70
-- [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 twin renderings; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
+- [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 rendering and severity slices of the twins; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
 - [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
 
 ### Pending Todos

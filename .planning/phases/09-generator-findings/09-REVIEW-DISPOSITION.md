@@ -9,7 +9,7 @@ findings:
     title: "`ensure_recipient_name` accepts a name that still breaks the stub rule (trailing ` -`)"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "D-70 and README call 8 slices \"twin renderings\"; the manifest has 5 renderings"
   - id: IN-02
     severity: info
@@ -19,7 +19,7 @@ findings:
     severity: info
     disposition: open
     title: "The import-isolation test also asserts the committed skeleton is current"
-open: 4
+open: 3
 total: 4
 recorded: 2026-12-14T13:03:14.657Z
 ---
@@ -29,7 +29,7 @@ recorded: 2026-12-14T13:03:14.657Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-01 | warning | open | - |
-| IN-01 | info | open | - |
+| IN-01 | info | fixed | plan 09-07 (392bd76) |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
 
