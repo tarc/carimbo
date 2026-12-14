@@ -2,102 +2,46 @@
 phase: 09-generator-findings
 reviewed: 2026-12-14T00:00:00Z
 depth: standard
-files_reviewed: 23
+files_reviewed: 2
 files_reviewed_list:
-  - AGENTS.md
-  - docs/DANFE-MAPPING.md
-  - docs/DECISIONS.md
-  - justfile
-  - python/src/carimbo_datagen/cli.py
-  - python/src/carimbo_datagen/common.py
-  - python/src/carimbo_datagen/dataset.py
-  - python/src/carimbo_datagen/dataset_spec.py
-  - python/src/carimbo_datagen/quota.py
-  - python/src/carimbo_datagen/scan.py
-  - python/src/carimbo_datagen/spec.py
-  - python/tests/test_danfe_labels.py
-  - python/tests/test_datagen_imports.py
-  - python/tests/test_dataset_check.py
-  - python/tests/test_dataset_ground_truth.py
-  - python/tests/test_dataset_manifest.py
-  - python/tests/test_dataset_spec.py
-  - python/tests/test_dataset_tags.py
-  - python/tests/test_ground_truth.py
-  - python/tests/test_recipient_name_guard.py
-  - python/tests/test_scan.py
-  - python/tests/test_synthetic_only.py
   - README.md
+  - docs/DECISIONS.md
 findings:
   critical: 0
-  warning: 1
-  info: 3
-  total: 4
-  necessity: 1
+  warning: 0
+  info: 1
+  total: 1
+  necessity: 0
 status: issues_found
 ---
 
-# Phase 9: Code Review Report
+# Phase 9: Code Review Report (round 2, incremental)
 
 **Reviewed:** 2026-12-14
 **Depth:** standard
-**Files Reviewed:** 23
+**Files Reviewed:** 2
 **Status:** issues_found
 
 ## Summary
 
-I reviewed the Phase 9 diff (`cd58a48..HEAD`) of the generator refactor: `common.py` extraction, the lazy dataset import, the recipient-name guard, the twin tag change, the `_pinned_pdf_state` restore, and the D-70, README and DANFE-MAPPING text.
+Incremental re-review of the plan 09-07 hunks (`d713a3d..HEAD`) in `README.md` (line 123 and the Phase 4 bullet at line 384) and `docs/DECISIONS.md` (D-70: the reading-guide bullet and the IN-06 bullet). Every data claim in the changed sentences was checked against the committed files.
 
-Code correctness is sound. I ran these checks:
+Verified against `data/dataset/manifest.json` (154 cases):
+- 90 cases have `rendering: "text"` and all 90 have `barcode_readable: true`. The other 64 are twins, and each twin has `base_case != case_id`.
+- Among the 64 twins, `rendering` takes exactly 5 values: `barcode_damaged`, `blur`, `image_clean`, `low_dpi`, `rotation`. Blur, low_dpi and rotation each have `mild` and `severe` slices. `image_clean` and `barcode_damaged` have `severity: null`. That is 8 rendering and severity slices of 8 twins each.
+- `barcode_readable` is true in all 8 twins of image_clean and rotation mild. It is false in all 8 twins of blur mild, blur severe, low_dpi mild, low_dpi severe and barcode_damaged. It is split 4 true and 4 false in rotation severe. So "constant in 7 of the 8 slices" and "4 of 8 twins readable" are exact.
 
-- The nine test modules touched by the phase pass (677 tests).
-- `ruff check` and `pyright` are clean.
-- No stale reference remains to the removed `cli._expected`, `cli._sha256`, `quota.DATASET_SEED`, `dataset._ST_CODES` or `_pinned_source_date_epoch`.
-- `git diff v1.0 -- data evals prompts` is empty, so the byte-identity claim holds.
-- Every commit sha cited in D-70 exists.
-- The D-70 figures match the committed files: `barcode_readable` per slice in `data/dataset/manifest.json`, the blur slices in both `summary.json` files, and `barcode_unreadable` present exactly when the flag is false (all 154 cases).
+Verified IN-07 figures against the committed summaries: Haiku 5.5 test has blur mild 1/5 and blur severe 0/5, and Sonnet 5.5 test has 4/5 and 2/5. These match the README line 123 and D-70, and the JSON pointers resolve.
 
-What remains is one guard that is narrower than its stated contract, and three documentation and test-design inaccuracies. None changes a committed byte or a published score.
-
-## Warnings
-
-### WR-01: `ensure_recipient_name` accepts a name that still breaks the stub rule (trailing ` -`)
-
-**File:** `python/src/carimbo_datagen/spec.py:378-388`
-**Issue:** The guard's contract is that a drawn name must not be cut short by the receipt-stub rule ("the text after DESTINATARIO: up to the ` - ` that starts the address"). It tests only `" - " in name`. A name that ends with ` -` passes. The stub then reads `DESTINATARIO: ACME - - <address>`, and the first ` - ` falls right after `ACME`, so the extracted name is `ACME` while the ground truth is `ACME -`. This is the same truncation the guard was written to prevent.
-
-`test_the_guard_accepts_names_without_the_separator` covers `"-"`, `"ACME -COMERCIO LTDA"` and `"ACME- COMERCIO LTDA"`, but not a trailing ` -`, so the gap is untested.
-
-Reachability today is nil, because every generated name ends with the synthetic marker or `LTDA` (`_NAME_SUFFIX` and `_PERSON_SUFFIX` are appended after truncation). This is a latent defect in a guard that DANFE-MAPPING.md and D-70 present as the dataset's protection, not a live bug.
-
-**Fix:** Test the name as it appears on the stub, with the separator that follows it:
-```python
-if STUB_SEPARATOR in name or (name + STUB_SEPARATOR).find(STUB_SEPARATOR) != len(name):
-    raise ValueError(...)
-```
-Equivalent and simpler: `if STUB_SEPARATOR in name or name.endswith(STUB_SEPARATOR.rstrip())`. Add `"ACME -"` to the refused cases in `test_the_guard_refuses_the_separator_and_names_the_case`.
+The IN-06/IN-07 disposition is consistent across README line 123, README line 384, D-70 and `04-REVIEW-DISPOSITION.md`. The ledger has IN-06 and IN-07 as fixed (D-70, plan 09-05), IN-04 as skipped (won't fix) and open 0. The README Phase 4 bullet lists the same fixed set as D-70 (WR-03, WR-04, IN-01 to IN-03, IN-05 and IN-08). The old wording "7 of the 8 twin renderings" no longer appears in either file. No correctness or factual defect was found in the changed text.
 
 ## Info
 
-### IN-01: D-70 and README call 8 slices "twin renderings"; the manifest has 5 renderings
+### IN-04: New D-70 sentence cites plan 09-07 without a commit sha
 
-**File:** `docs/DECISIONS.md:1648` (and `README.md`, Phase 9 section, "Phase 4 info findings" bullet)
-**Issue:** The text says `barcode_readable` "is constant in 7 of the 8 twin renderings". The data supports the counts: 7 of the 8 rendering-and-severity slices are constant, and only rotation severe varies (4 of 8 readable). But the manifest's `rendering` field takes only 5 values (`image_clean`, `rotation`, `blur`, `low_dpi`, `barcode_damaged`). The 8 units are rendering/severity slices, so "renderings" is a wrong term for them, and `rotation` as a rendering is not constant, since its mild and severe slices differ. A reader who checks the manifest by the `rendering` field will find 5 groups, one of them (rotation) mixed.
-**Fix:** Say "7 of the 8 rendering and severity slices" in both places, or list the slices, as the sentence after it already does.
-
-### IN-02: README Phase 4 bullet says IN-06 and IN-07 are "fixed"; D-70 closes them by note
-
-**File:** `README.md` (Verification and UAT, Phase 4 bullet)
-**Issue:** The bullet reads "WR-03, WR-04, IN-01 to IN-03 and IN-05 to IN-08 (Phase 9) are fixed". D-70 and the README's own Phase 9 section say IN-01, IN-02, IN-03, IN-05 and IN-08 are fixed, while IN-06 and IN-07 are "closed by notes" and IN-04 is won't-fix. Two accounts of the same ledger differ. The ledger reads open 0 either way, so the numbers do not conflict, only the verb.
-**Fix:** Write "IN-01 to IN-03, IN-05 and IN-08 are fixed, IN-06 and IN-07 are closed by notes in D-70, IN-04 is closed won't-fix".
-
-### IN-03: The import-isolation test also asserts the committed skeleton is current
-
-**File:** `python/tests/test_datagen_imports.py:60-69`
-**Issue:** `test_a_skeleton_command_loads_no_twin_only_package[check]` runs `check --dir data/skeleton` and asserts `exit_code == 0`. That makes an import-isolation test fail on any unrelated skeleton drift (a dependency bump, an interpreter difference). The failure then reads as an import regression, while `just datagen-check` already owns drift. The `build` variant has the same coupling, because a failing build also fails the exit-code assertion before the import assertion runs.
-
-**Category:** necessity (judgment, not provable from the repo): the exit-code assertion guards only against a probe that did not run the command, and the `modules` probe is reached only if the program ran.
-
-**Fix:** Assert only the module list, and tolerate exit 0 or 1 for `check` (both mean generation finished). Or keep the `== 0` assertion and name the failure in its message: `assert report["exit_code"] == 0, "skeleton drift or a generation error, see just datagen-check"`.
+**File:** `docs/DECISIONS.md:1641`
+**Issue:** The reading-guide bullet of D-70 states "Commits are cited as `plan 09-0N (sha)`", and every other plan reference in the record follows that form. The added sentence ("plan 09-07 corrected the IN-06 bullet below ... (09-REVIEW IN-01)") names the plan but gives no sha, so the correction cannot be traced to a commit from the record. The commit is already recorded in `09-REVIEW-DISPOSITION.md` as `392bd76` for IN-01. This is a convention slip only, and no figure is affected.
+**Fix:** Add the sha in the stated form, for example "plan 09-07 (392bd76) corrected the IN-06 bullet below ...". Confirm the sha is the commit that changed the D-70 text, since `1192c36` is the later ledger-marking commit.
 
 ---
 
