@@ -120,7 +120,7 @@ Plans:
   3. The export switch and its startup line follow the endpoint the OTLP exporter actually uses, with `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` taking precedence, in each case: only that variable set, only `OTEL_EXPORTER_OTLP_ENDPOINT` set, both, or neither. The line shows only scheme, host and port.
   4. A replayed response whose attempts were priced under an older pricing version reports that version, with a marker when its attempts differ, as a test with a cache entry priced under another table shows. `just replay-all` and `just replay-gate` still match every published run and the gate baseline.
   5. Phase 1 info findings IN-01 to IN-09 and Phase 3 info findings IN-01 to IN-03 each end fixed, or closed as won't-fix with the reason in their ledger. The ledgers of Phases 1, 2 and 3 read `open: 0`.
-**Phase end:** ships from branch `gsd/phase-10-pipeline-findings` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 10:` Verification bullet links `10-VERIFICATION.md`.
+**Phase end:** ships from branch `gsd/phase-10-pipeline-findings` as one pull request. Its last plan (10-10) carries the README task for the narrative parts and leaves the Status row at `In progress`. After verification passes, the phase-completion commit that marks Phase 10 Complete here also sets the README Status row to `Complete (YYYY-MM-DD)` and adds a `- Phase 10:` Verification bullet linking `10-VERIFICATION.md`, before `/gsd-ship` (AGENTS.md; the exact edits and checks are in 10-10-PLAN.md `## Phase completion step`).
 **Plans:** 10 plans
 
 Plans:
