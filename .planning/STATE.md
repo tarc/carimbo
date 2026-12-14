@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 09
 current_phase_name: Generator findings
 status: executing
-stopped_at: Completed 09-02-PLAN.md
-last_updated: "2026-12-14T12:13:05.174Z"
+stopped_at: Completed 09-03-PLAN.md
+last_updated: "2026-12-14T12:19:14.689Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 execution started
-state_head: b3c67f05ac6bf0b582e6c0a4d4b142e916ebab5c
+state_head: 5d354fe42a5febf08b7e499720f3ee2c1ddf452c
 progress:
   total_phases: 4
   completed_phases: 9
   total_plans: 16
-  completed_plans: 12
-  percent: 75
+  completed_plans: 13
+  percent: 81
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-11)
 ## Current Position
 
 Phase: 09 (Generator findings) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 09 execution started
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 81%
 
 
 ## Performance Metrics
@@ -193,6 +193,7 @@ Progress: [████████░░] 75%
 | Phase 08 P10 | 25 min | 2 tasks | 3 files |
 | Phase 09 P01 | 20 min | 2 tasks | 9 files |
 | Phase 09 P02 | 12 min | 2 tasks | 5 files |
+| Phase 09 P03 | 14 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -392,6 +393,8 @@ Recent decisions affecting current work:
 - [Phase 09]: DATASET_SEED lives in carimbo_datagen/common.py (D-01); the cli.py docstring claims only what the fresh-interpreter test shows (D-02)
 - [Phase 09]: check maps a build_dataset ValueError to error: <message> and exit 2, for parity with dataset-check (RESEARCH open question 3)
 - [Phase 09]: 09-02: ensure_recipient_name refuses (raises ValueError) a recipient name containing ' - ' in both spec builders instead of redrawing; no random draw, committed bytes and extract-003 unchanged
+- [Phase 09]: 09-03: a case's barcode_unreadable tag is derived from its own barcode_readable flag (_twin_tags, _with_barcode_tag); a twin never inherits its base's
+- [Phase 09]: 09-03: _pinned_pdf_state scopes SOURCE_DATE_EPOCH and rl_config.useA85, restores both on every exit; single-thread assumption documented, no lock
 
 ### Pending Todos
 
@@ -478,8 +481,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T12:13:05.107Z
-Stopped at: Completed 09-02-PLAN.md
+Last session: 2026-12-14T12:19:14.621Z
+Stopped at: Completed 09-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
