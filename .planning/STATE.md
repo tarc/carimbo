@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 09
 current_phase_name: Generator findings
 status: executing
-stopped_at: Completed 09-01-PLAN.md
-last_updated: "2026-12-14T12:07:00.704Z"
+stopped_at: Completed 09-02-PLAN.md
+last_updated: "2026-12-14T12:13:05.174Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 execution started
-state_head: f5b3a07ec1ec020207c45d4d4cfa9eccb3f0dbec
+state_head: b3c67f05ac6bf0b582e6c0a4d4b142e916ebab5c
 progress:
   total_phases: 4
   completed_phases: 9
   total_plans: 16
-  completed_plans: 11
-  percent: 69
+  completed_plans: 12
+  percent: 75
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-11)
 ## Current Position
 
 Phase: 09 (Generator findings) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 09 execution started
 
-Progress: [███████░░░] 69%
+Progress: [████████░░] 75%
 
 
 ## Performance Metrics
@@ -192,6 +192,7 @@ Progress: [███████░░░] 69%
 | Phase 08 P09 | 25 min | 2 tasks | 8 files |
 | Phase 08 P10 | 25 min | 2 tasks | 3 files |
 | Phase 09 P01 | 20 min | 2 tasks | 9 files |
+| Phase 09 P02 | 12 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -390,6 +391,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-10: Phase 8 README opening ends with a verification sentence true both before and after re-verification; docs/DECISIONS.md untouched (D-69 already names the oversized-amount difference)
 - [Phase 09]: DATASET_SEED lives in carimbo_datagen/common.py (D-01); the cli.py docstring claims only what the fresh-interpreter test shows (D-02)
 - [Phase 09]: check maps a build_dataset ValueError to error: <message> and exit 2, for parity with dataset-check (RESEARCH open question 3)
+- [Phase 09]: 09-02: ensure_recipient_name refuses (raises ValueError) a recipient name containing ' - ' in both spec builders instead of redrawing; no random draw, committed bytes and extract-003 unchanged
 
 ### Pending Todos
 
@@ -476,8 +478,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T12:07:00.651Z
-Stopped at: Completed 09-01-PLAN.md
+Last session: 2026-12-14T12:13:05.107Z
+Stopped at: Completed 09-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
