@@ -403,19 +403,22 @@ Measured this session: the four files `test_dataset_check.py`, `test_scan.py`, `
 | Hand-edited ledger or Source cell with a bare `|` parsed as a column | Tampering (record integrity) | keep Source free of `|`; verify with the tool regex |
 | Real taxpayer data added to fixtures | Information disclosure | negative test uses `ACME - COMERCIO LTDA`, synthetic; `test_synthetic_only.py` unchanged |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **ICMS/ST base convention wording for D-70 (IN-04).** What we know: CONTEXT D-14 states the bases use the gross item total and ignore the per-item `vDesc`; the 100 % discounted item (nfe-0087 item 12, `vProd == vDesc == 6.16`) was confirmed from the XML. What's unclear: this session did not re-read `nfe_xml.py`/`dataset_spec.py:496-540` to confirm the base statement. Recommendation: the D-70 plan reads those lines first, then quotes the code, not CONTEXT, as the evidence.
+   **RESOLVED (code read at e60a218, plan revision 2026-12-14): the gross-base statement holds.** In `python/src/carimbo_datagen/spec.py`, `ItemSpec.total` (line 136) is quantity times unit price; `ItemSpec.icms_base` (line 162) returns that total, reduced by pRedBC for CST 20, and `ItemSpec.st_base` (line 201) grows it by the MVA. Neither subtracts the item's `discount`; only `CaseSpec.invoice_total` (line 294, vNF) does. `nfe_xml.py` writes `vBC` (lines 128, 164) and `vBCST` (line 137) straight from those properties. In `dataset_spec.py`, `_shares` (line 470) caps each slot at its cap, and `_with_freight_and_discount` (line 496) passes each discount slot's gross total as that cap, which is why one item can be discounted in full. Plan 09-05 Task 1 does what the recommendation says: its `<read_first>` names these functions, its interfaces block states the facts above, and D-70's IN-04 bullet quotes the code rather than CONTEXT.
 2. **Public vs underscore names in `common.py`.** What we know: IN-02 complains about reaching into private names. What's unclear: whether the user wants the rename churn. Recommendation: drop the underscore (they are now cross-module API) and edit the five test importers; if the planner prefers minimal churn, keep underscores and the finding still closes because the helpers leave `cli.py`.
+   **RESOLVED: public names.** Plan 09-04 Task 1 moves the helpers into `common.py` without the underscore (`MANIFEST_NAME`, `PYTHON_MAJOR_MINOR`, `GENERATOR_PACKAGES`, `SCAN_PACKAGES`, `file_sha256`, `write_atomic`, `render_pdf_atomic`, `expected_block`, `compare_directories`). Five test modules import from the cli module, but only three take an underscore name: `test_ground_truth.py` and `test_dataset_ground_truth.py` (`_expected`) and `test_dataset_check.py` (`_compare_directories`). The plan edits those three. `test_datagen.py` and `test_datagen_out_dir.py` import only the public `app` and `build_dataset` and are unchanged.
 3. **Optional parity:** the skeleton `check`/`build` commands: `build` catches `ValueError`, `check` does not. The new recipient guard can raise `ValueError` from `build_dataset` during `check`. Recommendation: wrap `check` the same way (cheap, with a test), since the guard makes the path reachable; this is not required by any finding.
+   **RESOLVED: wrap it.** Plan 09-01 Task 2 wraps the `build_dataset` call inside `check` in the same `except ValueError` block (`error: <message>` on stderr, exit 2) that it adds to `dataset_check` for IN-01. `test_check_exits_2_with_an_error_line_when_generation_raises` in `test_dataset_check.py` covers it. D-70's IN-01 bullet records it as the `check` parity (plan 09-05 Task 1).
 
 ## Assumptions Log
 
-| # | Claim | Section | Risk if Wrong |
-|---|-------|---------|---------------|
-| A1 | Public (underscore-free) helper names in `common.py` are preferred | Architecture | Only test-edit churn; no behavior risk |
-| A2 | `skipped` is the better ledger token for IN-04 than `deferred` | Ledger mechanics | Cosmetic; both are preserved and not counted as open. `deferred` would also pass |
-| A3 | The ICMS/ST gross-base statement of CONTEXT D-14 is accurate | Figures / D-70 | A wrong sentence in D-70; re-read the code in that plan |
+| # | Claim | Section | Risk if Wrong | Settled |
+|---|-------|---------|---------------|---------|
+| A1 | Public (underscore-free) helper names in `common.py` are preferred | Architecture | Only test-edit churn; no behavior risk | Adopted: plan 09-04 Task 1 uses the public names (Open Question 2) |
+| A2 | `skipped` is the better ledger token for IN-04 than `deferred` | Ledger mechanics | Cosmetic; both are preserved and not counted as open. `deferred` would also pass | Adopted: plan 09-05 Task 2 sets IN-04 to `skipped` with its won't-fix reason |
+| A3 | The ICMS/ST gross-base statement of CONTEXT D-14 is accurate | Figures / D-70 | A wrong sentence in D-70; re-read the code in that plan | Verified from the code at e60a218 (Open Question 1); plan 09-05 Task 1 re-reads and quotes it |
 
 All other claims in this document were verified by reading files or running commands in this session.
 
