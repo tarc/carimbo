@@ -3,7 +3,7 @@ status: diagnosed
 phase: 09-generator-findings
 source: [09-VERIFICATION.md]
 started: 2026-12-14T16:10:00Z
-updated: 2026-12-14T13:20:08.469Z
+updated: 2026-12-14T14:15:08Z
 ---
 
 ## Current Test
@@ -19,12 +19,16 @@ reported: "A and B are issues"
 severity: minor
 note: "A = '7 of the 8 twin renderings' (README.md:123, docs/DECISIONS.md:1648) while the manifest's `rendering` field has 5 values; the 8 units are rendering and severity slices (09-REVIEW IN-01). B = README.md:384 calls IN-06 and IN-07 'fixed' while README.md:123 and D-70 say 'closed by notes' (09-REVIEW IN-02). Every figure, the isolation claim, the blur claim, IN-04 and both ledger counts were checked and match."
 
+### 2. Re-test of UAT test 1 for G-09-1: read the README `### Generator findings (Phase 9)` bullet "Phase 4 info findings (D-70)", D-70's reading-guide and IN-06 bullets in docs/DECISIONS.md, and the README `- Phase 4:` bullet under `### Verification and UAT`.
+expected: The count names 8 rendering and severity slices of the twins, D-70 says that among the 64 twins the manifest's `rendering` field takes 5 values, with `text` on the 90 text bases. A reader who groups the twins by rendering and severity finds those 8 slices, and one who groups the whole manifest by rendering finds the 5 twin values plus `text`. Every figure is as before (7 of 8 constant, rotation severe 4 of 8). D-70 says plan 09-07 made the correction and that no figure changed. The Phase 4 bullet now matches the Phase 9 section and D-70: WR-03, WR-04, IN-01 to IN-03, IN-05 and IN-08 fixed, IN-06 and IN-07 closed by notes in D-70, IN-04 closed won't-fix, ledger open 0.
+result: [pending]
+
 ## Summary
 
-total: 1
+total: 2
 passed: 0
 issues: 1
-pending: 0
+pending: 1
 skipped: 0
 blocked: 0
 
