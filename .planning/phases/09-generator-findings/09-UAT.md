@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 09-generator-findings
 source: [09-VERIFICATION.md]
 started: 2026-12-14T16:10:00Z
