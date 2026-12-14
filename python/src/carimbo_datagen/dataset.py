@@ -31,9 +31,11 @@ from carimbo_datagen.common import (
     render_pdf_atomic,
     write_atomic,
 )
-from carimbo_datagen.dataset_spec import build_dataset_spec
+from carimbo_datagen.dataset_spec import ST_CODES, build_dataset_spec
 from carimbo_datagen.nfe_xml import build_nfe_xml
 from carimbo_datagen.quota import (
+    MEDIUM_MAX_ITEMS,
+    SHORT_MAX_ITEMS,
     BasePlan,
     TwinPlan,
     assign_splits,
@@ -48,13 +50,12 @@ DATASET = "dataset"
 DATASET_VERSION = "dataset-001"
 AS_OF_DATE = "2026-10-01"
 DEFAULT_DIR = Path("data/dataset")
-_ST_CODES = frozenset({"10", "30", "51", "70"})
 
 
 def _length_tag(item_count: int) -> str:
-    if item_count <= 8:
+    if item_count <= SHORT_MAX_ITEMS:
         return "short"
-    if item_count <= 25:
+    if item_count <= MEDIUM_MAX_ITEMS:
         return "medium"
     return "many_items"
 
@@ -72,7 +73,7 @@ def _spec_tags(plan: BasePlan, spec: CaseSpec, pages: int) -> set[str]:
         tags.add("cpf_recipient")
     elif not spec.recipient.tax_id.isdigit():
         tags.add("alphanumeric_recipient")
-    if codes & _ST_CODES:
+    if codes.intersection(ST_CODES):
         tags.add("st_deferral")
     if len(codes) >= 2:
         tags.add("mixed_tax_codes")
