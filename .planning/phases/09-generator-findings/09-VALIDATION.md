@@ -84,6 +84,7 @@ All phase behaviors have automated verification.
 - The 09-05 Task 1 figure check, as written in the plan, looks for the phrase "7 of the 8 twin renderings", which plan 09-07 corrected on purpose (G-09-1, 09-REVIEW IN-01). With the corrected phrase ("rendering and severity slices of the twins") it prints `d-70 figures ok`: the figure is unchanged, only the wording moved.
 - The 09-07 sha checks match the exact ledger lines of `09-REVIEW-DISPOSITION.md`; the ledger builder has since appended "(not in the current review)" to the IN-01 and IN-02 Source cells after the round-2 review. The cited commits (392bd76, 07a57f8) are unchanged.
 - 09-REVIEW WR-01 (fixed in e5b0fba) added the refused case `"ACME -"` to `test_recipient_name_guard.py`, extending row 09-02-T1.
+- Round-3 review (WR-02 85fee13, IN-06 b7469c9, IN-05 046fb0b) moved `"-"` to the refused cases, added `"- ACME"`, and made the committed-data scan call `spec.ensure_recipient_name`, extending rows 09-02-T1 and 09-02-T2; the 85 tests of `test_recipient_name_guard.py`, `test_danfe_labels.py` and `test_readme_drift.py` pass, as do `just datagen-check` and `just dataset-check`.
 - No gaps: no test was generated.
 
 ---
