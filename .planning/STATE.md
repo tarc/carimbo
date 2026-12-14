@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 9
+current_phase: 09
 current_phase_name: Generator findings
 status: executing
-stopped_at: Phase 9 context gathered
-last_updated: "2026-12-14T00:19:07.217Z"
-last_activity: 2026-12-11
-last_activity_desc: "Phase 08 shipped as PR #19"
-state_head: 4831d24074e0b781ce65d295ac1c0efc3475f4f7
+stopped_at: Completed 09-01-PLAN.md
+last_updated: "2026-12-14T12:07:00.704Z"
+last_activity: 2026-12-14
+last_activity_desc: Phase 09 execution started
+state_head: f5b3a07ec1ec020207c45d4d4cfa9eccb3f0dbec
 progress:
   total_phases: 4
   completed_phases: 9
   total_plans: 16
-  completed_plans: 10
-  percent: 63
+  completed_plans: 11
+  percent: 69
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-11)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 9 — Generator findings
+**Current focus:** Phase 09 — Generator findings
 
 ## Current Position
 
-Phase: 9 (Generator findings) — READY TO EXECUTE
-Plan: Not started
+Phase: 09 (Generator findings) — EXECUTING
+Plan: 2 of 6
 Status: Ready to execute
-Last activity: 2026-12-11 -- Phase 08 shipped as PR #19
+Last activity: 2026-12-14 — Phase 09 execution started
 
-Progress: [██████░░░░] 63%
+Progress: [███████░░░] 69%
 
 
 ## Performance Metrics
@@ -191,6 +191,7 @@ Progress: [██████░░░░] 63%
 | Phase 08 P08 | 10 min | 2 tasks | 8 files |
 | Phase 08 P09 | 25 min | 2 tasks | 8 files |
 | Phase 08 P10 | 25 min | 2 tasks | 3 files |
+| Phase 09 P01 | 20 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -387,6 +388,8 @@ Recent decisions affecting current work:
 - [Phase 08]: D-03 (plan 08-07): human replied accept-preexisting; the 3 skeleton-20261008T001300Z schema-valid differences (published True/True, new and old False/False) predate Phase 8
 - [Phase 08]: D-69 recorded as one record (grader strictness and parse boundary, refines D-42 and D-25); label stays grader-003; D-40 keeps its claim
 - [Phase 08]: 08-10: Phase 8 README opening ends with a verification sentence true both before and after re-verification; docs/DECISIONS.md untouched (D-69 already names the oversized-amount difference)
+- [Phase 09]: DATASET_SEED lives in carimbo_datagen/common.py (D-01); the cli.py docstring claims only what the fresh-interpreter test shows (D-02)
+- [Phase 09]: check maps a build_dataset ValueError to error: <message> and exit 2, for parity with dataset-check (RESEARCH open question 3)
 
 ### Pending Todos
 
@@ -473,9 +476,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-13T23:27:21.904Z
-Stopped at: Phase 9 context gathered
-Resume file: .planning/phases/09-generator-findings/09-CONTEXT.md
+Last session: 2026-12-14T12:07:00.651Z
+Stopped at: Completed 09-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
