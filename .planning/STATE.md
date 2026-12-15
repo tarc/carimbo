@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-01-PLAN.md
-last_updated: "2026-12-15T14:39:34.424Z"
+stopped_at: Completed 10-02-PLAN.md
+last_updated: "2026-12-15T14:44:38.716Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: b36800bc15faefe25f24310289c5f1ab3c4c6219
+state_head: 28274aee34164b569e50f7b962e3fc9de32754b6
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 18
-  percent: 64
+  completed_plans: 19
+  percent: 68
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [██████░░░░] 64%
+Progress: [███████░░░] 68%
 
 
 ## Performance Metrics
@@ -200,6 +200,7 @@ Progress: [██████░░░░] 64%
 | Phase 09 P06 | 20 min | 2 tasks | 6 files |
 | Phase 09 P07 | 8 min | 2 tasks | 4 files |
 | Phase 10 P01 | 30 min | 2 tasks | 4 files |
+| Phase 10 P02 | 30 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -407,6 +408,8 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
 - [Phase 09]: Plan 09-07: D-70 corrected in place (not superseded) because it had not reached origin/main; no figure or rule changed; reading guide records the correction
 - [Phase 10]: 10-01: ProvablyUnbilled is true only when every HTTP attempt was never sent (connection-establishment HttpRequestError) or got a 4xx other than 408 and 499; 5xx and 529 stay unknown (D-02)
+- [Phase 10]: 10-02: traces variable assigned to OtlpExporterOptions.Endpoint only when it wins (AddOtlpExporter() 1.19.1 reads only the generic variable); every set endpoint variable validated, errors name the variable never the value (D-23, D-24)
+- [Phase 10]: 10-02: DecorateGateway re-registers the original ILlmGateway under key carimbo:inner-gateway with the same kind and lifetime so the container disposes a gateway it created and never a supplied instance (D-22, D-20)
 
 ### Pending Todos
 
@@ -489,8 +492,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T14:39:34.346Z
-Stopped at: Completed 10-01-PLAN.md
+Last session: 2026-12-15T14:44:38.634Z
+Stopped at: Completed 10-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
