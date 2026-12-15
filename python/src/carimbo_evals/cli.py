@@ -232,9 +232,14 @@ def run(
         str | None, typer.Option(help="Run id (default UTC time plus 6 hex).")
     ] = None,
     concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
-    max_cost_usd: Annotated[str, typer.Option(help="Per-run cost cap in US dollars.")] = str(
-        DEFAULT_MAX_COST_USD
-    ),
+    max_cost_usd: Annotated[
+        str,
+        typer.Option(
+            help="Per-run cost cap in US dollars. Dispatch checks it against the running "
+            "total; the assumed_usd reported at close is an upper bound that can exceed "
+            "it without a cap stop."
+        ),
+    ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
@@ -964,9 +969,14 @@ def decisions(
         str | None, typer.Option(help="Run id (default UTC time plus 6 hex).")
     ] = None,
     concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
-    max_cost_usd: Annotated[str, typer.Option(help="Per-run cost cap in US dollars.")] = str(
-        DEFAULT_MAX_COST_USD
-    ),
+    max_cost_usd: Annotated[
+        str,
+        typer.Option(
+            help="Per-run cost cap in US dollars. Dispatch checks it against the running "
+            "total; the assumed_usd reported at close is an upper bound that can exceed "
+            "it without a cap stop."
+        ),
+    ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
