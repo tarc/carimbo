@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-05-PLAN.md
-last_updated: "2026-12-15T15:04:01.905Z"
+stopped_at: Completed 10-06-PLAN.md
+last_updated: "2026-12-15T15:16:53.434Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: e2a0e15ca217bbac98c2ff66ca4a7cc78fe0c812
+state_head: ad580b69e5e8e8e5464a142fe66d9cbc78c5005a
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 22
-  percent: 79
+  completed_plans: 23
+  percent: 82
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [████████░░] 79%
+Progress: [████████░░] 82%
 
 
 ## Performance Metrics
@@ -204,6 +204,7 @@ Progress: [████████░░] 79%
 | Phase 10 P03 | 25min | 2 tasks | 5 files |
 | Phase 10 P04 | 40 min | 2 tasks | 6 files |
 | Phase 10 P05 | 25 min | 2 tasks | 9 files |
+| Phase 10 P06 | 45 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -419,6 +420,7 @@ Recent decisions affecting current work:
 - [Phase 10]: IN-05 closes with the validator rule AMOUNT_NEGATIVE (error, appended after every existing finding) instead of a schema change: Patterns.Money, schemas, prompt extract-003, repair-001 and cache keys are untouched; the repair turn gets a fixed value-free sentence
 - [Phase 10]: The D-12 zero-negative scan (fixtures 805, results 405, contract 29, .cache/llm 663 answers, 0 negatives) is kept as python/tests/test_negative_amounts.py; CARIMBO_NEGSCAN_CACHE_DIR names the mutable local cache
 - [Phase 10]: Wire.cs parse FormatException messages (Money, Decimal4, Rate; format and overflow branch) say what was expected and never the failed text (IN-09, D-18)
+- [Phase 10]: 10-06: recipe arguments are [arg(pattern)]-checked positionals; just refuses a malformed value with exit 1 before any body runs, and test_justfile_args.py guards it in py-check
 
 ### Pending Todos
 
@@ -501,8 +503,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T15:04:01.809Z
-Stopped at: Completed 10-05-PLAN.md
+Last session: 2026-12-15T15:16:53.347Z
+Stopped at: Completed 10-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
