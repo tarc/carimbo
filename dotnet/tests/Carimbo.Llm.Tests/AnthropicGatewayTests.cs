@@ -557,6 +557,118 @@ public class AnthropicGatewayTests
     private static HttpRequestException Refused() =>
         new(HttpRequestError.ConnectionError, "refused", new SocketException((int)SocketError.ConnectionRefused));
 
+    // ---- provably unbilled (D-01, D-02): the attempt-sequence matrix --------------------------------------
+
+    [Fact]
+    public async Task Two_refused_connections_then_a_400_are_provably_unbilled()
+    {
+        var handler = new RecordingHandler(
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(3, ex.HttpAttempts);
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.Equal(
+            [LlmHttpAttemptEnd.NotSent, LlmHttpAttemptEnd.NotSent, LlmHttpAttemptEnd.Responded],
+            ex.AttemptEvidence.Select(a => a.End));
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [InlineData(400, 2, true)]
+    [InlineData(400, 0, true)]
+    [InlineData(404, 0, true)]
+    [InlineData(409, 0, true)]
+    [InlineData(429, 0, true)]
+    [InlineData(408, 0, false)]
+    [InlineData(499, 0, false)]
+    [InlineData(500, 0, false)]
+    [InlineData(503, 0, false)]
+    [InlineData(529, 0, false)]
+    public async Task A_lone_status_is_provably_unbilled_only_for_a_4xx_other_than_408_and_499(int status, int maxRetries, bool expected)
+    {
+        var handler = new RecordingHandler(new ScriptStep((HttpStatusCode)status, ErrorBody, Instant));
+        using var gateway = Gateway(handler, maxRetries);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        var attempt = Assert.Single(ex.AttemptEvidence);
+        Assert.Equal(LlmHttpAttemptEnd.Responded, attempt.End);
+        Assert.Equal(status, attempt.Status);
+        Assert.Equal(expected, ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_429_followed_by_two_500s_is_not_provably_unbilled()
+    {
+        var handler = new RecordingHandler(
+            new ScriptStep((HttpStatusCode)429, ErrorBody, Instant),
+            new ScriptStep(HttpStatusCode.InternalServerError, ErrorBody, Instant));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(3, ex.HttpAttempts);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_response_that_ends_early_is_not_provably_unbilled()
+    {
+        var ended = new HttpRequestException(HttpRequestError.ResponseEnded, "the response ended prematurely");
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: ended));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_timeout_is_not_provably_unbilled()
+    {
+        var timedOut = new TaskCanceledException("timed out", new TimeoutException());
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: timedOut));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(LlmFailureKind.Timeout, ex.Kind);
+        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [InlineData(400, 1, true)]
+    [InlineData(400, 2, false)]
+    [InlineData(408, 1, false)]
+    [InlineData(499, 1, false)]
+    [InlineData(500, 1, false)]
+    [InlineData(null, 1, false)]
+    public void An_exception_built_without_evidence_keeps_the_status_rule(int? status, int attempts, bool expected)
+    {
+        var ex = new LlmGatewayException(LlmFailureKind.BadRequest, "x", status, httpAttempts: attempts);
+
+        Assert.Empty(ex.AttemptEvidence);
+        Assert.Equal(expected, ex.ProvablyUnbilled);
+        Assert.Equal(expected, LlmGatewayException.ProvablyUnbilledByStatus(status, attempts));
+    }
+
+    [Fact]
+    public void An_empty_evidence_list_is_never_proof()
+    {
+        var ex = new LlmGatewayException(LlmFailureKind.BadRequest, "x", 400, attemptEvidence: []);
+
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
     [Fact]
     public async Task A_single_rejected_attempt_reports_one_http_attempt()
     {
@@ -609,8 +721,8 @@ public class AnthropicGatewayTests
     [InlineData(500, 2, 3, LlmFailureKind.ServerError)]
     [InlineData(503, 2, 3, LlmFailureKind.ServerError)]
     [InlineData(429, 1, 2, LlmFailureKind.RateLimit)]
-    [InlineData(408, 1, 2, LlmFailureKind.BadRequest)]
-    [InlineData(409, 1, 2, LlmFailureKind.BadRequest)]
+    [InlineData(408, 1, 2, LlmFailureKind.Timeout)]
+    [InlineData(409, 1, 2, LlmFailureKind.ServerError)]
     [InlineData(400, 2, 1, LlmFailureKind.BadRequest)]
     [InlineData(401, 2, 1, LlmFailureKind.Auth)]
     [InlineData(404, 2, 1, LlmFailureKind.BadRequest)]
