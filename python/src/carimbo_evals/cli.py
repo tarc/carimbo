@@ -215,7 +215,13 @@ def run(
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
     resume: Annotated[
-        bool, typer.Option("--resume", help="Continue a run: skip completed cases.")
+        bool,
+        typer.Option(
+            "--resume",
+            help="Continue a run: skip completed cases. "
+            "assumed_usd is rebuilt from every earlier record in cases.jsonl; "
+            "a fresh run directory starts from zero.",
+        ),
     ] = False,
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Only run this case id (repeatable).")
@@ -940,7 +946,13 @@ def decisions(
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
     resume: Annotated[
-        bool, typer.Option("--resume", help="Continue a run: skip completed cases.")
+        bool,
+        typer.Option(
+            "--resume",
+            help="Continue a run: skip completed cases. "
+            "assumed_usd is rebuilt from every earlier record in cases.jsonl; "
+            "a fresh run directory starts from zero.",
+        ),
     ] = False,
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Only run this case id (repeatable).")
