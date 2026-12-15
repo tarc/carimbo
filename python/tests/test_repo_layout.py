@@ -738,7 +738,7 @@ def test_replay_recipes_are_keyless_replay_only_and_never_run_a_paid_command() -
     for name in ("replay", "replay-gate"):
         assert "carimbo-evals replay" in "\n".join(recipes[name]), name
         assert any("_with-replay-api" in line for line in recipes[name]), name
-    assert "carimbo-evals gate {{ mode }}" in "\n".join(recipes["replay-gate"])
+    assert 'carimbo-evals gate "${mode}"' in "\n".join(recipes["replay-gate"])
     assert re.search(r'^replay-gate mode="check":$', justfile, flags=re.MULTILINE)
     assert re.search(r"^_with-replay-api fixtures \+cmd:$", justfile, flags=re.MULTILINE)
     assert re.search(r"^replay report:$", justfile, flags=re.MULTILINE)

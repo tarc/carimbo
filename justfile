@@ -621,6 +621,7 @@ _live-ci-run model cap:
 # Refuses unless the fixtures directory exists, nothing else answers on 127.0.0.1:5080 and the Api logs `model gateway: replay-only`.
 # With REPLAY_WITH_TOOLS=1 (a decision report) it also builds and starts the Tools host on 127.0.0.1:5090 over data/decision, refuses if
 # that port already answers, points the Api at it and stops it in the same trap: the tool results are inputs of the cache keys.
+[arg('fixtures', pattern='[A-Za-z0-9][A-Za-z0-9._/-]*')]
 [positional-arguments]
 _with-replay-api fixtures +cmd:
     #!/usr/bin/env bash
@@ -733,25 +734,30 @@ _with-replay-api fixtures +cmd:
 # Keyless: replay one published run (evals/reports/REPORT) from its fixtures, then compare its scores with the published ones.
 # Exit 0 only when they are equal. REPORT is the directory name under evals/reports.
 # A decision report (summary_version decision-summary-1) is replayed over data/decision with the Tools host behind the Api as well.
+[arg('report', pattern='[A-Za-z0-9][A-Za-z0-9._-]*')]
+[positional-arguments]
 replay report:
     #!/usr/bin/env bash
     set -euo pipefail
+    report="$1"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
-    summary="evals/reports/{{ report }}/summary.json"
+    summary="evals/reports/${report}/summary.json"
     if [ ! -f "${summary}" ]; then
       echo "${summary} not found: REPORT is a directory name under evals/reports" >&2
       exit 2
     fi
     version="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1])).get("summary_version", ""))' "${summary}")"
     if [ "${version}" = "decision-summary-1" ]; then
-      REPLAY_WITH_TOOLS=1 exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/decision
+      REPLAY_WITH_TOOLS=1 exec "${just_cmd[@]}" _with-replay-api "evals/fixtures/${report}" uv run --project python carimbo-evals replay --report "evals/reports/${report}" --cases data/decision
     fi
-    exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
+    exec "${just_cmd[@]}" _with-replay-api "evals/fixtures/${report}" uv run --project python carimbo-evals replay --report "evals/reports/${report}" --cases data/dataset
 
 # Keyless: count the recorded requests the current pipeline would re-ask, counts only (D-67). REPORT is the directory name under evals/reports.
 # One line of counts, no case id and no score; nothing is written under evals/.
+[arg('report', pattern='[A-Za-z0-9][A-Za-z0-9._-]*')]
+[positional-arguments]
 count-misses report:
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals count-misses --report evals/reports/{{ report }} --cases data/dataset
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api "evals/fixtures/$1" uv run --project python carimbo-evals count-misses --report "evals/reports/$1" --cases data/dataset
 
 # Keyless: replay every published run under evals/reports, one result line per run and a final count. Non-zero if any run did not match.
 # Not a CI step: a deliberate request change would force re-recording the published runs (D-55).
@@ -785,15 +791,18 @@ replay-all:
 # The CI gate, keyless: replay the CI subset from the fixtures the baseline names, then `gate check` it against evals/gate/ci-subset.json.
 # `replay-gate update` instead rewrites the baseline's metrics from the replay: do it after an intended change and commit the file in the same PR.
 # There is no waiver, label or skip: a cache miss, an incomplete replay or any difference fails.
+[arg('mode', pattern='check|update')]
+[positional-arguments]
 replay-gate mode="check":
     #!/usr/bin/env bash
     set -euo pipefail
+    mode="$1"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     baseline="evals/gate/ci-subset.json"
-    case "{{ mode }}" in
+    case "${mode}" in
       check|update) ;;
       *)
-        echo "replay-gate: the mode must be check or update, not '{{ mode }}'" >&2
+        echo "replay-gate: the mode must be check or update, not '${mode}'" >&2
         exit 2
         ;;
     esac
@@ -807,7 +816,7 @@ replay-gate mode="check":
     trap 'rm -rf "${work_dir}"' EXIT
     "${just_cmd[@]}" _with-replay-api "${fixtures}" uv run --project python carimbo-evals replay --baseline "${baseline}" --cases data/dataset --out "${work_dir}/replay"
     gate_rc=0
-    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python carimbo-evals gate {{ mode }} --summary "${work_dir}/replay/summary.json" --baseline "${baseline}" || gate_rc=$?
+    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python carimbo-evals gate "${mode}" --summary "${work_dir}/replay/summary.json" --baseline "${baseline}" || gate_rc=$?
     exit "${gate_rc}"
 
 # Live decisions: check the committed cases, start the Tools host and the Api, decide the eight cases with Claude, grade (paid, capped per run).
