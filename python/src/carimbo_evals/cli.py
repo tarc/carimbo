@@ -418,6 +418,8 @@ def run(
         f"run {report.run_id}: completed={report.completed} harness_errors={report.harness_errors} "
         f"skipped={report.skipped} spent={report.spent_usd:f} "
         f"notional={report.notional_usd:f} assumed={report.assumed_usd:f} "
+        f"(assumed_harness_errors={report.assumed_harness_errors} "
+        f"assumed_unknown_calls={report.assumed_unknown_calls}) "
         f"unpriced={report.unpriced_cases} stopped_reason={report.stopped_reason}  -> {out_dir}"
     )
     if report.stopped_reason == STOPPED_COST_CAP:
@@ -1031,6 +1033,8 @@ def decisions(
         f"run {report.run_id}: completed={report.completed} harness_errors={report.harness_errors} "
         f"skipped={report.skipped} spent={report.spent_usd:f} "
         f"notional={report.notional_usd:f} assumed={report.assumed_usd:f} "
+        f"(assumed_harness_errors={report.assumed_harness_errors} "
+        f"assumed_unknown_calls={report.assumed_unknown_calls}) "
         f"unpriced={report.unpriced_cases} stopped_reason={report.stopped_reason}  -> {out_dir}"
     )
     if report.stopped_reason == STOPPED_COST_CAP:

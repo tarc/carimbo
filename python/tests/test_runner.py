@@ -25,6 +25,7 @@ from carimbo_evals.runner import (
     discover_cases,
     read_as_of_date,
     run_cases,
+    tally_records,
 )
 from carimbo_evals.summary import render_markdown
 
@@ -575,6 +576,108 @@ async def test_resume_charges_every_prior_harness_error_not_only_the_last(tmp_pa
     assert seen == []
     assert report.stopped_reason == "cost_cap"
     assert report.assumed_usd == Decimal("0.10")
+
+
+# --- cost cap: the bound charged for unknown calls and possibly-paid errors (D-04) ---------------
+
+
+def _fail_first_case(case_id: str) -> int:
+    return 500 if case_id == "case-001" else 200
+
+
+async def test_a_harness_error_recorded_before_a_costly_case_is_charged_the_final_bound(
+    tmp_path: Path,
+) -> None:
+    # The HTTP 500 was recorded first, when the running bound was the 0.25 reserve. The reported
+    # total is the order-independent tally: the 0.40 case is the largest, so the error is 0.40.
+    cases = _make_cases(tmp_path / "cases", 2)
+    transport, seen = _transport({"case-002": "0.40"}, status=_fail_first_case)
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("1.00"),
+        reserve_usd=Decimal("0.25"),
+    )
+    assert seen == ["case-001", "case-002"]
+    records = _records(tmp_path / "run")
+    assert [record["case_id"] for record in records] == ["case-001", "case-002"]
+    assert records[0]["status"] != "completed"
+    assert report.assumed_usd == Decimal("0.40")
+    assert report.assumed_harness_errors == 1
+    assert report.assumed_unknown_calls == 0
+    assert report.spent_usd == Decimal("0.40")
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["assumed_usd"] == "0.40"
+    assert run_json["assumed_harness_errors"] == 1
+    assert run_json["assumed_unknown_calls"] == 0
+
+
+async def test_an_unknown_attempt_after_a_costly_known_one_is_charged_the_bound(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.40"}, {"incurred_cost_usd": None}],
+        cost="0.40",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.25"))
+    assert report.spent_usd == Decimal("0.40")
+    assert report.assumed_usd == Decimal("0.40")  # max(reserve 0.25, largest 0.40), one call
+    assert report.assumed_unknown_calls == 1
+    assert report.assumed_harness_errors == 0
+    assert report.unpriced_cases == 1
+
+
+def test_tally_records_does_not_depend_on_record_order() -> None:
+    error = {"case_id": "a", "status": "harness_error", "http": {"status": 500}}
+    unreached = {"case_id": "b", "status": "harness_error", "http": {"status": 400}}
+    costly = {"case_id": "c", "status": "completed", "response": {"cost_usd": "0.40"}}
+    unknown = {
+        "case_id": "d",
+        "status": "completed",
+        "response": {
+            "cost_usd": None,
+            "incurred_cost_usd": None,
+            "attempts": [{"incurred_cost_usd": "0.10"}, {"incurred_cost_usd": None}],
+        },
+    }
+    forward = tally_records([error, unreached, costly, unknown], Decimal("0.25"))
+    backward = tally_records([unknown, costly, unreached, error], Decimal("0.25"))
+    assert forward == backward
+    assert forward.spent == Decimal("0.50")
+    assert forward.largest == Decimal("0.40")
+    assert forward.assumed == Decimal("0.80")  # the possibly-paid error and one unknown call
+    assert forward.assumed_harness_errors == 1  # the 400 never reached the provider
+    assert forward.assumed_unknown_calls == 1
+    assert forward.unpriced == 1
+
+
+def test_tally_records_charges_the_reserve_when_it_exceeds_every_known_cost() -> None:
+    error = {"case_id": "a", "status": "harness_error", "http": {"status": 503}}
+    cheap = {"case_id": "b", "status": "completed", "response": {"cost_usd": "0.01"}}
+    tally = tally_records([cheap, error], Decimal("0.25"))
+    assert tally.assumed == Decimal("0.25")
+    assert tally_records([], Decimal("0.25")).assumed == Decimal(0)
+
+
+async def test_run_json_of_a_new_run_holds_both_breakdown_keys(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _transport("0.01")
+    await _run(tmp_path, cases, transport)
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["assumed_harness_errors"] == 0
+    assert run_json["assumed_unknown_calls"] == 0
+
+
+def test_cli_run_line_shows_the_assumed_breakdown(cli_env: Callable[..., Any]) -> None:
+    transport, _ = _transport("0.01")
+    result = cli_env(transport)
+    assert result.exit_code == 0, result.output
+    assert "assumed_harness_errors=0" in result.output
+    assert "assumed_unknown_calls=0" in result.output
 
 
 # --- resume ---------------------------------------------------------------------------------
