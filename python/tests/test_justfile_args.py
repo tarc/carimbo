@@ -219,11 +219,12 @@ def test_a_recipe_without_parameters_needs_nothing() -> None:
 def test_eval_run_forwards_no_empty_argument_without_trailing_flags() -> None:
     # `"${@:5}"` expands to nothing when the recipe got only its four parameters.
     script = (
-        'set -- m e 1.00 0.03; printf "[%s]" "${@:5}"; '
-        'set -- m e 1.00 0.03 --a "b c"; printf "[%s]" "${@:5}"'
+        'set -- m e 1.00 0.03; none=("${@:5}"); printf "%s;" "${#none[@]}"; '
+        'set -- m e 1.00 0.03 --a "b c"; some=("${@:5}"); '
+        'printf "%s;%s;%s" "${#some[@]}" "${some[@]}"'
     )
     done = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
-    assert done.stdout == "[--a][b c]"
+    assert done.stdout == "0;2;--a;b c"
     assert '"${@:5}"' in _justfile()
 
 

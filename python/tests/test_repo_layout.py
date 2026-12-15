@@ -338,7 +338,7 @@ def test_skeleton_carries_the_repair_budget_to_the_api_by_configuration() -> Non
     run = r"^_skeleton-run max_cost max_repairs cache_mode:"
     assert re.search(skeleton, justfile, flags=re.MULTILINE)
     assert re.search(run, justfile, flags=re.MULTILINE)
-    assert justfile.count("Extraction__MaxRepairs={{ max_repairs }}") == 1
+    assert justfile.count('Extraction__MaxRepairs="${max_repairs}"') == 1
     for name in ("README.md", "AGENTS.md"):
         assert "just skeleton 1.00 0" in _read(name), f"{name} lacks the repair-disabled command"
 
@@ -348,7 +348,7 @@ def test_skeleton_pins_the_cache_directory_and_passes_the_cache_mode() -> None:
     assert body.count('cache_dir="${PWD}/.cache/llm"') == 1
     assert body.count('Llm__Cache__Directory="${cache_dir}"') == 1
     assert REPLAY_DIR_OVERRIDE in body
-    assert body.count("--cache-mode {{ cache_mode }}") == 1
+    assert body.count('--cache-mode "${cache_mode}"') == 1
     for name in ("README.md", "AGENTS.md"):
         assert "just skeleton 1.00 2 read_only" in _read(name), f"{name} lacks the replay command"
 
@@ -363,8 +363,8 @@ def test_decisions_recipe_takes_a_cap_and_a_cache_mode_and_starts_the_tools_host
     recipes = _recipes()
     assert any("_decisions-run" in line for line in recipes["decisions"])
     body = "\n".join(recipes["_decisions-run"])
-    assert body.count("--max-cost-usd {{ max_cost }}") == 1
-    assert body.count("--cache-mode {{ cache_mode }}") == 1
+    assert body.count('--max-cost-usd "${max_cost}"') == 1
+    assert body.count('--cache-mode "${cache_mode}"') == 1
     # The reserve always reaches the runner: the approved one is in force, never the 0.25 default.
     assert body.count('--reserve-usd "${reserve}"') == 1
     # The model is optional: `--model` is passed only when one is given (D-65).
@@ -386,11 +386,11 @@ def test_decisions_recipe_forwards_the_reserve_after_an_optional_model() -> None
     # as the positional arguments $3 and $4 (IN-04), not as text just interpolates into the script.
     recipes = _recipes()
     public = "\n".join(recipes["decisions"])
-    forwarded = '_decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"'
+    forwarded = '_decisions-run "${max_cost}" "${cache_mode}" "$3" "$4"'
     assert public.count(forwarded) == 2, (
         "both the read_only and the keyed call forward MODEL and RESERVE quoted"
     )
-    assert "_decisions-run {{ max_cost }} {{ cache_mode }} {{ model }}" not in public
+    assert "{{ model }}" not in public
 
 
 def test_decisions_recipes_read_model_and_reserve_as_positional_arguments() -> None:
@@ -448,27 +448,28 @@ def test_just_decisions_passes_the_reserve_in_the_order_given() -> None:
 
     # MODEL and RESERVE are the positional arguments $3 and $4 (IN-04), so the dry run shows the
     # forwarding, and the refusal tests below pin which value lands in which position.
-    forwarded = '_decisions-run 0.20 read_write "$3" "$4"'
+    forwarded = '_decisions-run "${max_cost}" "${cache_mode}" "$3" "$4"'
     assert forwarded in dry_run("0.20", "read_write", "claude-haiku-5-5", "0.03")
     assert forwarded in dry_run("0.20", "read_write", "", "0.03")
-    assert '_decisions-run 1.00 read_write "$3" "$4"' in dry_run()
+    assert forwarded in dry_run()
 
 
 @pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
 @pytest.mark.parametrize(
-    ("args", "message"),
+    "args",
     [
-        (("0.20", "read_only", "", "0.30"), "above the cost cap"),
-        (("1.00", "read_only", "", "abc"), "is not a decimal amount"),
-        (("1.00", "read_only", "", "-0.03"), "is not a decimal amount"),
-        (("1.00", "read_only", "not a model", "0.25"), "is not a model id"),
-        (("1.00", "read_only", "claude-haiku-5-5;", "0.25"), "is not a model id"),
+        ("1.00", "read_only", "", "abc"),
+        ("1.00", "read_only", "", "-0.03"),
+        ("1.00", "read_only", "not a model", "0.25"),
+        ("1.00", "read_only", "claude-haiku-5-5;", "0.25"),
     ],
 )
-def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
-    args: tuple[str, ...], message: str
+def test_just_decisions_refuses_a_malformed_argument_before_the_recipe_runs(
+    args: tuple[str, ...],
 ) -> None:
-    # The refusal comes before the hosts are built, so this test starts nothing and reads no key.
+    # D-15: just itself refuses an argument that does not match its [arg] pattern (exit 1), so the
+    # recipe body, and with it every host build, never starts. The in-body checks stay for a
+    # direct call.
     done = subprocess.run(
         ["just", "decisions", *args],
         cwd=REPO_ROOT,
@@ -476,8 +477,23 @@ def test_just_decisions_refuses_a_bad_reserve_before_starting_anything(
         text=True,
         check=False,
     )
+    assert done.returncode == 1, f"{done.stdout}\n{done.stderr}"
+    assert "does not match pattern" in done.stderr
+
+
+@pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
+def test_just_decisions_refuses_a_reserve_above_the_cap_from_the_recipe_body() -> None:
+    # A well-formed reserve above the cap passes the patterns; the body refuses it (exit 2) before
+    # anything is built, so this test starts nothing and reads no key.
+    done = subprocess.run(
+        ["just", "decisions", "0.20", "read_only", "", "0.30"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
-    assert message in done.stderr
+    assert "above the cost cap" in done.stderr
 
 
 @pytest.mark.skipif(shutil.which("just") is None, reason="just is not on PATH")
@@ -496,7 +512,8 @@ def test_just_decisions_never_executes_a_model_or_reserve_value(tmp_path: Path, 
         text=True,
         check=False,
     )
-    assert done.returncode == 2, f"{done.stdout}\n{done.stderr}"
+    assert done.returncode == 1, f"{done.stdout}\n{done.stderr}"
+    assert "does not match pattern" in done.stderr
     assert not marker.exists()
 
 
@@ -661,8 +678,8 @@ def test_dev_split_recipe_is_capped_to_the_dev_cases() -> None:
     body = "\n".join(recipes["_dev-split-run"])
     for required in (
         "--cases data/dataset --split dev",
-        "--max-cost-usd {{ max_cost }}",
-        "--cache-mode {{ cache_mode }}",
+        '--max-cost-usd "${max_cost}"',
+        '--cache-mode "${cache_mode}"',
         "dataset-check",
         'cache_dir="${PWD}/.cache/llm"',
         'Llm__Cache__Directory="${cache_dir}"',
@@ -695,14 +712,14 @@ def test_eval_run_is_the_one_capped_recipe_that_pins_the_run_configuration() -> 
     body = "\n".join(recipes["_eval-run"])
     for required in (
         'carimbo-evals run --cases data/dataset --out "${run_dir}"',
-        "--model {{ model }}",
-        "--effort {{ effort }}",
+        '--model "${model}"',
+        '--effort "${effort}"',
         "--prompt-version extract-003 --max-repairs 2",
         "--max-tokens 32000",
-        "--max-cost-usd {{ max_cost }}",
-        "--reserve-usd {{ reserve }}",
+        '--max-cost-usd "${max_cost}"',
+        '--reserve-usd "${reserve}"',
         "--cache-mode read_write",
-        "{{ flags }}",
+        '"${@:5}"',
         "dataset-check",
         'Llm__Cache__Directory="${PWD}/.cache/llm"',
         'grade --run "${run_dir}" --cases data/dataset',
@@ -757,7 +774,7 @@ KEYLESS_READ_ONLY_PAIRS = (
     ("decisions", "_decisions-run"),
 )
 READ_ONLY_BRANCH = re.compile(
-    r'if \[ "\{\{ cache_mode \}\}" = "read_only" \]; then\n(?P<branch>.*?)\n\s*(?:elif|fi)\b',
+    r'if \[ "\$\{cache_mode\}" = "read_only" \]; then\n(?P<branch>.*?)\n\s*(?:elif|fi)\b',
     re.DOTALL,
 )
 
@@ -790,7 +807,7 @@ def test_read_only_needs_no_key_and_every_other_mode_keeps_the_key_check_and_the
         assert '"${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development' in run_body, run
         assert '"${replay_env[@]}"' in run_body, run
         assert "model gateway: replay-only" in run_body, run
-        assert "--max-cost-usd {{ max_cost }}" in run_body, run
+        assert '--max-cost-usd "${max_cost}"' in run_body, run
 
     justfile = _read("justfile")
     assert re.search(
