@@ -741,6 +741,43 @@ def test_money_is_a_decimal_string_and_unknown_when_any_cost_is_null(tmp_path: P
     assert unknown["unpriced_cases"] == 1 and unknown["unpriced_incurred_cases"] == 1
 
 
+def test_an_unbilled_infrastructure_failure_is_incurred_zero_and_not_unpriced(
+    tmp_path: Path,
+) -> None:
+    records = [
+        record(
+            "dc-001",
+            "approve",
+            "none",
+            status="infrastructure_failure",
+            cost=None,
+            incurred="0.00000000",
+        )
+    ]
+    summary = grade(tmp_path, records)
+    assert summary["counts"]["infrastructure_failure"] == 1
+    assert summary["totals"]["incurred_cost_usd"] == "0.00000000"
+    assert summary["totals"]["unpriced_incurred_cases"] == 0
+
+
+def test_a_may_be_billed_infrastructure_failure_is_counted_in_unpriced_incurred_cases(
+    tmp_path: Path,
+) -> None:
+    records = [
+        record(
+            "dc-001",
+            "approve",
+            "none",
+            status="infrastructure_failure",
+            cost=None,
+            incurred=None,
+        )
+    ]
+    summary = grade(tmp_path, records)
+    assert summary["counts"]["infrastructure_failure"] == 1
+    assert summary["totals"]["unpriced_incurred_cases"] == 1
+
+
 def test_a_zero_sum_prints_without_an_exponent(tmp_path: Path) -> None:
     records = [record("dc-001", "approve", "none", cost="0.00000000", incurred="0.00000000")]
     totals = grade(tmp_path, records)["totals"]
