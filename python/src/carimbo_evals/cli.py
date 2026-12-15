@@ -50,6 +50,7 @@ from carimbo_evals import compare as compare_runs
 from carimbo_evals import decision_grader, decision_summary, gate
 from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
+from carimbo_evals.paths import DATASET_DIR, DECISION_DIR, SKELETON_DIR
 from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
 from carimbo_evals.replay import (
     MissCountIncomplete,
@@ -218,9 +219,9 @@ def _decision_line(record: dict[str, Any]) -> str:
 
 @app.command()
 def run(
-    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
-        "data/skeleton"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")
+    ] = SKELETON_DIR,
     base_url: Annotated[
         str, typer.Option(help="Eval endpoint base URL.")
     ] = "http://127.0.0.1:5080",
@@ -477,9 +478,9 @@ def _is_published_summary(target: Path) -> bool:
 @app.command()
 def grade(
     run: Annotated[Path, typer.Option(help="Run directory containing cases.jsonl.")],
-    cases: Annotated[Path, typer.Option(help="Directory with the ground-truth XML.")] = Path(
-        "data/skeleton"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory with the ground-truth XML.")
+    ] = SKELETON_DIR,
     tolerance: Annotated[str, typer.Option(help="Allowed totals.* difference.")] = str(
         DEFAULT_TOLERANCE
     ),
@@ -639,9 +640,7 @@ def replay(
                 "--ci-subset and --exclude cannot be combined with a decision report: a decision "
                 "replay sends every case the published summary graded"
             )
-        cases_dir = (
-            cases if cases is not None else Path("data/decision" if decision else "data/dataset")
-        )
+        cases_dir = cases if cases is not None else (DECISION_DIR if decision else DATASET_DIR)
         if baseline is not None:
             name = "gate-baseline"
             out_dir = out if out is not None else Path("evals") / "runs" / f"replay-gate-{stamp}"
@@ -726,9 +725,9 @@ def count_misses_command(
         Path | None,
         typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
     ] = None,
-    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
-        "data/dataset"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")
+    ] = DATASET_DIR,
     base_url: Annotated[
         str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
     ] = "http://127.0.0.1:5080",
@@ -799,9 +798,9 @@ def _gate_refused(exc: Exception) -> typer.Exit:
 def gate_init(
     report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
     fixtures: Annotated[Path, typer.Option(help="Its fixtures directory (evals/fixtures/NAME).")],
-    cases: Annotated[Path, typer.Option(help="Dataset directory holding manifest.json.")] = Path(
-        "data/dataset"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Dataset directory holding manifest.json.")
+    ] = DATASET_DIR,
     baseline: Annotated[Path, typer.Option(help="The baseline file to write.")] = (
         gate.DEFAULT_BASELINE
     ),
@@ -954,7 +953,7 @@ def results(
 def decisions(
     cases: Annotated[
         Path, typer.Option(help="Directory with manifest.json, cases/ and expected.json.")
-    ] = Path("data/decision"),
+    ] = DECISION_DIR,
     base_url: Annotated[
         str, typer.Option(help="Eval endpoint base URL.")
     ] = "http://127.0.0.1:5080",
@@ -1087,7 +1086,7 @@ def grade_decisions(
     run: Annotated[Path, typer.Option(help="Run directory containing cases.jsonl.")],
     cases: Annotated[
         Path, typer.Option(help="Directory with manifest.json and expected.json.")
-    ] = Path("data/decision"),
+    ] = DECISION_DIR,
 ) -> None:
     """Re-grade a stored decision run offline and write summary.json and summary.md next to it."""
     if not (run / "cases.jsonl").is_file():

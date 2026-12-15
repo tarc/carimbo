@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-import click
 import pytest
 import typer.main
 from typer.testing import CliRunner
@@ -95,7 +95,7 @@ CASE_DEFAULTS = {
 }
 
 
-def _option_default(command: click.Command, name: str) -> object:
+def _option_default(command: Any, name: str) -> object:
     param = next(p for p in command.params if p.name == name)
     return param.default
 
@@ -104,7 +104,7 @@ def test_the_committed_input_defaults_are_absolute_and_exist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    assert paths.REPO_ROOT == Path(__file__).resolve().parents[2]
+    assert Path(__file__).resolve().parents[2] == paths.REPO_ROOT
     for path in (
         paths.SCHEMA_PATH,
         paths.SKELETON_DIR,
@@ -122,12 +122,10 @@ def test_the_cli_defaults_come_from_paths_whatever_the_working_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    root = typer.main.get_command(app)
-    assert isinstance(root, click.Group)
+    root = typer.main.get_group(app)
     for name, (option, expected) in CASE_DEFAULTS.items():
         assert Path(str(_option_default(root.commands[name], option))) == expected, name
-    gate_group = root.commands["gate"]
-    assert isinstance(gate_group, click.Group)
+    gate_group: Any = root.commands["gate"]
     assert Path(str(_option_default(gate_group.commands["init"], "cases"))) == paths.DATASET_DIR
     assert Path(str(_option_default(root.commands["grade"], "schema"))) == paths.SCHEMA_PATH
     # replay's cases option has no default of its own: the body picks DATASET_DIR or DECISION_DIR.
