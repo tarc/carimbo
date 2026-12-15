@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-02-PLAN.md
-last_updated: "2026-12-15T14:44:38.716Z"
+stopped_at: Completed 10-03-PLAN.md
+last_updated: "2026-12-15T14:48:55.878Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: 28274aee34164b569e50f7b962e3fc9de32754b6
+state_head: d599db44d77210fe5c8b26d7c81abc922fdc72ce
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 19
-  percent: 68
+  completed_plans: 20
+  percent: 71
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 3 of 11
+Plan: 4 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [███████░░░] 68%
+Progress: [███████░░░] 71%
 
 
 ## Performance Metrics
@@ -201,6 +201,7 @@ Progress: [███████░░░] 68%
 | Phase 09 P07 | 8 min | 2 tasks | 4 files |
 | Phase 10 P01 | 30 min | 2 tasks | 4 files |
 | Phase 10 P02 | 30 min | 2 tasks | 4 files |
+| Phase 10 P03 | 25min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -410,6 +411,8 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-01: ProvablyUnbilled is true only when every HTTP attempt was never sent (connection-establishment HttpRequestError) or got a 4xx other than 408 and 499; 5xx and 529 stay unknown (D-02)
 - [Phase 10]: 10-02: traces variable assigned to OtlpExporterOptions.Endpoint only when it wins (AddOtlpExporter() 1.19.1 reads only the generic variable); every set endpoint variable validated, errors name the variable never the value (D-23, D-24)
 - [Phase 10]: 10-02: DecorateGateway re-registers the original ILlmGateway under key carimbo:inner-gateway with the same kind and lifetime so the container disposes a gateway it created and never a supplied instance (D-22, D-20)
+- [Phase 10]: 10-03: only priced answered attempts count for effective.pricing_version; unpriced answers fall back to the host table (D-08 as written)
+- [Phase 10]: 10-03: pricing label stays a string: one version, or mixed: plus ordinal-sorted distinct versions joined by commas (D-07, D-09)
 
 ### Pending Todos
 
@@ -492,8 +495,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T14:44:38.634Z
-Stopped at: Completed 10-02-PLAN.md
+Last session: 2026-12-15T14:48:55.798Z
+Stopped at: Completed 10-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
