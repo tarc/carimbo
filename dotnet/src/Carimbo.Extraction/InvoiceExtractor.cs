@@ -138,12 +138,16 @@ public abstract record ExtractionOutcome
         public override string Status => "validation_failed";
     }
 
+    /// <summary>
+    /// <paramref name="ProvablyUnbilled"/> is the gateway's fact that every HTTP attempt of the failed call was never
+    /// sent or was rejected with a 4xx other than 408 and 499 (D-01); the cost rule reads it and it is not on the wire.
+    /// </summary>
     public sealed record InfrastructureFailure(
         LlmFailureKind Kind,
         int? HttpStatus,
         string? RequestId,
         string Message,
-        int HttpAttempts = 1) : ExtractionOutcome
+        bool ProvablyUnbilled = false) : ExtractionOutcome
     {
         public override string Status => "infrastructure_failure";
     }
@@ -347,7 +351,7 @@ public sealed class InvoiceExtractor(
                     index,
                     kind,
                     promptVersion,
-                    new ExtractionOutcome.InfrastructureFailure(ex.Kind, ex.HttpStatus, ex.RequestId, ex.Message, ex.HttpAttempts),
+                    new ExtractionOutcome.InfrastructureFailure(ex.Kind, ex.HttpStatus, ex.RequestId, ex.Message, ex.ProvablyUnbilled),
                     [],
                     null,
                     null,
