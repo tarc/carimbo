@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import click
 import pytest
+import typer.main
 from typer.testing import CliRunner
 
+from carimbo_evals import cli, grader, paths
 from carimbo_evals.cli import API_KEY_ENV, app
 
 # Plain output: on CI, Rich colours the error box and the ANSI codes split the option name.
@@ -78,3 +83,63 @@ def test_there_is_no_option_that_lifts_the_base_url_refusal() -> None:
         assert result.exit_code == 0, result.output
         assert "insecure" not in result.output.lower()
         assert "allow-remote" not in result.output.lower()
+
+
+# D-14: the committed inputs resolve from the repository root, not the working directory.
+CASE_DEFAULTS = {
+    "run": ("cases", paths.SKELETON_DIR),
+    "grade": ("cases", paths.SKELETON_DIR),
+    "count-misses": ("cases", paths.DATASET_DIR),
+    "decisions": ("cases", paths.DECISION_DIR),
+    "grade-decisions": ("cases", paths.DECISION_DIR),
+}
+
+
+def _option_default(command: click.Command, name: str) -> object:
+    param = next(p for p in command.params if p.name == name)
+    return param.default
+
+
+def test_the_committed_input_defaults_are_absolute_and_exist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert paths.REPO_ROOT == Path(__file__).resolve().parents[2]
+    for path in (
+        paths.SCHEMA_PATH,
+        paths.SKELETON_DIR,
+        paths.DATASET_DIR,
+        paths.DECISION_DIR,
+    ):
+        assert path.is_absolute()
+        assert path.exists()
+        assert path.is_relative_to(paths.REPO_ROOT)
+    assert paths.SCHEMA_PATH.is_file()
+    assert grader.DEFAULT_SCHEMA_PATH == paths.SCHEMA_PATH
+
+
+def test_the_cli_defaults_come_from_paths_whatever_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    root = typer.main.get_command(app)
+    assert isinstance(root, click.Group)
+    for name, (option, expected) in CASE_DEFAULTS.items():
+        assert Path(str(_option_default(root.commands[name], option))) == expected, name
+    gate_group = root.commands["gate"]
+    assert isinstance(gate_group, click.Group)
+    assert Path(str(_option_default(gate_group.commands["init"], "cases"))) == paths.DATASET_DIR
+    assert Path(str(_option_default(root.commands["grade"], "schema"))) == paths.SCHEMA_PATH
+    # replay's cases option has no default of its own: the body picks DATASET_DIR or DECISION_DIR.
+    assert _option_default(root.commands["replay"], "cases") is None
+
+
+def test_the_cli_names_no_relative_committed_input_directory() -> None:
+    source = Path(cli.__file__).read_text(encoding="utf-8")
+    for relative in ('"data/skeleton"', '"data/dataset"', '"data/decision"'):
+        assert relative not in source
+
+
+def test_the_grader_has_one_schema_default() -> None:
+    assert not hasattr(grader, "_REPO_SCHEMA_PATH")
+    assert "_REPO_SCHEMA_PATH" not in Path(grader.__file__).read_text(encoding="utf-8")
