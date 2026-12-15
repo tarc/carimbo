@@ -26,6 +26,7 @@ from typing import Any
 import httpx2
 
 from carimbo_evals.money import parse_cost
+from carimbo_evals.paths import recorded_dir
 
 RECORD_VERSION = 3
 CONTRACT_VERSION = "4"
@@ -324,7 +325,7 @@ EXTRACTION_SPEC = RunSpec(
     timeout_s=2700.0,
     payload=_extraction_payload,
     request_info=_extraction_request_info,
-    cases_dir=lambda cases: str(cases[0].pdf_path.parent) if cases else None,
+    cases_dir=lambda cases: recorded_dir(cases[0].pdf_path.parent) if cases else None,
 )
 
 DECISION_SPEC = RunSpec(
@@ -336,7 +337,7 @@ DECISION_SPEC = RunSpec(
     timeout_s=5400.0,
     payload=_decision_payload,
     request_info=_decision_request_info,
-    cases_dir=lambda cases: str(cases[0].case_path.parent.parent) if cases else None,
+    cases_dir=lambda cases: recorded_dir(cases[0].case_path.parent.parent) if cases else None,
 )
 
 

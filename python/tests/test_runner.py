@@ -18,6 +18,7 @@ from typer.testing import CliRunner
 from carimbo_evals import cli, runner
 from carimbo_evals.cli import app
 from carimbo_evals.grader import grade_run
+from carimbo_evals.paths import SKELETON_DIR, recorded_dir
 from carimbo_evals.runner import (
     CaseRef,
     RunConfigMismatchError,
@@ -2309,3 +2310,16 @@ async def test_run_cases_without_case_overrides_sends_and_records_what_it_always
     assert all("overrides" not in payload for payload in payloads)
     assert all(r["request"]["overrides"] is None for r in _records(tmp_path / "run"))
     assert _run_json(tmp_path)["overrides"] is None
+
+
+def test_default_case_directory_is_recorded_relative_to_the_repository_root() -> None:
+    cases = discover_cases(SKELETON_DIR)
+
+    assert runner.EXTRACTION_SPEC.cases_dir(cases) == "data/skeleton"
+    assert recorded_dir(SKELETON_DIR) == "data/skeleton"
+
+
+def test_case_directory_outside_the_repository_is_recorded_as_given(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+
+    assert runner.EXTRACTION_SPEC.cases_dir(cases) == str(tmp_path / "cases")
