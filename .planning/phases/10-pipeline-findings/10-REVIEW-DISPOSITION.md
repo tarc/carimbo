@@ -13,15 +13,15 @@ findings:
     title: "`ci.yml` jobs have no `timeout-minutes`"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Reported `spent_usd + assumed_usd` can exceed `max_cost_usd` with `stopped_reason` null"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The handler's pre-send classification is tested for `ConnectionError` only"
-open: 2
+open: 0
 total: 4
-recorded: 2026-12-15T21:17:03.833Z
+recorded: 2026-12-15T21:24:14.857Z
 ---
 
 # Phase 10: Code Review Disposition
@@ -30,8 +30,8 @@ recorded: 2026-12-15T21:17:03.833Z
 |---------|----------|-------------|--------|
 | WR-01 | warning | fixed | 10-REVIEW-FIX.md |
 | WR-02 | warning | fixed | 10-REVIEW-FIX.md |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
+| IN-01 | info | fixed | 10-REVIEW-FIX.md |
+| IN-02 | info | fixed | 10-REVIEW-FIX.md |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
