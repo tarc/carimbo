@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-08-PLAN.md
-last_updated: "2026-12-15T15:43:07.610Z"
+stopped_at: Completed 10-09-PLAN.md
+last_updated: "2026-12-15T15:57:02.557Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: c153aa6a5564fd11a430970cec57298ac36b3dd6
+state_head: 71682a455f94abef72b5e3bc426a3ff9f731efa1
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 26
-  percent: 93
+  completed_plans: 27
+  percent: 96
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 96%
 
 
 ## Performance Metrics
@@ -208,6 +208,7 @@ Progress: [█████████░] 93%
 | Phase 10 P11 | 15 min | 2 tasks | 4 files |
 | Phase 10 P07 | 25 min | 2 tasks | 9 files |
 | Phase 10 P08 | 20min | 2 tasks | 7 files |
+| Phase 10 P09 | 25 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -428,6 +429,8 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-07: IncurredCost.Of keys on the failure's ProvablyUnbilled bool (cache miss or every attempt provably unbilled is US$0, else unknown); InfrastructureFailure and AgentFailure carry the bool in place of HttpAttempts, nothing new on the wire
 - [Phase 10]: A --base-url is accepted only as https to any host or http to 127.0.0.1, ::1 or localhost; no override flag (D-13)
 - [Phase 10]: Committed-input defaults (schema, data/skeleton, data/dataset, data/decision) are anchored to the repo root in carimbo_evals.paths; evals/ roots stay cwd-relative (D-14)
+- [Phase 10]: D-71 records that the Anthropic pages checked are silent on billing a 529 or 5xx from the Messages API, so they stay unknown, and that D-62's free-4xx rule is a reasoned decision, not a documented one (plan 10-09)
+- [Phase 10]: D-71 records the D-04 reading: reported assumed_usd is the close-time two-pass tally_records, dispatch reads the running total, the reserve is the floor of max(reserve_usd, largest); AddOtlpExporter() 1.19.1 reads only the generic endpoint variable, so the earlier traces-variable claim was wrong (plan 10-09)
 
 ### Pending Todos
 
@@ -510,8 +513,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T15:43:07.529Z
-Stopped at: Completed 10-08-PLAN.md
+Last session: 2026-12-15T15:57:02.458Z
+Stopped at: Completed 10-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
