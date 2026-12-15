@@ -645,6 +645,63 @@ public class AnthropicGatewayTests
         Assert.False(ex.ProvablyUnbilled);
     }
 
+    // D-71: exactly these four HttpRequestError values mean "failed while connecting, no request byte written".
+    // A value wrongly in the list turns a possibly billed call into a free one; a value wrongly missing keeps
+    // the old over-charge. Both directions are pinned here.
+    [Theory]
+    [InlineData(HttpRequestError.NameResolutionError)]
+    [InlineData(HttpRequestError.ConnectionError)]
+    [InlineData(HttpRequestError.SecureConnectionError)]
+    [InlineData(HttpRequestError.ProxyTunnelError)]
+    public async Task A_failure_while_connecting_is_never_sent_and_provably_unbilled(HttpRequestError error)
+    {
+        var failure = new HttpRequestException(error, "failed while connecting");
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: failure));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.NotSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [InlineData(HttpRequestError.Unknown)]
+    [InlineData(HttpRequestError.ResponseEnded)]
+    [InlineData(HttpRequestError.InvalidResponse)]
+    [InlineData(HttpRequestError.HttpProtocolError)]
+    public async Task A_failure_after_the_connection_is_established_may_have_been_sent_and_is_not_provably_unbilled(HttpRequestError error)
+    {
+        var failure = new HttpRequestException(error, "failed after connecting");
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: failure));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_refused_connection_followed_by_a_timeout_is_not_provably_unbilled()
+    {
+        // D-01: one never-sent attempt does not free the call when another attempt may have reached the provider.
+        var timedOut = new TaskCanceledException("timed out", new TimeoutException());
+        var handler = new RecordingHandler(
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(default, string.Empty, Throw: timedOut));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.NotSent, ex.AttemptEvidence[0].End);
+        Assert.Contains(ex.AttemptEvidence, a => a.End == LlmHttpAttemptEnd.MaybeSent);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
     [Theory]
     [InlineData(400, 1, true)]
     [InlineData(400, 2, false)]
