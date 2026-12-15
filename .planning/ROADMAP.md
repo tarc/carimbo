@@ -121,7 +121,7 @@ Plans:
   4. A replayed response whose attempts were priced under an older pricing version reports that version, with a marker when its attempts differ, as a test with a cache entry priced under another table shows. `just replay-all` and `just replay-gate` still match every published run and the gate baseline.
   5. Phase 1 info findings IN-01 to IN-09 and Phase 3 info findings IN-01 to IN-03 each end fixed, or closed as won't-fix with the reason in their ledger. The ledgers of Phases 1, 2 and 3 read `open: 0`.
 **Phase end:** ships from branch `gsd/phase-10-pipeline-findings` as one pull request. Its last plan (10-10, wave 4) carries the README task for the narrative parts and leaves the Status row at `In progress`; plan 10-11 is numbered after it but runs in wave 1. After verification passes, the phase-completion commit that marks Phase 10 Complete here also sets the README Status row to `Complete (YYYY-MM-DD)` and adds a `- Phase 10:` Verification bullet linking `10-VERIFICATION.md`, before `/gsd-ship` (AGENTS.md; the exact edits and checks are in 10-10-PLAN.md `## Phase completion step`).
-**Plans:** 7/11 plans executed
+**Plans:** 8/11 plans executed
 
 Plans:
 **Wave 1**
@@ -134,7 +134,7 @@ Plans:
 - [x] 10-11-PLAN.md — Tracer: CI actions pinned to commit SHAs with a guard test, just 1.58.0 in CI, `!.env.example` (P1 IN-06; moved out of 10-06 at plan revision) (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 10-07-PLAN.md — Tracer: unbilled outages at US$0 on the wire for extraction and decision, scripted `http_attempts`, the e2e pair over HTTP (P2 WR-04) (wave 2)
+- [x] 10-07-PLAN.md — Tracer: unbilled outages at US$0 on the wire for extraction and decision, scripted `http_attempts`, the e2e pair over HTTP (P2 WR-04) (wave 2)
 - [ ] 10-08-PLAN.md — Tracer: `--base-url` refuses remote plain http before the key, repository-anchored defaults, one schema default, contract versions tied to the committed files (P1 IN-07, IN-04) (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -170,5 +170,5 @@ Plans:
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
-| 10. Pipeline findings | 7/11 | In Progress | - |
+| 10. Pipeline findings | 8/11 | In Progress | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |
