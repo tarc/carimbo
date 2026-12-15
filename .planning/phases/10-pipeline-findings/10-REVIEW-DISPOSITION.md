@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Default case directories make `run.json` record an absolute machine path"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`ci.yml` jobs have no `timeout-minutes`"
   - id: IN-01
     severity: info
@@ -19,17 +19,17 @@ findings:
     severity: info
     disposition: open
     title: "The handler's pre-send classification is tested for `ConnectionError` only"
-open: 4
+open: 2
 total: 4
-recorded: 2026-12-15T16:17:44.192Z
+recorded: 2026-12-15T21:17:03.833Z
 ---
 
 # Phase 10: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
+| WR-01 | warning | fixed | 10-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 10-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 
