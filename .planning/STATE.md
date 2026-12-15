@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-03-PLAN.md
-last_updated: "2026-12-15T14:48:55.878Z"
+stopped_at: Completed 10-04-PLAN.md
+last_updated: "2026-12-15T14:56:57.713Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: d599db44d77210fe5c8b26d7c81abc922fdc72ce
+state_head: d22feba0e43c63ed0fbdda39ea5591bad152dd01
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 20
-  percent: 71
+  completed_plans: 21
+  percent: 75
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [███████░░░] 71%
+Progress: [████████░░] 75%
 
 
 ## Performance Metrics
@@ -202,6 +202,7 @@ Progress: [███████░░░] 71%
 | Phase 10 P01 | 30 min | 2 tasks | 4 files |
 | Phase 10 P02 | 30 min | 2 tasks | 4 files |
 | Phase 10 P03 | 25min | 2 tasks | 5 files |
+| Phase 10 P04 | 40 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -413,6 +414,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-02: DecorateGateway re-registers the original ILlmGateway under key carimbo:inner-gateway with the same kind and lifetime so the container disposes a gateway it created and never a supplied instance (D-22, D-20)
 - [Phase 10]: 10-03: only priced answered attempts count for effective.pricing_version; unpriced answers fall back to the host table (D-08 as written)
 - [Phase 10]: 10-03: pricing label stays a string: one version, or mixed: plus ordinal-sorted distinct versions joined by commas (D-07, D-09)
+- [Phase 10]: 10-04: reported assumed_usd is the close-time tally_records (order-independent); dispatch and the cost-cap stop read the running total; each unknown call and possibly-paid harness error is charged max(reserve_usd, largest)
 
 ### Pending Todos
 
@@ -495,8 +497,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T14:48:55.798Z
-Stopped at: Completed 10-03-PLAN.md
+Last session: 2026-12-15T14:56:57.629Z
+Stopped at: Completed 10-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
