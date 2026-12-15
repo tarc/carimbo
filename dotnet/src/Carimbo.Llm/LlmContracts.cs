@@ -331,11 +331,39 @@ public enum LlmFailureKind
     CacheMiss,
 }
 
+/// <summary>How one HTTP attempt of a call ended, as far as the handler could tell (D-01).</summary>
+public enum LlmHttpAttemptEnd
+{
+    /// <summary>The provider answered and the response reached the handler; <see cref="LlmHttpAttempt.Status"/> holds its status.</summary>
+    Responded,
+
+    /// <summary>The attempt failed while the connection was being established, before any request byte was written.</summary>
+    NotSent,
+
+    /// <summary>The attempt ended in some other way (a timeout, a reset, a response that ended early): the provider may have received and billed it.</summary>
+    MaybeSent,
+}
+
+/// <summary>
+/// One HTTP attempt of a call. <see cref="ProvablyUnbilled"/> is true only when the provider cannot have billed it:
+/// the request was never sent, or the answer was a 4xx other than 408 and 499. No status of 500 or above qualifies:
+/// the provider's documentation is silent on billing 5xx and 529 (D-02).
+/// </summary>
+public readonly record struct LlmHttpAttempt(LlmHttpAttemptEnd End, int? Status)
+{
+    public bool ProvablyUnbilled =>
+        End == LlmHttpAttemptEnd.NotSent
+        || (End == LlmHttpAttemptEnd.Responded && Status is >= 400 and <= 499 and not 408 and not 499);
+}
+
 /// <summary>
 /// A provider call that did not produce a response, classified without provider types. <see cref="HttpStatus"/> is the
 /// status of the last HTTP attempt only; <see cref="HttpAttempts"/> says how many attempts the call made (the SDK
 /// retries inside one call), so a caller can tell a single rejected request from a failure that follows earlier attempts
-/// that may have been billed (WR-06).
+/// that may have been billed (WR-06). <see cref="AttemptEvidence"/> records how every attempt ended, and
+/// <see cref="ProvablyUnbilled"/> is true only when the evidence holds at least one attempt and every attempt is provably
+/// unbilled. An exception built without evidence keeps the older rule, <see cref="ProvablyUnbilledByStatus"/>. The
+/// evidence stays inside the process: it is not part of any wire contract.
 /// </summary>
 public sealed class LlmGatewayException(
     LlmFailureKind kind,
@@ -343,8 +371,11 @@ public sealed class LlmGatewayException(
     int? httpStatus = null,
     string? requestId = null,
     Exception? innerException = null,
-    int httpAttempts = 1) : Exception(message, innerException)
+    int httpAttempts = 1,
+    IReadOnlyList<LlmHttpAttempt>? attemptEvidence = null) : Exception(message, innerException)
 {
+    private readonly IReadOnlyList<LlmHttpAttempt>? evidence = attemptEvidence;
+
     public LlmFailureKind Kind { get; } = kind;
 
     public int? HttpStatus { get; } = httpStatus;
@@ -353,4 +384,19 @@ public sealed class LlmGatewayException(
     public int HttpAttempts { get; } = httpAttempts;
 
     public string? RequestId { get; } = requestId;
+
+    /// <summary>How each HTTP attempt of the call ended, in order; empty when the source recorded none.</summary>
+    public IReadOnlyList<LlmHttpAttempt> AttemptEvidence => evidence ?? [];
+
+    /// <summary>
+    /// True only when the provider cannot have billed the call. With evidence: at least one attempt and every attempt
+    /// provably unbilled (an empty list is never proof). Without evidence: <see cref="ProvablyUnbilledByStatus"/>.
+    /// </summary>
+    public bool ProvablyUnbilled => evidence is null
+        ? ProvablyUnbilledByStatus(HttpStatus, HttpAttempts)
+        : evidence.Count > 0 && evidence.All(a => a.ProvablyUnbilled);
+
+    /// <summary>The rule for a failure with no per-attempt evidence: one attempt, answered with a 4xx other than 408 and 499.</summary>
+    public static bool ProvablyUnbilledByStatus(int? httpStatus, int httpAttempts) =>
+        httpAttempts == 1 && httpStatus is >= 400 and <= 499 and not 408 and not 499;
 }

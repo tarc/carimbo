@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using Carimbo.Llm;
@@ -537,6 +538,24 @@ public class AnthropicGatewayTests
         Assert.Equal(2, ex.HttpAttempts);
         Assert.Equal(handler.Attempts, ex.HttpAttempts);
     }
+
+    [Fact]
+    public async Task A_connection_refused_on_every_attempt_is_recorded_per_attempt_and_provably_unbilled()
+    {
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: Refused()));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.True(ex.HttpAttempts >= 1);
+        Assert.Equal(ex.HttpAttempts, ex.AttemptEvidence.Count);
+        Assert.All(ex.AttemptEvidence, a => Assert.Equal(LlmHttpAttemptEnd.NotSent, a.End));
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    private static HttpRequestException Refused() =>
+        new(HttpRequestError.ConnectionError, "refused", new SocketException((int)SocketError.ConnectionRefused));
 
     [Fact]
     public async Task A_single_rejected_attempt_reports_one_http_attempt()
@@ -1107,8 +1126,12 @@ public class AnthropicGatewayTests
     }
 }
 
-/// <summary>One scripted response: a status, a body and optional extra response headers (for example retry-after-ms).</summary>
-internal sealed record ScriptStep(HttpStatusCode Status, string Body, IReadOnlyDictionary<string, string>? Headers = null);
+/// <summary>
+/// One scripted response: a status, a body and optional extra response headers (for example retry-after-ms). A step with
+/// <paramref name="Throw"/> set throws that exception from the transport instead of answering, which stands in for a
+/// transport failure (the status and body are then unused).
+/// </summary>
+internal sealed record ScriptStep(HttpStatusCode Status, string Body, IReadOnlyDictionary<string, string>? Headers = null, Exception? Throw = null);
 
 /// <summary>
 /// Serves a script of canned responses (the last one repeats), or runs a custom action per request.
@@ -1179,6 +1202,11 @@ internal sealed class RecordingHandler : HttpMessageHandler
         lock (queue)
         {
             step = queue.Count > 0 ? queue.Dequeue() : last ?? throw new InvalidOperationException("no scripted response");
+        }
+
+        if (step.Throw is not null)
+        {
+            throw step.Throw;
         }
 
         var response = new HttpResponseMessage(step.Status)

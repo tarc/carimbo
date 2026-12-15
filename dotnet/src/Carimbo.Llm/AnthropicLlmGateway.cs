@@ -545,19 +545,21 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
                     $"{api.GetType().Name} status {status}",
                     status,
                     state.RequestId,
-                    httpAttempts: state.Attempts);
+                    httpAttempts: state.Attempts,
+                    attemptEvidence: state.Evidence);
             case AnthropicIOException io when IsTimeout(io.InnerException):
             case OperationCanceledException or TimeoutException:
                 return new LlmGatewayException(
                     LlmFailureKind.Timeout,
                     $"{ex.GetType().Name} after {timeout.TotalSeconds:0.##}s",
                     requestId: state.RequestId,
-                    httpAttempts: state.Attempts);
+                    httpAttempts: state.Attempts,
+                    attemptEvidence: state.Evidence);
             case AnthropicIOException or HttpRequestException:
-                return new LlmGatewayException(LlmFailureKind.Network, $"{ex.GetType().Name} network failure", requestId: state.RequestId, httpAttempts: state.Attempts);
+                return new LlmGatewayException(LlmFailureKind.Network, $"{ex.GetType().Name} network failure", requestId: state.RequestId, httpAttempts: state.Attempts, attemptEvidence: state.Evidence);
             case AnthropicException:
                 // The provider answered with something this SDK cannot use (for example an undecodable body).
-                return new LlmGatewayException(LlmFailureKind.ServerError, $"{ex.GetType().Name} unusable response", requestId: state.RequestId, httpAttempts: state.Attempts);
+                return new LlmGatewayException(LlmFailureKind.ServerError, $"{ex.GetType().Name} unusable response", requestId: state.RequestId, httpAttempts: state.Attempts, attemptEvidence: state.Evidence);
             default:
                 return null;
         }
@@ -578,26 +580,83 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
     /// <summary>Per-call state shared with the handler through an <see cref="AsyncLocal{T}"/>.</summary>
     private sealed class CallState
     {
-        private int attempts;
+        private readonly object gate = new();
+        private readonly List<LlmHttpAttempt> evidence = [];
 
-        public int Attempts => Volatile.Read(ref attempts);
+        public int Attempts
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return evidence.Count;
+                }
+            }
+        }
 
         public string? RequestId { get; set; }
 
-        public void CountAttempt() => Interlocked.Increment(ref attempts);
+        /// <summary>A copy of how each attempt ended so far, in order.</summary>
+        public IReadOnlyList<LlmHttpAttempt> Evidence
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return [.. evidence];
+                }
+            }
+        }
+
+        /// <summary>Records a new attempt as <see cref="LlmHttpAttemptEnd.MaybeSent"/> and returns its index.</summary>
+        public int BeginAttempt()
+        {
+            lock (gate)
+            {
+                evidence.Add(new LlmHttpAttempt(LlmHttpAttemptEnd.MaybeSent, null));
+                return evidence.Count - 1;
+            }
+        }
+
+        public void EndAttempt(int index, LlmHttpAttemptEnd end, int? status)
+        {
+            lock (gate)
+            {
+                evidence[index] = new LlmHttpAttempt(end, status);
+            }
+        }
     }
 
     /// <summary>
-    /// Counts every HTTP attempt of the current call, including SDK retries the caller never sees, and keeps
-    /// the last <c>request-id</c> response header. No Polly: this is visibility only.
+    /// Records the end of every HTTP attempt of the current call, including SDK retries the caller never sees, and
+    /// keeps the last <c>request-id</c> response header. An attempt that failed while the connection was being
+    /// established (<see cref="HttpRequestError.NameResolutionError"/>, <see cref="HttpRequestError.ConnectionError"/>,
+    /// <see cref="HttpRequestError.SecureConnectionError"/>, <see cref="HttpRequestError.ProxyTunnelError"/>) wrote no
+    /// request byte and is <see cref="LlmHttpAttemptEnd.NotSent"/>; every other exception stays
+    /// <see cref="LlmHttpAttemptEnd.MaybeSent"/> (never judged by socket error codes). No Polly: this is visibility only.
     /// </summary>
     private sealed class AttemptCountingHandler(HttpMessageHandler inner, AsyncLocal<CallState?> current) : DelegatingHandler(inner)
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var state = current.Value;
-            state?.CountAttempt();
-            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var index = state?.BeginAttempt() ?? -1;
+            HttpResponseMessage response;
+            try
+            {
+                response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException ex) when (ex.HttpRequestError is
+                HttpRequestError.NameResolutionError
+                or HttpRequestError.ConnectionError
+                or HttpRequestError.SecureConnectionError
+                or HttpRequestError.ProxyTunnelError)
+            {
+                state?.EndAttempt(index, LlmHttpAttemptEnd.NotSent, null);
+                throw;
+            }
+
+            state?.EndAttempt(index, LlmHttpAttemptEnd.Responded, (int)response.StatusCode);
             if (state is not null && response.Headers.TryGetValues("request-id", out var values))
             {
                 state.RequestId = values.FirstOrDefault();
