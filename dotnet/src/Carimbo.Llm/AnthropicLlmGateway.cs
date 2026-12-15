@@ -571,6 +571,8 @@ public sealed class AnthropicLlmGateway : ILlmGateway, IDisposable
     {
         401 or 403 => LlmFailureKind.Auth,
         400 or 404 or 413 or 422 => LlmFailureKind.BadRequest,
+        408 => LlmFailureKind.Timeout,
+        409 => LlmFailureKind.ServerError,
         429 => LlmFailureKind.RateLimit,
         529 => LlmFailureKind.Overloaded,
         >= 500 => LlmFailureKind.ServerError,

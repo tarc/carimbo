@@ -318,7 +318,6 @@ public sealed record LlmResponse(
 
 public enum LlmFailureKind
 {
-    NotConfigured,
     Auth,
     BadRequest,
     RateLimit,
