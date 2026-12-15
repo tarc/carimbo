@@ -12,6 +12,7 @@ evals/runs/
 .cache/
 .env
 .env.*
+!.env.example
 .devenv/
 .direnv/
 devenv.local.nix
