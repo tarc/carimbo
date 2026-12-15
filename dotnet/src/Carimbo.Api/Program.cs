@@ -32,6 +32,9 @@ public static class CarimboApi
     // root (the working directory, so <repo>/.cache/llm for every just recipe) and .cache/ is git-ignored at any depth.
     private const string DefaultCacheDirectory = ".cache/llm";
 
+    // D-22: the key the original gateway registration moves under, so the container owns what it created.
+    private const string InnerGatewayKey = "carimbo:inner-gateway";
+
     // D-23: the exporter's traces variable wins over the generic one.
     private const string TracesEndpointVariable = "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT";
 
@@ -411,7 +414,10 @@ public static class CarimboApi
     /// Wraps whichever <see cref="ILlmGateway"/> the host registered (scripted, test stub or the real adapter) so every
     /// response is priced from the versioned table and, when the cache is on, stored and replayed with that cost. The
     /// cache sits outside cost accounting, so a replayed answer carries its original cost, and tracing is outermost
-    /// (D-31) so a cache hit is a span too. A host with no gateway is left alone.
+    /// (D-31) so a cache hit is a span too. A host with no gateway is left alone. The original registration moves under
+    /// a private key with the same kind and lifetime (a factory stays a factory, a type a type, an instance an
+    /// instance), so the container owns, and on shutdown disposes, a gateway it created, and never disposes an
+    /// instance the host supplied (D-22).
     /// </summary>
     private static void DecorateGateway(IServiceCollection services, LlmCacheSettings? cache)
     {
@@ -422,12 +428,13 @@ public static class CarimboApi
         }
 
         services.Remove(original);
+        services.Add(KeyInner(original));
         services.Add(new ServiceDescriptor(
             typeof(ILlmGateway),
             provider =>
             {
                 ILlmGateway gateway = new CostAccountingLlmGateway(
-                    CreateOriginal(provider, original),
+                    provider.GetRequiredKeyedService<ILlmGateway>(InnerGatewayKey),
                     provider.GetRequiredService<LlmPricingTable>());
                 if (cache is not null)
                 {
@@ -443,19 +450,19 @@ public static class CarimboApi
             original.Lifetime));
     }
 
-    private static ILlmGateway CreateOriginal(IServiceProvider provider, ServiceDescriptor original)
+    private static ServiceDescriptor KeyInner(ServiceDescriptor original)
     {
-        if (original.ImplementationInstance is ILlmGateway instance)
+        if (original.ImplementationInstance is { } instance)
         {
-            return instance;
+            return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, instance);
         }
 
         if (original.ImplementationFactory is { } factory)
         {
-            return (ILlmGateway)factory(provider);
+            return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, (provider, _) => factory(provider), original.Lifetime);
         }
 
-        return (ILlmGateway)ActivatorUtilities.CreateInstance(provider, original.ImplementationType!);
+        return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, original.ImplementationType!, original.Lifetime);
     }
 }
 
