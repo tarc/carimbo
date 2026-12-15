@@ -14,6 +14,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-15
+status: completed
 ---
 
 Phase 2 review WR-04 (warning, open): infrastructure failures still charge cost-cap reserve

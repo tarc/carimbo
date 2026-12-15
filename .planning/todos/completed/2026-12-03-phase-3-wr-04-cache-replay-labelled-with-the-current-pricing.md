@@ -14,6 +14,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-15
+status: completed
 ---
 
 Phase 3 review WR-04 (warning, open): replay is labelled with the host's pricing version
@@ -32,10 +34,12 @@ Status note: latent, not live. The current pricing table is `anthropic-2026-11-1
 ## Solution
 
 **Fix:** Derive the reported version from what priced the attempts, for example the `Cost.PricingVersion` of the answered attempts, and report all distinct values (or a `mixed` marker) when they differ.
+
 ```csharp
 var versions = answered.Select(r => r.Cost?.PricingVersion).Where(v => v is not null).Distinct().ToArray();
 var pricingVersion = versions.Length == 1 ? versions[0]! : versions.Length == 0 ? pricing.Version : "mixed";
 ```
+
 Alternatively, keep the label and add a `Cost.PricingVersion != pricing.Version` warning to the response.
 
 When fixed, set the ledger entry to `fixed` with the commit, and move this file to `.planning/todos/completed/`.

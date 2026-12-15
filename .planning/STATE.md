@@ -434,13 +434,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
-- [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
-- [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
 - [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
-- [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
-- [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
-- [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
 
 ### Blockers/Concerns
 
