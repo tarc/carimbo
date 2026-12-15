@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Completed 10-07-PLAN.md
-last_updated: "2026-12-15T15:35:33.512Z"
+stopped_at: Completed 10-08-PLAN.md
+last_updated: "2026-12-15T15:43:07.610Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: bd5df6200962ce605aa336be4e97e5329d1cb3b2
+state_head: c153aa6a5564fd11a430970cec57298ac36b3dd6
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 25
-  percent: 89
+  completed_plans: 26
+  percent: 93
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 ## Current Position
 
 Phase: 10 (Pipeline findings) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 93%
 
 
 ## Performance Metrics
@@ -207,6 +207,7 @@ Progress: [█████████░] 89%
 | Phase 10 P06 | 45 min | 2 tasks | 3 files |
 | Phase 10 P11 | 15 min | 2 tasks | 4 files |
 | Phase 10 P07 | 25 min | 2 tasks | 9 files |
+| Phase 10 P08 | 20min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -425,6 +426,8 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-06: recipe arguments are [arg(pattern)]-checked positionals; just refuses a malformed value with exit 1 before any body runs, and test_justfile_args.py guards it in py-check
 - [Phase 10]: 10-11: CI actions pinned to commit SHAs with # vX.Y.Z comments, setup-just pinned to just-version 1.58.0, guarded by python/tests/test_workflow_pins.py in py-check; .env.example exempted in .gitignore
 - [Phase 10]: 10-07: IncurredCost.Of keys on the failure's ProvablyUnbilled bool (cache miss or every attempt provably unbilled is US$0, else unknown); InfrastructureFailure and AgentFailure carry the bool in place of HttpAttempts, nothing new on the wire
+- [Phase 10]: A --base-url is accepted only as https to any host or http to 127.0.0.1, ::1 or localhost; no override flag (D-13)
+- [Phase 10]: Committed-input defaults (schema, data/skeleton, data/dataset, data/decision) are anchored to the repo root in carimbo_evals.paths; evals/ roots stay cwd-relative (D-14)
 
 ### Pending Todos
 
@@ -507,8 +510,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T15:35:33.424Z
-Stopped at: Completed 10-07-PLAN.md
+Last session: 2026-12-15T15:43:07.529Z
+Stopped at: Completed 10-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
