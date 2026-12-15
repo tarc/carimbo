@@ -4,18 +4,18 @@ milestone: v1.1
 milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
-status: executing
-stopped_at: Completed 10-09-PLAN.md
-last_updated: "2026-12-15T15:57:02.557Z"
+status: verifying
+stopped_at: Completed 10-10-PLAN.md
+last_updated: "2026-12-15T16:08:58.858Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 10 execution started
-state_head: 71682a455f94abef72b5e3bc426a3ff9f731efa1
+state_head: 88dd76dc010c9254ce2bde095f5d802042a937f6
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 27
-  percent: 96
+  completed_plans: 28
+  percent: 100
 ---
 
 # Project State
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 
 Phase: 10 (Pipeline findings) — EXECUTING
 Plan: 11 of 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [█████████░] 96%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
@@ -209,6 +209,7 @@ Progress: [█████████░] 96%
 | Phase 10 P07 | 25 min | 2 tasks | 9 files |
 | Phase 10 P08 | 20min | 2 tasks | 7 files |
 | Phase 10 P09 | 25 min | 2 tasks | 7 files |
+| Phase 10 P10 | 45 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -431,6 +432,7 @@ Recent decisions affecting current work:
 - [Phase 10]: Committed-input defaults (schema, data/skeleton, data/dataset, data/decision) are anchored to the repo root in carimbo_evals.paths; evals/ roots stay cwd-relative (D-14)
 - [Phase 10]: D-71 records that the Anthropic pages checked are silent on billing a 529 or 5xx from the Messages API, so they stay unknown, and that D-62's free-4xx rule is a reasoned decision, not a documented one (plan 10-09)
 - [Phase 10]: D-71 records the D-04 reading: reported assumed_usd is the close-time two-pass tally_records, dispatch reads the running total, the reserve is the floor of max(reserve_usd, largest); AddOtlpExporter() 1.19.1 reads only the generic endpoint variable, so the earlier traces-variable claim was wrong (plan 10-09)
+- [Phase 10]: README keeps the Phase 10 Status row at In progress and adds no verification bullet; the phase-completion step writes both with the ROADMAP completion
 
 ### Pending Todos
 
@@ -507,8 +509,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T15:57:02.458Z
-Stopped at: Completed 10-09-PLAN.md
+Last session: 2026-12-15T16:08:54.214Z
+Stopped at: Completed 10-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

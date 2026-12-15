@@ -121,7 +121,7 @@ Plans:
   4. A replayed response whose attempts were priced under an older pricing version reports that version, with a marker when its attempts differ, as a test with a cache entry priced under another table shows. `just replay-all` and `just replay-gate` still match every published run and the gate baseline.
   5. Phase 1 info findings IN-01 to IN-09 and Phase 3 info findings IN-01 to IN-03 each end fixed, or closed as won't-fix with the reason in their ledger. The ledgers of Phases 1, 2 and 3 read `open: 0`.
 **Phase end:** ships from branch `gsd/phase-10-pipeline-findings` as one pull request. Its last plan (10-10, wave 4) carries the README task for the narrative parts and leaves the Status row at `In progress`; plan 10-11 is numbered after it but runs in wave 1. After verification passes, the phase-completion commit that marks Phase 10 Complete here also sets the README Status row to `Complete (YYYY-MM-DD)` and adds a `- Phase 10:` Verification bullet linking `10-VERIFICATION.md`, before `/gsd-ship` (AGENTS.md; the exact edits and checks are in 10-10-PLAN.md `## Phase completion step`).
-**Plans:** 10/11 plans executed
+**Plans:** 11/11 plans executed
 
 Plans:
 **Wave 1**
@@ -141,7 +141,7 @@ Plans:
 - [x] 10-09-PLAN.md — D-71 and docs range D-18 to D-71, the D-29/D-31/D-62 stamps (P3 IN-02), AGENTS.md; the Phase 1, 2 and 3 ledgers to open 0 (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 10-10-PLAN.md — README Phase 10 narrative (the phase's README task); six folded todos completed; phase gate (wave 4)
+- [x] 10-10-PLAN.md — README Phase 10 narrative (the phase's README task); six folded todos completed; phase gate (wave 4)
 
 ### Phase 11: Agent findings and closeout
 
@@ -170,5 +170,5 @@ Plans:
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
-| 10. Pipeline findings | 10/11 | In Progress | - |
+| 10. Pipeline findings | 11/11 | In Progress | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |
