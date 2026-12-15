@@ -119,3 +119,38 @@ public sealed class CostAccountingLlmGateway(ILlmGateway inner, LlmPricingTable 
         return response with { Cost = table.Price(model, response.Usage) };
     }
 }
+
+/// <summary>
+/// Labels a response with the pricing tables that priced its answered attempts. The version stored in each
+/// attempt's cost is the source (a cache hit carries the one it was priced under), so a replay names the
+/// table that priced the answer rather than the host's current one.
+/// </summary>
+public static class LlmPricingVersions
+{
+    /// <summary>Marks a label that names several tables: <c>mixed:a,b</c>.</summary>
+    public const string MixedPrefix = "mixed:";
+
+    /// <summary>
+    /// One distinct version is returned as is; several as <see cref="MixedPrefix"/> followed by the distinct
+    /// versions sorted ordinally and joined by a comma with no spaces. Only a priced attempt (non-null
+    /// <see cref="LlmCost.AmountUsd"/>) counts: an unpriced answer's cost names the table that tried to price
+    /// it, not one that priced it. With no priced attempt the host's current version is returned.
+    /// </summary>
+    public static string Label(IEnumerable<LlmResponse> answered, string hostVersion)
+    {
+        var versions = answered
+            .Select(r => r.Cost)
+            .Where(c => c is { AmountUsd: not null } && !string.IsNullOrEmpty(c.PricingVersion))
+            .Select(c => c!.PricingVersion)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        return versions.Length switch
+        {
+            0 => hostVersion,
+            1 => versions[0],
+            _ => MixedPrefix + string.Join(',', versions),
+        };
+    }
+}

@@ -536,7 +536,7 @@ internal sealed record EvalResponse(
                 result.Effort is { } usedEffort ? LlmEfforts.ToWire(usedEffort) : null,
                 result.MaxTokens,
                 result.SchemaSha256,
-                pricingVersion,
+                LlmPricingVersions.Label(answered, pricingVersion),
                 result.ReferenceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 cacheMode,
                 replicateSalt,
