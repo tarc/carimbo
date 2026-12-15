@@ -213,7 +213,7 @@ internal sealed record DecisionResponse(
                 result.MaxSteps,
                 result.SchemaSha256,
                 result.ToolsSha256,
-                pricingVersion,
+                LlmPricingVersions.Label(answered, pricingVersion),
                 cacheMode,
                 replicateSalt),
             DecisionOutcomeBody.From(result),
