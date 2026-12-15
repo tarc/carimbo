@@ -83,6 +83,7 @@ public static class RuleIds
     public const string TOTAL_VNF_FORMULA = "TOTAL_VNF_FORMULA";
     public const string DUP_SUM = "DUP_SUM";
     public const string ARITH_OVERFLOW = "ARITH_OVERFLOW";
+    public const string AMOUNT_NEGATIVE = "AMOUNT_NEGATIVE";
 }
 
 /// <summary>Builds findings and renders the values they carry.</summary>

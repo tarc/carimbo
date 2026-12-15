@@ -60,6 +60,7 @@ public static partial class RepairFeedback
         [RuleIds.REGIME_CODE_MISMATCH] = "The CST or CSOSN codes of the items mix code lengths. Re-read the CST column on the document.",
         [RuleIds.NULL_VALUE] = "A required value is missing from the previous answer. Re-read this part of the document and return every field.",
         [RuleIds.ARITH_OVERFLOW] = "A value is too large to be an amount on this document. Re-read it on the document.",
+        [RuleIds.AMOUNT_NEGATIVE] = "This amount is negative, and no amount on this document is negative. Re-read it on the document.",
     };
 
     // Only validator-built dates, amounts and fixed phrases may be echoed: letters, digits, spaces, '.', '-' and ':'.
