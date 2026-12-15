@@ -43,7 +43,7 @@ CASES_DIR = REPO_ROOT / "data" / "dataset"
 REFUSED_BODY = REPO_ROOT / "data" / "contract" / "eval-responses" / "refused.json"
 DEV_SUMMARY = REPO_ROOT / "evals" / "results" / "dev-split-20261106T001800Z" / "summary.json"
 API_KEY = "test-eval-key-do-not-leak-0123456789"
-BASE_URL = "http://replay.test"
+BASE_URL = "http://127.0.0.1:5080"
 OVERRIDES = {"model": "claude-haiku-4-5", "prompt_version": "extract-003", "max_repairs": 2}
 
 

@@ -42,6 +42,7 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 import typer
 
@@ -104,6 +105,28 @@ app = typer.Typer(
     add_completion=False,
     help="Run the extraction eval and grade stored results.",
 )
+
+
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+def _require_local_or_https(base_url: str) -> None:
+    """Refuse a --base-url the eval key must not travel to (D-13).
+
+    Allowed: https to any host, or http to 127.0.0.1, ::1 or localhost. Anything else, including a
+    value with no scheme or no host, exits 2 before the key is read. There is no override, and the
+    message does not repeat the value, which may carry credentials.
+    """
+    try:
+        parts = urlsplit(base_url)
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        scheme, host = "", ""
+    if host and (scheme == "https" or (scheme == "http" and host in LOOPBACK_HOSTS)):
+        return
+    typer.echo("error: --base-url must be https, or http to 127.0.0.1, ::1 or localhost", err=True)
+    raise typer.Exit(EXIT_USAGE)
 
 
 @app.callback()
@@ -317,6 +340,7 @@ def run(
 
     The eval key is read only from the CARIMBO_EVAL_API_KEY environment variable.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
@@ -578,6 +602,7 @@ def replay(
     published decision run (decision-summary-1) is replayed through POST /eval/decisions with its
     recorded model and replicate salt and compared on the decision projection.
     """
+    _require_local_or_https(base_url)
     if (report is None) == (baseline is None):
         typer.echo(
             "error: give exactly one of --report and --baseline (they are exclusive)", err=True
@@ -718,6 +743,7 @@ def count_misses_command(
     directory that is removed, and nothing is written under evals/. The eval key is read only from
     CARIMBO_EVAL_API_KEY. Exit 0 counted, 2 refusal, 4 harness errors.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
@@ -986,6 +1012,7 @@ def decisions(
 
     The eval key is read only from the CARIMBO_EVAL_API_KEY environment variable.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(

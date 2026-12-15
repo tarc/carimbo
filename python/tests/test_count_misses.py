@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CASES_DIR = REPO_ROOT / "data" / "dataset"
 REFUSED_BODY = REPO_ROOT / "data" / "contract" / "eval-responses" / "refused.json"
 API_KEY = "test-eval-key-do-not-leak-0123456789"
-BASE_URL = "http://replay.test"
+BASE_URL = "http://127.0.0.1:5080"
 
 # The line the command prints, and the only thing it prints on success.
 LINE = re.compile(
