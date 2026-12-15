@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 10
 current_phase_name: Pipeline findings
 status: executing
-stopped_at: Phase 10 context gathered
-last_updated: "2026-12-14T21:19:42.200Z"
-last_activity: 2026-12-14
-last_activity_desc: "Phase 09 shipped as PR #20"
-state_head: 8ca1753309e0bd38e6c915cb4a78ed47cc3ac5d8
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-12-15T14:39:34.424Z"
+last_activity: 2026-12-15
+last_activity_desc: Phase 10 execution started
+state_head: b36800bc15faefe25f24310289c5f1ab3c4c6219
 progress:
   total_phases: 4
   completed_phases: 10
   total_plans: 28
-  completed_plans: 17
-  percent: 61
+  completed_plans: 18
+  percent: 64
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 
 ## Current Position
 
-Phase: 10 (Pipeline findings) — READY TO EXECUTE
-Plan: Not started
+Phase: 10 (Pipeline findings) — EXECUTING
+Plan: 2 of 11
 Status: Ready to execute
-Last activity: 2026-12-14 -- Phase 09 shipped as PR #20
+Last activity: 2026-12-15 — Phase 10 execution started
 
-Progress: [██████░░░░] 61%
+Progress: [██████░░░░] 64%
 
 
 ## Performance Metrics
@@ -199,6 +199,7 @@ Progress: [██████░░░░] 61%
 | Phase 09 P05 | 10 min | 2 tasks | 6 files |
 | Phase 09 P06 | 20 min | 2 tasks | 6 files |
 | Phase 09 P07 | 8 min | 2 tasks | 4 files |
+| Phase 10 P01 | 30 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -405,6 +406,7 @@ Recent decisions affecting current work:
 - [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 rendering and severity slices of the twins; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
 - [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
 - [Phase 09]: Plan 09-07: D-70 corrected in place (not superseded) because it had not reached origin/main; no figure or rule changed; reading guide records the correction
+- [Phase 10]: 10-01: ProvablyUnbilled is true only when every HTTP attempt was never sent (connection-establishment HttpRequestError) or got a 4xx other than 408 and 499; 5xx and 529 stay unknown (D-02)
 
 ### Pending Todos
 
@@ -487,9 +489,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T17:20:05.356Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-pipeline-findings/10-CONTEXT.md
+Last session: 2026-12-15T14:39:34.346Z
+Stopped at: Completed 10-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 

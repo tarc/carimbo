@@ -121,11 +121,11 @@ Plans:
   4. A replayed response whose attempts were priced under an older pricing version reports that version, with a marker when its attempts differ, as a test with a cache entry priced under another table shows. `just replay-all` and `just replay-gate` still match every published run and the gate baseline.
   5. Phase 1 info findings IN-01 to IN-09 and Phase 3 info findings IN-01 to IN-03 each end fixed, or closed as won't-fix with the reason in their ledger. The ledgers of Phases 1, 2 and 3 read `open: 0`.
 **Phase end:** ships from branch `gsd/phase-10-pipeline-findings` as one pull request. Its last plan (10-10, wave 4) carries the README task for the narrative parts and leaves the Status row at `In progress`; plan 10-11 is numbered after it but runs in wave 1. After verification passes, the phase-completion commit that marks Phase 10 Complete here also sets the README Status row to `Complete (YYYY-MM-DD)` and adds a `- Phase 10:` Verification bullet linking `10-VERIFICATION.md`, before `/gsd-ship` (AGENTS.md; the exact edits and checks are in 10-10-PLAN.md `## Phase completion step`).
-**Plans:** 11 plans
+**Plans:** 1/11 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 10-01-PLAN.md — Tracer: per-attempt billing evidence in AttemptCountingHandler, `LlmGatewayException.ProvablyUnbilled`, the attempt-sequence matrix; 408/409 kinds and the unused kind deleted (P1 IN-01, IN-02); order-free span tests (P3 IN-01) (wave 1)
+- [x] 10-01-PLAN.md — Tracer: per-attempt billing evidence in AttemptCountingHandler, `LlmGatewayException.ProvablyUnbilled`, the attempt-sequence matrix; 408/409 kinds and the unused kind deleted (P1 IN-01, IN-02); order-free span tests (P3 IN-01) (wave 1)
 - [ ] 10-02-PLAN.md — Tracer: OTLP traces variable first, applied to the exporter and logged as scheme://host:port, malformed values stop startup; gateway disposal by keyed re-registration (P2 WR-05, P1 IN-03, P3 WR-02) (wave 1)
 - [ ] 10-03-PLAN.md — Tracer: replays report the pricing version that priced them, `mixed:` when attempts differ, both endpoints (P3 WR-04) (wave 1)
 - [ ] 10-04-PLAN.md — Tracer: unknown calls and possibly-paid harness errors charged `max(reserve, largest)`, the reported total computed at close by the order-independent tally the resume also uses (dispatch keeps the running bound), the assumed breakdown in run.json and the run line; both outage branches in runner and summary tests (P1 IN-08) (wave 1)
@@ -170,5 +170,5 @@ Plans:
 | 7. Deterministic checks | 15/15 | Complete    | 2026-12-03 |
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
-| 10. Pipeline findings | 0/11 | Not started | - |
+| 10. Pipeline findings | 1/11 | In Progress | - |
 | 11. Agent findings and closeout | 0/? | Not started | - |
