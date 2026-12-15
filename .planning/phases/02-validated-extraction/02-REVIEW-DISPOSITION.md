@@ -29,11 +29,11 @@ findings:
     title: "The runner's 900 s read timeout cannot cover the configured repair chain (carried forward, open)"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Infrastructure failures with no answered attempt are counted as \"unpriced\" and consume cost-cap reserve (carried forward, open)"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The cost-accounting decorator never disposes the inner gateway (carried forward, open)"
   - id: WR-06
     severity: warning
@@ -63,7 +63,7 @@ findings:
     severity: critical
     disposition: fixed
     title: "A `null` element in `items` or `installments` passes parsing and crashes the validator, so the endpoint returns 500"
-open: 2
+open: 0
 total: 15
 recorded: 2026-10-08T23:50:59.170Z
 ---
@@ -78,8 +78,8 @@ recorded: 2026-10-08T23:50:59.170Z
 | IN-02 | info | fixed | plan 08-06 (b24b9b3) |
 | IN-03 | info | fixed | plan 08-02 (11b8244) |
 | WR-03 | warning | fixed | plan 03-06 (f99158c) (not in the current review) |
-| WR-04 | warning | open | - (not in the current review) |
-| WR-05 | warning | open | - (not in the current review) |
+| WR-04 | warning | fixed | plan 10-01 (6b74210), plan 10-04 (bc1c72d), plan 10-07 (21debf1, c670fd8) (not in the current review) |
+| WR-05 | warning | fixed | plan 10-02 (c991734, fe42287) (not in the current review) |
 | WR-06 | warning | fixed | quick 261203-upp (21c4a29) (not in the current review) |
 | IN-04 | info | fixed | Phase 5 IN-05 (f3a5007) grader half; plan 08-06 (37137fe) Api half; plan 08-01 (2a686f1) committed-ids test (not in the current review) |
 | IN-05 | info | fixed | plan 08-05 (d25db6d) (not in the current review) |
