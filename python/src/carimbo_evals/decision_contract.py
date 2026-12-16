@@ -5,15 +5,15 @@ endpoint's response fails pytest. Every member is required, and nullable where t
 ``null``. Money is a decimal string or ``None``. The generated ``Decision`` model validates the
 decision objects.
 
-The models are written from D-36 before the endpoint exists; plan 03.1-10's golden fixtures parsed
-with them are the cross-stack check.
+The golden responses in ``data/contract/decision-responses`` parse with these models
+(``test_decision_models.py``), which is the cross-stack check.
 """
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from carimbo_evals.contract import CacheInfo, CacheMode, Failure, Usage, _Strict
+from carimbo_evals.contract import CacheInfo, CacheMode, Failure, StrictModel, Usage
 from carimbo_models.decision_generated import Decision
 
 DecisionStatus = Literal[
@@ -25,7 +25,7 @@ ToolOutcome = Literal["ok", "error", "skipped"]
 FailureSource = Literal["model", "guard", "list"]
 
 
-class DecisionOverrides(_Strict):
+class DecisionOverrides(StrictModel):
     """Every member is optional on the wire; the runner sends only the ones it was given."""
 
     model: str | None = None
@@ -33,13 +33,13 @@ class DecisionOverrides(_Strict):
     replicate_salt: str | None = None
 
 
-class DecisionRequest(_Strict):
+class DecisionRequest(StrictModel):
     contract_version: Literal["decision-2"]
     case_id: str
     overrides: DecisionOverrides | None = None
 
 
-class DecisionEffective(_Strict):
+class DecisionEffective(StrictModel):
     model: str
     prompt_version: str
     max_steps: int
@@ -50,7 +50,7 @@ class DecisionEffective(_Strict):
     replicate_salt: str | None
 
 
-class ToolCall(_Strict):
+class ToolCall(StrictModel):
     id: str | None
     name: str
     arguments: dict[str, Any]
@@ -61,13 +61,13 @@ class ToolCall(_Strict):
     latency_ms: int | None
 
 
-class Guard(_Strict):
+class Guard(StrictModel):
     extraction_status: str
     overridden: bool
     tool_call: ToolCall
 
 
-class RecipientGuard(_Strict):
+class RecipientGuard(StrictModel):
     """The recipient guard's record (D-04, D-65): present whenever the guard ran, null otherwise."""
 
     recipient_tax_id: str
@@ -78,14 +78,14 @@ class RecipientGuard(_Strict):
     policy_call: ToolCall
 
 
-class ToolFailure(_Strict):
+class ToolFailure(StrictModel):
     tool: str
     source: FailureSource
     error_kind: str
     error_message: str
 
 
-class OutcomeBlock(_Strict):
+class OutcomeBlock(StrictModel):
     status: DecisionStatus
     decision: Decision | None
     model_decision: Decision | None
@@ -97,7 +97,7 @@ class OutcomeBlock(_Strict):
     raw_output: str | None
 
 
-class Step(_Strict):
+class Step(StrictModel):
     index: int
     usage: Usage | None
     cost_usd: str | None
@@ -113,7 +113,7 @@ class Step(_Strict):
     tool_calls: list[ToolCall]
 
 
-class DecisionResponse(_Strict):
+class DecisionResponse(StrictModel):
     contract_version: Literal["decision-2"]
     case_id: str
     trace_id: str
