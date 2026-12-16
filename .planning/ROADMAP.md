@@ -154,7 +154,7 @@ Plans:
   3. No live recipe ran during v1.1: the phase summaries record no paid step, and README.md reports US$0 spent for Phases 8 to 11.
   4. Every review ledger of Phases 1, 2, 3, 3.1 and 4 reads `open: 0`, and each closed row carries its fix commit or its won't-fix reason. All 16 carried-over todos are in `.planning/todos/completed/`, and README.md no longer describes any of their findings as open.
 **Phase end:** ships from branch `gsd/phase-11-agent-findings-and-closeout` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 11:` Verification bullet links `11-VERIFICATION.md`.
-**Plans:** 8/12 plans executed
+**Plans:** 9/12 plans executed
 
 Plans:
 **Wave 1**
@@ -168,7 +168,7 @@ Plans:
 - [x] 11-08-PLAN.md — Tracer: four grading recipes keep the run's exit status and print the summary line when grading fails, with a behavioural tail test (IN-17) (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 11-09-PLAN.md — Tracer: the scripted fixtures and the in-process Tools host in `dotnet/tests/Shared`, linked into the Agent and Api tests, golden bytes unchanged (IN-10 part 2) (wave 2)
+- [x] 11-09-PLAN.md — Tracer: the scripted fixtures and the in-process Tools host in `dotnet/tests/Shared`, linked into the Agent and Api tests, golden bytes unchanged (IN-10 part 2) (wave 2)
 - [ ] 11-10-PLAN.md — Tracer: the decision-case generator deletes only what it generates and lists other files; `CaseStore.Exists` removed (IN-05) (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
@@ -192,4 +192,4 @@ Plans:
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
 | 10. Pipeline findings | 11/11 | Complete    | 2026-12-15 |
-| 11. Agent findings and closeout | 8/12 | In Progress | - |
+| 11. Agent findings and closeout | 9/12 | In Progress | - |
