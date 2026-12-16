@@ -341,6 +341,10 @@ public static class Wire
             .ToArray();
     }
 
+    /// <summary>RED stub: replaced by the real implementation in the GREEN commit.</summary>
+    public static string EnumName<T>(T value)
+        where T : struct, Enum => value.ToString();
+
     private static JsonSerializerOptions Create()
     {
         var options = new JsonSerializerOptions
