@@ -1,9 +1,10 @@
 ---
 phase: 10-pipeline-findings
-verified: 2026-12-15T17:00:00Z
+verified: 2026-12-16T03:10:00Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
+  - ".github/workflows/ci.yml"
   - ".planning/phases/10-pipeline-findings/10-01-PLAN.md"
   - ".planning/phases/10-pipeline-findings/10-01-SUMMARY.md"
   - ".planning/phases/10-pipeline-findings/10-02-PLAN.md"
@@ -34,72 +35,102 @@ covered_files:
   - "dotnet/src/Carimbo.Llm/AnthropicLlmGateway.cs"
   - "dotnet/src/Carimbo.Llm/LlmContracts.cs"
   - "dotnet/src/Carimbo.Llm/LlmPricing.cs"
+  - "python/src/carimbo_evals/cli.py"
+  - "python/src/carimbo_evals/paths.py"
   - "python/src/carimbo_evals/runner.py"
-covered_digest: "v4:sha256:55668f988d7953909b0b827e7a3e7de09acb1afc02a74715bb8e8dec325aebb4"
+covered_digest: "v4:sha256:517c356ec5ff73593737eb5abd3479c61ccea0e3f8005bcd8c9a7349fff986ab"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 5/5
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 10: Pipeline findings Verification Report
 
 **Phase Goal:** As the person running evals, I want an outage to surface as failures rather than a cost-cap stop, the host to dispose the gateway it creates, and traces and replays to name the endpoint and the pricing version actually used, so that the spend and provenance a run reports stay true.
-**Verified:** 2026-12-15
+**Verified:** 2026-12-16
 **Status:** passed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes. The previous report (8f3a1bb) went stale because covered files changed after it: the code-review fix commits 6432162 (WR-01, `paths.recorded_dir`), d92317a (WR-02, `timeout-minutes` on `ci.yml`), 0ea7822 (IN-01, cost-cap wording in `cli.py` and README), e4ac06d (IN-02, never-sent classification tested for all four connection errors) and 5c6977d (README records the four findings as fixed). Every must-have was re-checked against HEAD (de2c32a), and the fingerprint was recomputed with the CLI over the covered files, now including `cli.py`, `paths.py` and `ci.yml`.
 
 ## Goal Achievement
 
 ### How criterion 1 was read
 
-ROADMAP criterion 1 says a may-be-billed failure "still charges the reserve (D-62)". Plan 10-04 implements `max(reserve_usd, largest)` (CONTEXT D-04), where the reserve is the floor of the bound, and `docs/DECISIONS.md` D-71 records that the ROADMAP wording is read through D-04. I judged the criterion on that reading: a may-be-billed failure is charged at least the reserve and never less, which is the conservative intent of the criterion. `tally_records` (`python/src/carimbo_evals/runner.py:484`) charges `max(reserve_usd, largest)` per unknown call or possibly-paid harness error, so the reserve is a lower bound in every case. The ROADMAP text is untouched, and the reading is recorded in D-71 with the user's 2026-12-14 confirmation. I count this as satisfied, not as a deviation.
+ROADMAP criterion 1 says a may-be-billed failure "still charges the reserve (D-62)". Plan 10-04 implements `max(reserve_usd, largest)` (CONTEXT D-04), where the reserve is the floor of the bound, and `docs/DECISIONS.md` D-71 records that the ROADMAP wording is read through D-04 (user confirmation 2026-12-14). `tally_records` (`python/src/carimbo_evals/runner.py:485`) charges at least the reserve for every unknown call or possibly-paid harness error, never less. I count the criterion as satisfied, not as a deviation. The ROADMAP text is untouched.
 
 ### Observable Truths
 
 | #   | Truth | Status | Evidence |
 | --- | ----- | ------ | -------- |
-| 1 | Unbilled outage: runner charges US$0, reports infrastructure failures, no `cost_cap` stop; a may-be-billed failure still charges the bound (floor = reserve); runner and summary tests cover both branches | VERIFIED | `LlmHttpAttempt.ProvablyUnbilled` and `LlmGatewayException.ProvablyUnbilled` (`LlmContracts.cs:347-396`): true only when evidence is non-empty and every attempt was `NotSent` or got a 4xx other than 408/499. `AttemptCountingHandler` (`AnthropicLlmGateway.cs:640-667`) marks `NotSent` only for four connect-phase `HttpRequestError` values. `IncurredCost.Of` (`EvalEndpoint.cs:757`) returns 0 for a provably unbilled failure; `DecisionEndpoint.cs:318` passes the same fact. Runner: `_read_completed` treats `"0.00000000"` as a known zero (not unpriced), `tally_records` charges the bound. Tests: `test_runner.py` 706/728, `test_decision_runner.py` 590/610, `test_grader.py:1358` and `test_decision_grader.py:744`, plus the .NET attempt-sequence matrix in `AnthropicGatewayTests` (120/120 pass). Over HTTP: `python/tests/test_e2e_unbilled_outage.py` 2 passed (run by me): never-sent outage gives spent 0, assumed 0, `stopped_reason` null, all three cases `infrastructure_failure` at `"0.00000000"`; never-sent then maybe-sent stops on `cost_cap` after two cases with assumed 0.10. |
-| 2 | Disposing the Api host disposes the gateway the cost-accounting decorator created, never a test-supplied instance; a test shows each | VERIFIED | `DecorateGateway` (`Program.cs:422-470`) re-registers the original under keyed `carimbo:inner-gateway` with the same kind and lifetime, so the container owns factory/type registrations and not an `ImplementationInstance`. `GatewayDisposalTests` (3 tests, run by me, 3/3 pass): factory-registered disposed once, type-registered disposed once, supplied instance never disposed. |
-| 3 | Export switch and startup line follow the endpoint the exporter uses, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` first, in all four cases; line shows only scheme, host, port | VERIFIED | `ResolveTraceEndpoint` (`Program.cs:241`) checks the traces variable first, then the generic one, validates every set variable (absolute http/https with host, error names the variable and not the value); the exporter is added when either resolves and `options.Endpoint` is assigned when the traces variable wins. Startup line is `scheme://host:port (from VARIABLE)`. `TracingWiringTests`: neither, traces only, generic only, both, whitespace traces value, userinfo/path/query stripped, IPv6 brackets, malformed values (theory), and two loopback-receiver tests proving spans actually reach the receiver named by the line. All pass in the 2553-test .NET run. |
-| 4 | A replay whose attempts were priced under an older table reports that version, with a marker when attempts differ; `just replay-all` and `just replay-gate` still match | VERIFIED | `LlmPricingVersions.Label` (`LlmPricing.cs:139`) takes the distinct versions of priced answered attempts (cache hits included), returns one as is, several as `mixed:a,b` sorted ordinally, host version when none; used at `EvalEndpoint.cs:539` and `DecisionEndpoint.cs:216`. `PricingVersionReplayTests` (extraction and decision, single older table, mixed, unpriced-only, fresh host) and `PricingVersionLabelTests` pass. I ran `just replay-gate` (exit 0, "gate: OK: 20 cases equal gate-baseline-1") and `just replay-all` (exit 0, "8 run(s), 0 did not match"). |
-| 5 | Phase 1 IN-01..IN-09 and Phase 3 IN-01..IN-03 each fixed or won't-fix with reason; ledgers of Phases 1, 2, 3 read `open: 0` | VERIFIED | `01-REVIEW-DISPOSITION.md` `open: 0` of 17 (IN-01..IN-09 all `fixed` with plan and commit); `02-REVIEW-DISPOSITION.md` `open: 0` of 15 (WR-04, WR-05 fixed); `03-REVIEW-DISPOSITION.md` `open: 0` of 8 (WR-02, WR-04, IN-01, IN-02, IN-03 fixed). Every cited short sha resolves with `git cat-file` (none missing). Six folded todos are in `.planning/todos/completed/`. The one file still in `todos/pending` is Phase 3.1, which belongs to Phase 11. |
+| 1 | Unbilled outage: runner charges US$0, reports infrastructure failures, no `cost_cap` stop; a may-be-billed failure still charges the bound (floor = reserve); runner and summary tests cover both branches | VERIFIED | `LlmHttpAttempt.ProvablyUnbilled` and `LlmGatewayException.ProvablyUnbilled` (`LlmContracts.cs:347-396`): true only with non-empty evidence and every attempt unbilled; an empty list is never proof. `AttemptCountingHandler` marks `NotSent` only for the four connect-phase errors. `IncurredCost.Of` returns `"0.00000000"` for a provably unbilled failure at both endpoints. Runner: `tally_records` (`runner.py:485`) charges `max(reserve, largest)` for unknowns and possibly-paid harness errors. Re-run by me on HEAD: `test_e2e_unbilled_outage.py` + `test_runner.py` + `test_decision_runner.py` = 224 passed (includes both e2e pair over HTTP: never-sent outage gives spent 0, assumed 0, `stopped_reason` null; never-sent then maybe-sent stops on `cost_cap`). .NET `AnthropicGatewayTests` = 129 passed (was 120 before the IN-02 fix added the four-error matrix). |
+| 2 | Disposing the Api host disposes the gateway the cost-accounting decorator created, never a test-supplied instance; a test shows each | VERIFIED | `Program.cs:36` keyed `carimbo:inner-gateway`; `DecorateGateway` re-registers the original under that key with the same kind and lifetime. Re-run by me: `GatewayDisposalTests` 3 of 3 passed (factory-registered disposed once, type-registered disposed once, supplied instance never disposed). |
+| 3 | Export switch and startup line follow the endpoint the exporter uses, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` first, in all four cases; line shows only scheme, host, port | VERIFIED | `ResolveTraceEndpoint` (`Program.cs:241`), called at `Program.cs:206`: traces variable first, then the generic one, malformed values stop startup naming the variable, not the value; line is `scheme://host:port (from VARIABLE)`. `TracingWiringTests` cover neither, traces only, generic only, both, whitespace, userinfo/path/query stripped, IPv6, malformed, and loopback-receiver tests. All passed in the orchestrator's `just check` on HEAD (2562 .NET tests). |
+| 4 | A replay priced under an older table reports that version, with a marker when attempts differ; `just replay-all` and `just replay-gate` still match | VERIFIED | `LlmPricingVersions.Label` is wired at `EvalEndpoint.cs:539` and `DecisionEndpoint.cs:216`. `PricingVersionReplayTests` and `PricingVersionLabelTests` pass in `just check`. Re-run by me: `just replay-gate` exit 0 ("gate: OK: 20 cases equal gate-baseline-1"), `just replay-all` exit 0 ("8 run(s), 0 did not match"). |
+| 5 | Phase 1 IN-01..IN-09 and Phase 3 IN-01..IN-03 each fixed or won't-fix with reason; ledgers of Phases 1, 2, 3 read `open: 0` | VERIFIED | Ledger frontmatter `open: 0` re-read for phases 01, 02 and 03 (`01-REVIEW-DISPOSITION.md`, `02-REVIEW-DISPOSITION.md`, `03-REVIEW-DISPOSITION.md`). The six folded todos are completed; the one file left in `.planning/todos/pending` is Phase 3.1 (`2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md`), which belongs to Phase 11. |
 
-**Score:** 5/5 truths verified (0 present, behavior-unverified). The state-transition and cleanup invariants (disposal, outage cost) each have a passing behavioral test, so none rests on symbol presence.
+**Score:** 5/5 truths verified (0 present, behavior-unverified). The state-transition and cleanup invariants (gateway disposal, outage cost) each have a passing behavioral test, so neither rests on symbol presence.
 
-### Frozen evidence and gates (re-run by me)
+### Changes since the previous report, judged against the must-haves
 
-| Check | Result |
-| ----- | ------ |
-| `git diff --quiet v1.0 -- data evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs` | exit 0, frozen paths byte-identical to `v1.0` |
-| `just dotnet-check` | build 0 warnings, format clean, 2553 of 2553 tests pass |
-| `just py-check` | 3990 passed, 1 skipped, 42 deselected (e2e/live), exit 0 |
-| `just replay-gate` | exit 0, 20 cases equal `gate-baseline-1` |
-| `just replay-all` | exit 0, 8 runs, 0 mismatches |
-| `just docs-check` | `docs ok` (range D-18 to D-71 agrees in justfile, AGENTS.md and README.md) |
-| e2e `test_e2e_unbilled_outage.py` | 2 passed |
-| Live paid recipe | none run (US$0) |
+| Commit | Change | Effect on a must-have |
+| ------ | ------ | --------------------- |
+| 6432162 (WR-01) | `paths.recorded_dir` makes `run.json` record `cases_dir` relative to the repo root (`runner.py:328,340`); test added in `test_runner.py` | Removes the provenance-hygiene warning I recorded last time. No score or replay effect: `replay-all` and `replay-gate` still match, frozen paths unchanged. |
+| d92317a (WR-02) | `timeout-minutes: 30` on the three `ci.yml` jobs | None on the five criteria. Job names unchanged. |
+| 0ea7822 (IN-01) | `--max-cost-usd` help and README Reserve bullet say the reported total is computed at close | Documentation of intended behavior (D-71); criterion 1 unaffected. |
+| e4ac06d (IN-02) | .NET tests for all four never-sent errors, the errors that must not count, and a refused-then-timeout sequence (+9 tests) | Strengthens criterion 1 evidence; passes (129 of 129). |
+| 5c6977d | README records the four findings as fixed | Accurate against the ledger, except the count wording noted as IN-03 below. |
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 | -------- | -------- | ------ | ------- |
-| `dotnet/src/Carimbo.Llm/LlmContracts.cs` | per-attempt evidence type and `ProvablyUnbilled` | VERIFIED | Substantive, used by gateway, extractor, agent, both endpoints. `NotConfigured` removed. |
-| `dotnet/src/Carimbo.Llm/AnthropicLlmGateway.cs` | handler records every attempt; 408 to Timeout, 409 to ServerError | VERIFIED | `KindOf` arms present; handler classification as described. |
+| `dotnet/src/Carimbo.Llm/LlmContracts.cs` | per-attempt evidence type and `ProvablyUnbilled` | VERIFIED | Substantive and used by gateway, extractor, agent and both endpoints. |
+| `dotnet/src/Carimbo.Llm/AnthropicLlmGateway.cs` | handler records every attempt; 408 to Timeout, 409 to ServerError | VERIFIED | Wired; tested by the 129-test matrix. |
 | `dotnet/src/Carimbo.Llm/LlmPricing.cs` | `LlmPricingVersions.Label` | VERIFIED | Wired at both endpoints. |
-| `dotnet/src/Carimbo.Api/Program.cs` | keyed re-registration, `ResolveTraceEndpoint` | VERIFIED | Wired in `CreateApp` (lines 177, 206). |
-| `python/src/carimbo_evals/runner.py` | `tally_records`, assumed breakdown | VERIFIED | Used by close and by `--resume`; `assumed_harness_errors` and `assumed_unknown_calls` written to `run.json`. |
-| `python/tests/test_e2e_unbilled_outage.py` | e2e pair over HTTP | VERIFIED | Passes. |
-| `docs/DECISIONS.md` D-71 | decision record with documentation check | VERIFIED | Lists nine documentation pages checked and states they are silent on 529/5xx billing. |
+| `dotnet/src/Carimbo.Api/Program.cs` | keyed re-registration, `ResolveTraceEndpoint` | VERIFIED | Wired in `CreateApp`. |
+| `python/src/carimbo_evals/runner.py` | `tally_records`, assumed breakdown, `recorded_dir` use | VERIFIED | Used at close and by `--resume`. |
+| `python/src/carimbo_evals/paths.py` | `recorded_dir` | VERIFIED | Imported by `runner.py` and used by both `RunSpec`s. |
+| `python/tests/test_e2e_unbilled_outage.py` | e2e pair over HTTP | VERIFIED | Passes on HEAD. |
+| `docs/DECISIONS.md` D-71 | decision record with documentation check | VERIFIED | Present; docs range D-18 to D-71 agrees (`docs ok` in `just check`). |
 
 ### Key Link Verification
 
 | From | To | Via | Status |
 | ---- | -- | --- | ------ |
-| `AttemptCountingHandler` | `LlmGatewayException.AttemptEvidence` | `CallState.Evidence` passed in `Classify` | WIRED |
-| `InfrastructureFailure` / `AgentFailure.ProvablyUnbilled` | `IncurredCost.Of` | `EvalEndpoint.cs:650`, `DecisionEndpoint.cs:318` | WIRED |
-| `IncurredCost.Of` `"0.00000000"` | runner `_read_completed` / `tally_records` | wire `incurred_cost_usd` | WIRED (proved over HTTP by the e2e pair) |
+| `AttemptCountingHandler` | `LlmGatewayException.AttemptEvidence` | per-call evidence passed in `Classify` | WIRED |
+| `ProvablyUnbilled` | `IncurredCost.Of` | `EvalEndpoint.cs`, `DecisionEndpoint.cs` | WIRED |
+| `IncurredCost.Of` `"0.00000000"` | runner `_read_completed` / `tally_records` | wire `incurred_cost_usd` | WIRED (shown over HTTP by the e2e pair) |
 | `DecorateGateway` keyed inner | DI container disposal | `AddKeyed*` with original lifetime | WIRED |
 | `ResolveTraceEndpoint` | `AddOtlpExporter` and startup line | `RegisterTracing` | WIRED |
 | `LlmPricingVersions.Label` | `effective.pricing_version` | both endpoints | WIRED |
+| `paths.recorded_dir` | `run.json` `cases_dir` | `RunSpec.cases_dir` lambdas | WIRED |
+
+### Data-Flow Trace (Level 4)
+
+| Artifact | Data Variable | Source | Produces Real Data | Status |
+| -------- | ------------- | ------ | ------------------ | ------ |
+| Runner spend and assumed totals | `incurred_cost_usd` per case | .NET endpoint response (`IncurredCost.Of`), proved over HTTP by the e2e pair | Yes | FLOWING |
+| Reported pricing version | `effective.pricing_version` | `LlmPricingVersions.Label` over cached answered attempts | Yes | FLOWING |
+
+### Behavioral Spot-Checks (re-run by me on HEAD)
+
+| Behavior | Command | Result | Status |
+| -------- | ------- | ------ | ------ |
+| Outage cost paths, runner and e2e over HTTP | `pytest python/tests/test_e2e_unbilled_outage.py test_runner.py test_decision_runner.py` | 224 passed | PASS |
+| Gateway disposal | `dotnet test --project tests/Carimbo.Api.Tests --filter-class "*GatewayDisposalTests"` | 3 of 3 | PASS |
+| Attempt-sequence matrix | `dotnet test --project tests/Carimbo.Llm.Tests --filter-class "*AnthropicGatewayTests"` | 129 of 129 | PASS |
+| Gate baseline | `just replay-gate` | OK, 20 cases equal baseline | PASS |
+| All published runs | `just replay-all` | 8 runs, 0 mismatches | PASS |
+| Frozen evidence | `git diff --quiet v1.0 -- data evals schema python/src/carimbo_models dotnet/src/Carimbo.Extraction/PromptCatalog.cs` | exit 0 | PASS |
+| Full offline gate (orchestrator, not re-run by me) | `just check` | exit 0; 2562 .NET, 3992 pytest passed / 1 skipped, 42 e2e passed, schema, datagen, dataset, decision-cases checks, docs ok, secrets ok | PASS (relied on) |
+
+### Probe Execution
+
+No `probe-*.sh` is declared by the phase plans. Skipped.
 
 ### Requirements Coverage
 
@@ -109,55 +140,32 @@ ROADMAP criterion 1 says a may-be-billed failure "still charges the reserve (D-6
 | DEBT-09 | 10-02, 10-09, 10-10 | Host disposes the gateway it created | SATISFIED | Truth 2 |
 | DEBT-10 | 10-02, 10-09, 10-10 | OTLP switch and line follow the exporter's endpoint, redacted | SATISFIED | Truth 3 |
 | DEBT-11 | 10-03 | Replay reports the pricing version that priced it | SATISFIED | Truth 4 |
-| DEBT-12 | 10-01, 10-02, 10-04, 10-05, 10-06, 10-08, 10-11 | Phase 1 IN-01..IN-09 closed | SATISFIED | Truth 5, `01-REVIEW-DISPOSITION.md` |
-| DEBT-14 | 10-01, 10-06 | Phase 3 IN-01..IN-03 closed | SATISFIED | Truth 5, `03-REVIEW-DISPOSITION.md` |
+| DEBT-12 | 10-01, 10-02, 10-04, 10-05, 10-06, 10-08, 10-11 | Phase 1 IN-01..IN-09 closed | SATISFIED | Truth 5 |
+| DEBT-14 | 10-01, 10-06 | Phase 3 IN-01..IN-03 closed | SATISFIED | Truth 5 |
 
-All six phase requirement IDs appear in at least one plan's `requirements`. REQUIREMENTS.md maps no further ID to Phase 10 (DEBT-13 is Phase 8), so there are no orphaned requirements.
+All six IDs are declared by at least one plan and are marked complete in REQUIREMENTS.md (lines 27-30, 34, 36, and the traceability table). REQUIREMENTS.md maps no other ID to Phase 10 (DEBT-13 is Phase 8), so there are no orphaned requirements.
 
 ### Anti-Patterns Found
 
-No debt marker (`TBD`/`FIXME`/`XXX`) was introduced by the phase that the build or tests surface, and no stub or hollow wiring turned up in the paths above. The code review (`10-REVIEW.md`) reports 0 critical, 2 warnings and 2 info, all recorded open in `10-REVIEW-DISPOSITION.md`. I judged each against the phase must-haves.
+No `TBD`, `FIXME` or `XXX` marker in the covered source files or README. No stub or hollow wiring in the paths above.
+
+Code review round 1 (4 findings: WR-01, WR-02, IN-01, IN-02) is fully fixed. Round 2 (`10-REVIEW.md`, 0 critical, 0 warning, 3 info) leaves 3 info findings open in `10-REVIEW-DISPOSITION.md` (4 fixed, 3 open of 7). I judged each against the must-haves:
 
 | Finding | Severity | Defeats a must-have? | Assessment |
 | ------- | -------- | -------------------- | ---------- |
-| WR-01: default case directories are absolute (`paths.py`), so a run started without `--cases` writes an absolute `cases_dir` into `run.json` | Warning | No | The directory is a true value and is not used by grading or the score projection (`grader.py` takes `cases_dir` as a parameter). All 8 published runs and the recipes pass `--cases` explicitly, so frozen evidence is unaffected (frozen-path diff is empty). It is a provenance hygiene problem for a future `publish` of a default-path run, not a goal failure. Recommend fixing in Phase 11 or a quick task. |
-| WR-02: `ci.yml` jobs have no `timeout-minutes` | Warning | No | CI hardening outside the five criteria. Recommend a quick task; job names must stay `dotnet`, `python`, `contract`. |
-| IN-01: close-time `spent + assumed` can exceed the cap with `stopped_reason` null | Info | No | Intentional and documented in D-71 (dispatch reads the running total, the reported total is computed at close). Criterion 1 only requires that the cap stop fire for may-be-billed failures, which the e2e pair shows. |
-| IN-02: handler `NotSent` classification tested for `ConnectionError` only | Info | No | The review verified the four-value list on .NET 10 by running a probe. The remaining coverage is thin but the behavior holds. |
-
-### Behavioral Spot-Checks
-
-| Behavior | Command | Result | Status |
-| -------- | ------- | ------ | ------ |
-| Unbilled and may-be-billed outage over HTTP | `pytest python/tests/test_e2e_unbilled_outage.py -m e2e` | 2 passed | PASS |
-| Gateway disposal | `dotnet test --project tests/Carimbo.Api.Tests --filter-class "*GatewayDisposalTests"` | 3/3 | PASS |
-| Attempt-sequence matrix | `dotnet test --project tests/Carimbo.Llm.Tests --filter-class "*AnthropicGatewayTests"` | 120/120 | PASS |
-| Gate baseline | `just replay-gate` | OK, 20 cases | PASS |
-| All published runs | `just replay-all` | 8 match, 0 mismatch | PASS |
-
-### README check against D-71 (the plan 10-10 human-check, done textually)
-
-The README Phase 10 section (lines 126-139) and the "Not measured yet" bullet (line 410) were read against D-71. D-71 states that nine Anthropic documentation pages were checked on 2026-12-14 and are silent on billing a 529 or 5xx from the synchronous Messages API, so those statuses stay unknown and are charged the bound. The README says the same: "A 529, a 5xx, a 408, a 499, a timeout or a failure with no status stays unknown ... because Anthropic's documentation says nothing about billing them", and "Whether Anthropic bills a 529 or a 5xx response from the Messages API is not documented ... the free-4xx rule is a reasoned decision, not a documented one." It does not claim that the documentation says 5xx is unbilled, and it states that the 4xx rule is reasoned rather than documented. It cites US$0 spend for Phase 10. The check passes.
-
-One consequence is worth stating plainly, not as a gap: a provider-side 529 or 5xx outage (as opposed to a connection or DNS outage, or a 4xx) still ends a run on `cost_cap`. That is the documented, user-confirmed decision (D-02 and D-71) and criterion 1 only requires the never-reached-the-provider and the 4xx branches, so it does not fail the phase.
-
-### Re-fingerprint
-
-Re-fingerprinted on 2026-12-15 after the phase-completion README edit (line 7, the Phase 10 Status row, and the `- Phase 10:` Verification bullet). I read the README diff against this report, D-71, 10-REVIEW.md, 10-VALIDATION.md and 10-SECURITY.md: it is accurate, the verdict is unchanged, and `covered_digest` was regenerated over the same 31 covered files. One inconsistency was found outside the README: `10-VALIDATION.md` frontmatter reads `nyquist_compliant: false` while its body checklist and approval line say it was set to true (see the report to the coordinator); it does not affect any must-have.
+| IN-03: README (line 396) cites round-1 review counts ("0 critical, 2 warnings, 2 info, all 4 fixed") while `10-REVIEW.md` now holds round 2 (0, 0, 3) | Info | No | Documentation drift in a narrative sentence; the 4 fixes it names are real and match the ledger. No criterion depends on it. Advisory: reword in a quick task or at ship. |
+| IN-04: `DECISION_SPEC.cases_dir` (repo-relative) has no test | Info | No | The extraction spec has a test; the decision spec uses the same `recorded_dir` helper and the same pattern. Provenance hygiene only, not a roadmap criterion. |
+| IN-05: the new gateway theory comment overstates what it pins, one case duplicates an existing test | Info | No | Comment accuracy and a redundant case; the 129 tests pass and the matrix still covers the behavior. |
 
 ### Human Verification Required
 
-None. Plan 10-10's human-check on the README wording was performed above.
-
-### Remaining step before `/gsd-ship` (not a gap)
-
-Per AGENTS.md and the ROADMAP phase-end note, the phase-completion commit still has to mark Phase 10 Complete in ROADMAP, set the README Status row (line 23) from `In progress` to `Complete (YYYY-MM-DD)`, and add a `- Phase 10:` Verification bullet linking this file. README line 7 ("is in progress until its verification") should change in the same commit. `python/tests/test_readme_drift.py` will fail `just check` until those mechanical parts hold, which is the intended guard.
+None. The README-against-D-71 wording check from plan 10-10 was performed in the previous report, and the README lines it covered (Reserve bullet, "Not measured yet") were not weakened by 0ea7822 or 5c6977d: they still say the documentation is silent on 529/5xx billing and that the free-4xx rule is reasoned, not documented. The consequence stays as documented in D-02 and D-71: a provider-side 529 or 5xx outage still ends a run on `cost_cap`, and criterion 1 requires only the never-reached-the-provider and 4xx branches.
 
 ### Gaps Summary
 
-No gaps. All five roadmap criteria hold in the code and were exercised by tests that pass in this session. The frozen evidence is byte-identical to `v1.0`, replay-all and replay-gate match, and no paid call was made. Two review warnings are noted and do not defeat a must-have.
+No gaps. All five roadmap criteria hold on HEAD and are exercised by tests that pass in this session. Frozen evidence equals `v1.0`, `replay-all` and `replay-gate` match, no paid call was made (US$0), and the review-fix commits introduced no regression. Three open info findings are advisory.
 
 ---
 
-_Verified: 2026-12-15_
+_Verified: 2026-12-16_
 _Verifier: Claude (gsd-verifier)_
