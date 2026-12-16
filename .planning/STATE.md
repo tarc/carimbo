@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-12-16T22:30:03.677Z"
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-12-16T22:33:44.161Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: fb7f813c8aa76b9222a51e7a70da1994df351142
+state_head: 072e9665de315cd6d799942f928717760bb77087
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 30
-  percent: 75
+  completed_plans: 31
+  percent: 78
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 3 of 12
+Plan: 4 of 12
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [████████░░] 75%
+Progress: [████████░░] 78%
 
 
 ## Performance Metrics
@@ -213,6 +213,7 @@ Progress: [████████░░] 75%
 | Phase 10 P10 | 45 min | 2 tasks | 8 files |
 | Phase 11 P01 | 12 min | 3 tasks | 10 files |
 | Phase 11 P02 | 25 min | 2 tasks | 2 files |
+| Phase 11 P03 | 20 min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -438,6 +439,7 @@ Recent decisions affecting current work:
 - [Phase 10]: README keeps the Phase 10 Status row at In progress and adds no verification bullet; the phase-completion step writes both with the ROADMAP completion
 - [Phase 11]: 11-01: shared test support is linked (Compile Include + Link + global Using), not a project; one Leaks walk is at least as strict as the strictest of the three former copies
 - [Phase 11]: 11-02: McpAgentToolbox gates the served tool set on CaseToolCatalog.Names (optional expectedTools parameter, production passes none); Truncate is surrogate-safe and shared
+- [Phase 11]: 11-03: Wire.EnumName reads a per-type table cached in a ConcurrentDictionary, built outside any static initializer so flags and aliased enums raise InvalidOperationException
 
 ### Pending Todos
 
@@ -516,8 +518,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T22:30:03.565Z
-Stopped at: Completed 11-02-PLAN.md
+Last session: 2026-12-16T22:33:44.047Z
+Stopped at: Completed 11-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
