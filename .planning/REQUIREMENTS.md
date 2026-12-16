@@ -34,13 +34,13 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 - [x] **DEBT-12**: Phase 1 info findings IN-01 to IN-09 each end fixed or closed with a reason
 - [x] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
 - [x] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
-- [ ] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
+- [x] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
 - [x] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
 
 ### Frozen evidence and closeout
 
-- [ ] **DEBT-17**: At the end of the milestone, `data/dataset`, prompt extract-003, `evals/reports`, `evals/results`, `evals/fixtures` and `evals/gate/ci-subset.json` are byte-identical to the `v1.0` tag, `just dataset-check`, `just replay-all` and `just replay-gate` pass, and no live recipe was run
-- [ ] **DEBT-18**: Every review ledger of Phases 1 to 4 and 3.1 reads `open: 0`, each closed finding carries its commit or its won't-fix reason, and all 16 carried-over todos are in `.planning/todos/completed/`
+- [x] **DEBT-17**: At the end of the milestone, `data/dataset`, prompt extract-003, `evals/reports`, `evals/results`, `evals/fixtures` and `evals/gate/ci-subset.json` are byte-identical to the `v1.0` tag, `just dataset-check`, `just replay-all` and `just replay-gate` pass, and no live recipe was run
+- [x] **DEBT-18**: Every review ledger of Phases 1 to 4 and 3.1 reads `open: 0`, each closed finding carries its commit or its won't-fix reason, and all 16 carried-over todos are in `.planning/todos/completed/`
 
 ## Future Requirements
 
@@ -104,10 +104,10 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-12 | Phase 10 | Complete |
 | DEBT-13 | Phase 8 | Complete |
 | DEBT-14 | Phase 10 | Complete |
-| DEBT-15 | Phase 11 | Pending |
+| DEBT-15 | Phase 11 | Complete |
 | DEBT-16 | Phase 9 | Complete |
-| DEBT-17 | Phase 11 | Pending |
-| DEBT-18 | Phase 11 | Pending |
+| DEBT-17 | Phase 11 | Complete |
+| DEBT-18 | Phase 11 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 18 total

@@ -4,18 +4,18 @@ milestone: v1.1
 milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
-status: executing
-stopped_at: Completed 11-11-PLAN.md
-last_updated: "2026-12-16T23:20:07.566Z"
+status: verifying
+stopped_at: Completed 11-12-PLAN.md
+last_updated: "2026-12-16T23:33:27.639Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: f6410e0c235adb2195ad00d422a96d7a1f021bea
+state_head: 82293e5870b940c387902f8a334bbe92855153c5
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 39
-  percent: 98
+  completed_plans: 40
+  percent: 100
 ---
 
 # Project State
@@ -31,10 +31,10 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
 Plan: 12 of 12
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [█████████░] 98%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
@@ -222,6 +222,7 @@ Progress: [█████████░] 98%
 | Phase 11 P09 | 12 min | 2 tasks | 11 files |
 | Phase 11 P10 | 20 min | 2 tasks | 6 files |
 | Phase 11 P11 | 25 min | 2 tasks | 5 files |
+| Phase 11 P12 | 9 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -457,6 +458,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-09: shared Scripts and InProcessToolsHost pass TestContext.Current.CancellationToken to start and stop; scripted values moved verbatim, golden bytes unchanged
 - [Phase 11]: 11-10: decision-case generator write mode owns only cases/*.json directly under cases/ and manifest/policy/expected.json; other files kept and listed as 'kept (not generated)'; --check unchanged (D-06)
 - [Phase 11]: D-72 recorded: exact tool-set gate, 9000 s decision timeout ceiling (limit above default retries and timeout stated), counts.labelled_not_run, probe sidecars under evals/runs/probes, narrowed generator deletion; frozen evidence byte-identical to v1.0 at 7120fa8
+- [Phase 11]: Plan 11-12 left the Phase 11 Complete row, the v1.1-complete sentence and the Phase 11 verification bullet to the Phase completion step (acknowledged deviation from D-13)
 
 ### Pending Todos
 
@@ -535,8 +537,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T23:20:07.440Z
-Stopped at: Completed 11-11-PLAN.md
+Last session: 2026-12-16T23:33:27.510Z
+Stopped at: Completed 11-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
