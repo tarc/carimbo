@@ -1021,8 +1021,9 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
       --max-cost-usd "${max_cost}" --reserve-usd "${reserve}" --cache-mode "${cache_mode}" ${model_args[@]+"${model_args[@]}"} || run_rc=$?
     stop_hosts
+    grade_rc=0
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision
+      "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision || grade_rc=$?
     fi
 
     # 7. Where to read the result.
@@ -1030,4 +1031,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
       echo "traces: http://localhost:16686/search?service=carimbo-api"
     fi
-    exit "${run_rc}"
+    if [ "${run_rc}" -ne 0 ]; then
+      exit "${run_rc}"
+    fi
+    exit "${grade_rc}"
