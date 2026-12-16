@@ -100,6 +100,17 @@ internal static class AgentProbe
             return 2;
         }
 
+        string sidecarDirectory;
+        try
+        {
+            sidecarDirectory = ProbeInterruption.DefaultSidecarDirectory();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -110,23 +121,30 @@ internal static class AgentProbe
         using var inner = new AnthropicLlmGateway(new AnthropicLlmGatewayOptions(key, null, TimeSpan.FromSeconds(120), 0));
         var gateway = new CostAccountingLlmGateway(inner, pricing);
         var driver = new Driver(setup, budget, cancellation.Token);
-        try
-        {
-            var records = new List<RunRecord>();
-            foreach (var spec in Runs)
-            {
-                records.Add(await driver.RunAsync(spec, gateway));
-            }
+        var records = new List<RunRecord>();
 
-            WriteAtomic(outPath, Doc.Render(setup, records, driver.Spent, budget, dryRun: false));
-            Console.WriteLine($"PROBE DONE: spend {Doc.Money(driver.Spent)} of {Doc.Money(budget)}; wrote {outPath}");
-            return 0;
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine($"INTERRUPTED: spend so far {Doc.Money(driver.Spent)}; nothing was written");
-            return 130;
-        }
+        // D-07, IN-03: on Ctrl-C or a crash the calls and spend so far go to a git-ignored sidecar, never over --out.
+        return await ProbeInterruption.RunAsync(
+            "agent",
+            outPath,
+            sidecarDirectory,
+            async () =>
+            {
+                foreach (var spec in Runs)
+                {
+                    records.Add(await driver.RunAsync(spec, gateway));
+                }
+
+                WriteAtomic(outPath, Doc.Render(setup, records, driver.Spent, budget, dryRun: false));
+                Console.WriteLine($"PROBE DONE: spend {Doc.Money(driver.Spent)} of {Doc.Money(budget)}; wrote {outPath}");
+                return 0;
+            },
+            () =>
+            {
+                var sofar = driver.Current is { } inFlight && !records.Contains(inFlight) ? [.. records, inFlight] : records;
+                return Doc.Render(setup, sofar, driver.Spent, budget, dryRun: false);
+            },
+            () => (driver.Spent, null));
     }
 
     /// <summary>The four case tools as the agent sends them (names, descriptions and input schemas from the catalog).</summary>
@@ -409,15 +427,20 @@ internal sealed class Driver(Setup setup, decimal? budget, CancellationToken ct)
 {
     public decimal Spent { get; private set; }
 
+    /// <summary>The record of the run in flight, so an interrupted run's calls so far can be kept (D-07); null between runs.</summary>
+    public RunRecord? Current { get; private set; }
+
     private bool budgetStopped;
 
     public async Task<RunRecord> RunAsync(RunSpec spec, ILlmGateway gateway)
     {
         var record = new RunRecord(spec);
+        Current = record;
         if (budgetStopped)
         {
             record.StopNote = "stopped: budget";
             record.EchoStatus = "unverified (budget)";
+            Current = null;
             return record;
         }
 
@@ -543,6 +566,7 @@ internal sealed class Driver(Setup setup, decimal? budget, CancellationToken ct)
             record.EchoStatus = EchoVerdict(firstResponse, record);
         }
 
+        Current = null;
         return record;
     }
 
