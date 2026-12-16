@@ -16,8 +16,6 @@ public partial class DecisionDatasetTests
 
     private static readonly string[] AllIds = ["dc-001", "dc-002", "dc-003", "dc-004", "dc-005", "dc-006", "dc-007", "dc-008"];
 
-    private static readonly string[] ForbiddenMembers = ["label", "intent", "decision", "cause", "labelling_version"];
-
     // The oracle is written by hand from the rule list in D-34, not computed from the code under test.
     public static TheoryData<string, DecisionOutcome, DecisionCause, int> ExpectedLabels => new()
     {
@@ -161,7 +159,7 @@ public partial class DecisionDatasetTests
             Assert.Equal(
                 ["case_id", "extraction", "findings", "invoice"],
                 node.Select(pair => pair.Key).Order(StringComparer.Ordinal));
-            Assert.Empty(LeaksIn(node, "$"));
+            Leaks.AssertNone(File.ReadAllText(path), Path.GetFileName(path));
         }
     }
 
@@ -170,7 +168,7 @@ public partial class DecisionDatasetTests
     {
         var node = JsonNode.Parse("""{"a":[{"b":{"Decision":1,"cause":2}}],"c":"uses decision-labels-1"}""")!;
 
-        Assert.Equal(["$.a[0].b.Decision", "$.a[0].b.cause", "$.c"], LeaksIn(node, "$").Order(StringComparer.Ordinal));
+        Assert.Equal(["$.a[0].b.Decision", "$.a[0].b.cause", "$.c"], Leaks.In(node).Order(StringComparer.Ordinal));
     }
 
     [Theory]
@@ -188,44 +186,6 @@ public partial class DecisionDatasetTests
 
     [GeneratedRegex("^dc-[0-9]{3}$")]
     private static partial Regex NeutralId();
-
-    // Paths of forbidden members (any depth, ordinal and case-sensitive on the lowercase names) and of strings that name the rule.
-    private static List<string> LeaksIn(JsonNode? node, string path)
-    {
-        var leaks = new List<string>();
-        switch (node)
-        {
-            case JsonObject obj:
-                foreach (var (name, value) in obj)
-                {
-                    var childPath = path + "." + name;
-                    if (ForbiddenMembers.Contains(name, StringComparer.OrdinalIgnoreCase))
-                    {
-                        leaks.Add(childPath);
-                    }
-
-                    leaks.AddRange(LeaksIn(value, childPath));
-                }
-
-                break;
-            case JsonArray array:
-                for (var i = 0; i < array.Count; i++)
-                {
-                    leaks.AddRange(LeaksIn(array[i], $"{path}[{i}]"));
-                }
-
-                break;
-            case JsonValue value when value.TryGetValue<string>(out var text):
-                if (text.Contains("decision-labels", StringComparison.OrdinalIgnoreCase))
-                {
-                    leaks.Add(path);
-                }
-
-                break;
-        }
-
-        return leaks;
-    }
 
     private static JsonObject ReadObject(string file) =>
         (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(Directory, file)))!;
