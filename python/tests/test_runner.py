@@ -1293,7 +1293,9 @@ def test_the_resume_help_says_how_assumed_money_is_rebuilt() -> None:
     env = {"NO_COLOR": "1", "COLUMNS": "400", "TERM": "dumb"}
     result = CliRunner().invoke(app, ["run", "--help"], env=env)
     assert result.exit_code == 0
-    flat = " ".join(result.output.split())
+    # Rich draws the help inside panels; when it wraps (80 columns under GitHub Actions, which
+    # ignores COLUMNS) a border can fall inside a phrase, so blank U+2500-U+257F before flattening.
+    flat = " ".join(re.sub(r"[\u2500-\u257f]", " ", result.output).split())
     assert "rebuilt from every earlier record in cases.jsonl" in flat
     assert "a fresh run directory starts from zero" in flat
 
