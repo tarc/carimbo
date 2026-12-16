@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Completed 11-07-PLAN.md
-last_updated: "2026-12-16T22:50:20.383Z"
+stopped_at: Completed 11-08-PLAN.md
+last_updated: "2026-12-16T22:54:14.490Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: be75448d4de2b41df9d4594ff4db03242393fa6d
+state_head: 834e42a970981ecdae6cbde7335eb6011337cd7c
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 35
-  percent: 88
+  completed_plans: 36
+  percent: 90
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 8 of 12
+Plan: 9 of 12
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 90%
 
 
 ## Performance Metrics
@@ -218,6 +218,7 @@ Progress: [█████████░] 88%
 | Phase 11 P05 | 20 min | 2 tasks | 6 files |
 | Phase 11 P06 | 15 min | 2 tasks | 4 files |
 | Phase 11 P07 | 20 min | 2 tasks | 3 files |
+| Phase 11 P08 | 15 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -449,6 +450,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-06: decision client timeout is 9000 s (MaxStepsLimit 10 x (2+1) x 300), pinned to the C# constants by a pytest; valid only at default MaxRetries and TimeoutSeconds (D-05)
 - [Phase 11]: 11-06: manifest case ids are checked against the D-36 pattern and for duplicates before any path is built (D-20)
 - [Phase 11]: 11-07: counts.labelled_not_run is an additive decision-summary key read with .get; summary and grader versions unchanged, no published summary rewritten (D-08)
+- [Phase 11]: D-21 applied: the four grading recipes exit run_rc first, else grade_rc, and always print the summary line
 
 ### Pending Todos
 
@@ -527,8 +529,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T22:50:20.261Z
-Stopped at: Completed 11-07-PLAN.md
+Last session: 2026-12-16T22:54:14.367Z
+Stopped at: Completed 11-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
