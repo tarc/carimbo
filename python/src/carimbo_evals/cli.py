@@ -237,7 +237,8 @@ def run(
         typer.Option(
             help="Per-run cost cap in US dollars. Dispatch checks it against the running "
             "total; the assumed_usd reported at close is an upper bound that can exceed "
-            "it without a cap stop."
+            "it without a cap stop, and in-flight requests can overshoot it by at most "
+            "concurrency times the largest case cost."
         ),
     ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[
@@ -974,7 +975,8 @@ def decisions(
         typer.Option(
             help="Per-run cost cap in US dollars. Dispatch checks it against the running "
             "total; the assumed_usd reported at close is an upper bound that can exceed "
-            "it without a cap stop."
+            "it without a cap stop, and in-flight requests can overshoot it by at most "
+            "concurrency times the largest case cost."
         ),
     ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[

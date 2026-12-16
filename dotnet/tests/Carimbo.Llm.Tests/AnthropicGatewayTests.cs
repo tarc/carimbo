@@ -618,20 +618,6 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
-    public async Task A_response_that_ends_early_is_not_provably_unbilled()
-    {
-        var ended = new HttpRequestException(HttpRequestError.ResponseEnded, "the response ended prematurely");
-        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: ended));
-        using var gateway = Gateway(handler, maxRetries: 0);
-
-        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
-
-        Assert.Equal(1, ex.HttpAttempts);
-        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
-        Assert.False(ex.ProvablyUnbilled);
-    }
-
-    [Fact]
     public async Task A_timeout_is_not_provably_unbilled()
     {
         var timedOut = new TaskCanceledException("timed out", new TimeoutException());
@@ -645,14 +631,36 @@ public class AnthropicGatewayTests
         Assert.False(ex.ProvablyUnbilled);
     }
 
-    // D-71: exactly these four HttpRequestError values mean "failed while connecting, no request byte written".
-    // A value wrongly in the list turns a possibly billed call into a free one; a value wrongly missing keeps
-    // the old over-charge. Both directions are pinned here.
+    // D-71: these four HttpRequestError values mean "failed while connecting, no request byte written".
+    // The first theory pins each of them as never sent and provably unbilled. The second takes every other
+    // member of the enum and pins it as possibly sent and not provably unbilled, so adding any other value
+    // to the handler's list fails it. A value wrongly missing from the list is caught by the first theory.
+    private static readonly HttpRequestError[] NeverSentErrors =
+    [
+        HttpRequestError.NameResolutionError,
+        HttpRequestError.ConnectionError,
+        HttpRequestError.SecureConnectionError,
+        HttpRequestError.ProxyTunnelError,
+    ];
+
+    public static TheoryData<HttpRequestError> NeverSentErrorValues() => ErrorValues(NeverSentErrors);
+
+    public static TheoryData<HttpRequestError> OtherErrorValues() =>
+        ErrorValues(Enum.GetValues<HttpRequestError>().Except(NeverSentErrors));
+
+    private static TheoryData<HttpRequestError> ErrorValues(IEnumerable<HttpRequestError> errors)
+    {
+        var data = new TheoryData<HttpRequestError>();
+        foreach (var error in errors)
+        {
+            data.Add(error);
+        }
+
+        return data;
+    }
+
     [Theory]
-    [InlineData(HttpRequestError.NameResolutionError)]
-    [InlineData(HttpRequestError.ConnectionError)]
-    [InlineData(HttpRequestError.SecureConnectionError)]
-    [InlineData(HttpRequestError.ProxyTunnelError)]
+    [MemberData(nameof(NeverSentErrorValues))]
     public async Task A_failure_while_connecting_is_never_sent_and_provably_unbilled(HttpRequestError error)
     {
         var failure = new HttpRequestException(error, "failed while connecting");
@@ -667,10 +675,7 @@ public class AnthropicGatewayTests
     }
 
     [Theory]
-    [InlineData(HttpRequestError.Unknown)]
-    [InlineData(HttpRequestError.ResponseEnded)]
-    [InlineData(HttpRequestError.InvalidResponse)]
-    [InlineData(HttpRequestError.HttpProtocolError)]
+    [MemberData(nameof(OtherErrorValues))]
     public async Task A_failure_after_the_connection_is_established_may_have_been_sent_and_is_not_provably_unbilled(HttpRequestError error)
     {
         var failure = new HttpRequestException(error, "failed after connecting");
