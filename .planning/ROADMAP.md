@@ -154,7 +154,7 @@ Plans:
   3. No live recipe ran during v1.1: the phase summaries record no paid step, and README.md reports US$0 spent for Phases 8 to 11.
   4. Every review ledger of Phases 1, 2, 3, 3.1 and 4 reads `open: 0`, and each closed row carries its fix commit or its won't-fix reason. All 16 carried-over todos are in `.planning/todos/completed/`, and README.md no longer describes any of their findings as open.
 **Phase end:** ships from branch `gsd/phase-11-agent-findings-and-closeout` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 11:` Verification bullet links `11-VERIFICATION.md`.
-**Plans:** 10/12 plans executed
+**Plans:** 11/12 plans executed
 
 Plans:
 **Wave 1**
@@ -172,7 +172,7 @@ Plans:
 - [x] 11-10-PLAN.md — Tracer: the decision-case generator deletes only what it generates and lists other files; `CaseStore.Exists` removed (IN-05) (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 11-11-PLAN.md — D-72 and docs range D-18 to D-72, the D-35 and D-36 stamps, AGENTS.md; the Phase 3.1 ledger body table and open 0, all five carried-over ledgers checked (wave 3)
+- [x] 11-11-PLAN.md — D-72 and docs range D-18 to D-72, the D-35 and D-36 stamps, AGENTS.md; the Phase 3.1 ledger body table and open 0, all five carried-over ledgers checked (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 11-12-PLAN.md — README Phase 11 narrative and v1.1 totals counted from the ledgers (the phase's README task); the folded todo completed; phase gate with the no-live-recipe and frozen-evidence proofs; Complete row and `- Phase 11:` bullet in the completion step (wave 4)
@@ -192,4 +192,4 @@ Plans:
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
 | 10. Pipeline findings | 11/11 | Complete    | 2026-12-15 |
-| 11. Agent findings and closeout | 10/12 | In Progress | - |
+| 11. Agent findings and closeout | 11/12 | In Progress | - |
