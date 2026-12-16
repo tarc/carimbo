@@ -18,12 +18,13 @@ from typer.testing import CliRunner
 from carimbo_evals import cli, runner
 from carimbo_evals.cli import app
 from carimbo_evals.grader import grade_run
-from carimbo_evals.paths import SKELETON_DIR, recorded_dir
+from carimbo_evals.paths import DECISION_DIR, SKELETON_DIR, recorded_dir
 from carimbo_evals.runner import (
     CaseRef,
     RunConfigMismatchError,
     RunReport,
     discover_cases,
+    discover_decision_cases,
     read_as_of_date,
     run_cases,
     tally_records,
@@ -2317,6 +2318,12 @@ def test_default_case_directory_is_recorded_relative_to_the_repository_root() ->
 
     assert runner.EXTRACTION_SPEC.cases_dir(cases) == "data/skeleton"
     assert recorded_dir(SKELETON_DIR) == "data/skeleton"
+
+
+def test_default_decision_directory_is_recorded_relative_to_the_repository_root() -> None:
+    cases = discover_decision_cases(DECISION_DIR)
+
+    assert runner.DECISION_SPEC.cases_dir(cases) == "data/decision"
 
 
 def test_case_directory_outside_the_repository_is_recorded_as_given(tmp_path: Path) -> None:
