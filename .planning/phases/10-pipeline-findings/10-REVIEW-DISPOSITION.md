@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "README cites `10-REVIEW.md` counts that this review round replaces"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The decision spec's repo-relative `cases_dir` has no test"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The new gateway theory overstates what it pins, and one case duplicates an existing test"
   - id: WR-01
     severity: warning
@@ -31,18 +31,18 @@ findings:
     severity: info
     disposition: fixed
     title: "The handler's pre-send classification is tested for `ConnectionError` only"
-open: 3
+open: 0
 total: 7
-recorded: 2026-12-16T02:53:49.557Z
+recorded: 2026-12-16T14:31:41.534Z
 ---
 
 # Phase 10: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
+| IN-03 | info | fixed | 10-REVIEW-FIX.md |
+| IN-04 | info | fixed | 10-REVIEW-FIX.md |
+| IN-05 | info | fixed | 10-REVIEW-FIX.md |
 | WR-01 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
