@@ -21,10 +21,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-15)
+See: .planning/PROJECT.md (updated 2026-12-16)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 11 — Agent findings and closeout
+**Current focus:** Milestone v1.1 complete — ship Phase 11, then close the milestone
 
 ## Current Position
 
@@ -482,6 +482,7 @@ None.
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 - [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 - [Phase 10]: Phase 2 WR-04 and WR-05, Phase 3 WR-02 and WR-04, Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 are fixed (D-71; ledgers open 0 / 0 / 0 / 0 for Phases 1 to 4), so the Phase 2 and 03 lines above are settled. Phase 10's own review (10-REVIEW-DISPOSITION.md) has 4 open findings: WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`, which would leak a machine path if such a run were published), WR-02 (no `timeout-minutes` on the three required `ci.yml` jobs), IN-01 (reported spent plus assumed can exceed the cap the running total was checked against) and IN-02 (the never-sent rule is unit-tested for one of its four connection errors). A 529 or 5xx outage still ends a run on `cost_cap`, because the provider documentation is silent on billing it (D-71).
+- [Phase 11]: Phase 3.1 IN-01 to IN-18 are fixed (D-72; the 3.1 ledger reads open 0 of 29), so the Phase 03.1 line above is settled and every carried-over ledger (Phases 1, 2, 3, 3.1 and 4) reads open 0; all 16 todos are completed. Phase 11's own review (11-REVIEW-DISPOSITION.md) has 6 open findings: WR-01 (the 64-character tool-name clip can split a surrogate pair; AgentRunner.Clip too), WR-02 (the not_read_only message copies the tool name unclipped), WR-03 (the exact-set gate uses a HashSet, so a host listing one tool twice passes and the gateway throws ArgumentException at the first model call), WR-04 (DecisionCases --check reports a kept file as stale with a remedy that cannot clear it), IN-01 (an HttpClient timeout is reported as interrupted, exit 130) and IN-02 (a test swaps Console.Out process-wide).
 
 ### Quick Tasks Completed
 
@@ -537,14 +538,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T23:33:27.510Z
-Stopped at: Phase 11 complete — all phases complete
+Last session: 2026-12-16
+Stopped at: Phase 11 complete, milestone v1.1 complete (all phases), ready to ship Phase 11
 Resume file: None
 
 ## Operator Next Steps
 
-- Settle Phase 10's four open review findings (10-REVIEW-DISPOSITION.md): fix them with /gsd-code-review 10 --fix, or record each as won't-fix with a reason, before or within Phase 11 (milestone goal: every ledger at open 0)
-- Optionally run /gsd-verify-work 10 for UAT of the README Phase 10 section (Phases 8 and 9 had one)
-- Ship Phase 10 with /gsd-ship 10 (pull request from `gsd/phase-10-pipeline-findings` into main, merge commit once CI is green; the SHA-pinned actions and just 1.58.0 run on GitHub for the first time there)
-- After the merge, create the Phase 11 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-11-agent-findings-and-closeout origin/main`
-- Discuss Phase 11 with /gsd-discuss-phase 11, then plan it with /gsd-plan-phase 11
+- Settle Phase 11's six open review findings (11-REVIEW-DISPOSITION.md): fix them with /gsd-code-review 11 --fix, or record each as won't-fix with a reason, then re-verify (Phases 8 to 10 closed their own ledgers at open 0 before shipping)
+- Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
+- Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
+- After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
