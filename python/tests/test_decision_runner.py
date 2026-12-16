@@ -777,7 +777,7 @@ async def test_the_client_read_timeout_covers_a_full_agent_loop(
 
     monkeypatch.setattr(runner.httpx2, "AsyncClient", spy)
     await _run(tmp_path, _make_decision_cases(tmp_path / "decision", 1), _transport())
-    assert captured[0].read == 6 * 3 * 300.0
+    assert captured[0].read == 10 * 3 * 300.0
     assert captured[0].connect == 5.0
 
 

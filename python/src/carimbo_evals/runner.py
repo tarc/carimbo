@@ -14,6 +14,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import secrets
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -245,11 +246,16 @@ def build_payload(
     return payload
 
 
+_CASE_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
+
+
 def discover_decision_cases(cases_dir: Path) -> list[DecisionCaseRef]:
     """The cases listed in ``<cases_dir>/manifest.json``, in manifest order (D-36).
 
     Raises ``ValueError`` naming the file when the manifest or a listed ``cases/<id>.json`` is
-    absent, or when the manifest has no usable ``cases`` list.
+    absent, or when the manifest has no usable ``cases`` list. Each ``case_id`` must match the
+    D-36 pattern ``^[a-z0-9][a-z0-9-]{0,63}$``, the same rule as ``CaseIds`` on the server, before
+    it is used in a path, and must be listed once; otherwise ``ValueError`` names the manifest.
     """
     manifest_path = cases_dir / MANIFEST_NAME
     if not manifest_path.is_file():
@@ -262,10 +268,18 @@ def discover_decision_cases(cases_dir: Path) -> list[DecisionCaseRef]:
     if not isinstance(entries, list):
         raise ValueError(f"{manifest_path} has no cases list")
     cases: list[DecisionCaseRef] = []
+    seen: set[str] = set()
     for entry in entries:
         case_id = entry.get("case_id") if isinstance(entry, dict) else None
         if not isinstance(case_id, str):
             raise ValueError(f"{manifest_path} has a case without a string case_id")
+        if not _CASE_ID_PATTERN.fullmatch(case_id):
+            raise ValueError(
+                f"{manifest_path} has a case_id outside ^[a-z0-9][a-z0-9-]{{0,63}}$: {case_id!r}"
+            )
+        if case_id in seen:
+            raise ValueError(f"{manifest_path} lists case_id {case_id!r} more than once")
+        seen.add(case_id)
         case_path = cases_dir / "cases" / f"{case_id}.json"
         if not case_path.is_file():
             raise ValueError(f"{case_path} not found (listed in {manifest_path})")
@@ -332,9 +346,15 @@ DECISION_SPEC = RunSpec(
     path=DECISION_PATH,
     record_version=DECISION_RECORD_VERSION,
     record_kind="decision",
-    # One case may take Agent:MaxSteps x (MaxRetries + 1) x 300 s = 6 x 3 x 300 s = 5400 s at
-    # the defaults, because the endpoint answers once per case after the whole agent loop.
-    timeout_s=5400.0,
+    # One case may take Agent:MaxSteps x (Llm:Anthropic:MaxRetries + 1) x
+    # Llm:Anthropic:TimeoutSeconds, because the endpoint answers once per case after the whole
+    # agent loop. 9000 s = MaxStepsLimit 10 x (2 + 1) x 300 s, so it covers every Agent:MaxSteps
+    # value only at the default retries and per-call timeout; raising MaxRetries (up to
+    # MaxRetriesLimit 5) or TimeoutSeconds (no upper bound) above its default still needs a
+    # larger timeout_s. A hung request therefore waits longer before it is recorded as a harness
+    # error (D-05, the accepted trade-off). test_decision_runner.py pins the product to the
+    # three C# constants.
+    timeout_s=9000.0,
     payload=_decision_payload,
     request_info=_decision_request_info,
     cases_dir=lambda cases: recorded_dir(cases[0].case_path.parent.parent) if cases else None,
