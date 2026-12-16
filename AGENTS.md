@@ -20,6 +20,7 @@ dotnet/               .NET 10 solution (Carimbo.slnx)
   src/Carimbo.Agent       the hand-written decision loop and its MCP client
   src/Carimbo.Api         ASP.NET Core minimal API composition root and the eval endpoint
   tests/                  xUnit v3 projects; Carimbo.ScriptedHost is the scripted-model host for e2e
+  tests/Shared            test-support files linked into several test projects (not a project): Repo.cs, Leaks.cs, Scripts.cs, InProcessToolsHost.cs
   tools/SchemaExport      writes (or with --check verifies) schema/*.json
   tools/DecisionCases     writes (or with --check verifies) data/decision
   tools/LlmSpike          live gateway spike, never part of dotnet test
@@ -61,7 +62,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-71, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-72, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
@@ -117,6 +118,7 @@ The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. Th
 - An agent that invokes secretspec itself must pass `--reason` or set `SECRETSPEC_REASON`; the live recipes already do.
 - Never print, log, echo or commit a key. Agents check presence only, never the value.
 - The replay recipes (`just replay`, `just replay-all`, `just replay-gate`) and the `read_only` modes of `just skeleton`, `just dev-split` and `just decisions` never need or read a provider key (D-12): they start the Api in replay mode over committed fixtures with both key variables unset, refuse unless it logs `model gateway: replay-only`, and never go through secretspec (D-53).
+- An interrupted (Ctrl-C, exit 130) or crashed (exit 70) live probe prints its spend, writes what it had to `evals/runs/probes/<probe>-<utc>.md` (git-ignored) and exits non-zero; it never rewrites its spike doc (D-72).
 - Live paid steps run only through `just spike-live`, `just schema-probe`, `just agent-probe`, `just model-probe`, `just skeleton`, `just decisions`, `just dev-split`, `just eval-run` and `just live-ci`, with caps of US$1.00 per run (US$0.25 for the schema probe and the model probe, US$0.10 for the agent probe, US$2.50 for the dev split, and for `just eval-run` the cap and reserve typed on the command line) and US$5 per phase. Phase 6 instead has a one-time US$12 cap across all its paid steps, and each Phase 6 paid step takes a per-step cap decided at its approval checkpoint within that total, in place of the US$1.00 per-run default; the run order and the per-step check are in D-50. Phase 7 paid steps (the dev re-run, the decision run, the two test looks and the optional repair-0 run, D-67) each take a per-step cap decided at their approval checkpoint within the US$5 phase cap, with a stop-and-ask if the sum would pass it (CONTEXT D-10). PR CI uses no provider key. The manually dispatched live tier (`just live-ci`, at most US$0.25 per run, workflow `.github/workflows/live-eval.yml`) reads a dedicated workspace key from the GitHub environment `live-eval` only (D-57): the environment has a required reviewer and deployment branches limited to `main`, and the dispatch inputs reach the recipe through `env`, never a `run:` line.
 
 ## What not to use
