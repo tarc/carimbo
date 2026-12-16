@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Completed 11-05-PLAN.md
-last_updated: "2026-12-16T22:41:47.157Z"
+stopped_at: Completed 11-06-PLAN.md
+last_updated: "2026-12-16T22:45:58.936Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: 571dd5cc6cc924103e67bbf5173af62c342389a1
+state_head: 9bab078e5ad89ca85a0f24541c00039be07a1951
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 33
-  percent: 83
+  completed_plans: 34
+  percent: 85
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 6 of 12
+Plan: 7 of 12
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [████████░░] 83%
+Progress: [█████████░] 85%
 
 
 ## Performance Metrics
@@ -216,6 +216,7 @@ Progress: [████████░░] 83%
 | Phase 11 P03 | 20 min | 2 tasks | 9 files |
 | Phase 11 P04 | 5 min | 2 tasks | 7 files |
 | Phase 11 P05 | 20 min | 2 tasks | 6 files |
+| Phase 11 P06 | 15 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -444,6 +445,8 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-03: Wire.EnumName reads a per-type table cached in a ConcurrentDictionary, built outside any static initializer so flags and aliased enums raise InvalidOperationException
 - [Phase 11]: 11-04: ProbeInterruption.RunAsync wraps all four live probes; abort writes a sanitised partial record to git-ignored evals/runs/probes/ (exit 130 on cancel, 70 on crash), never over --out, exception type names only
 - [Phase 11]: 11-05: the tracing no-content test asserts the ASP.NET Core server span after a bounded 2 s wait (kept after five consecutive green runs), so its comment claim stays
+- [Phase 11]: 11-06: decision client timeout is 9000 s (MaxStepsLimit 10 x (2+1) x 300), pinned to the C# constants by a pytest; valid only at default MaxRetries and TimeoutSeconds (D-05)
+- [Phase 11]: 11-06: manifest case ids are checked against the D-36 pattern and for duplicates before any path is built (D-20)
 
 ### Pending Todos
 
@@ -522,8 +525,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T22:41:47.027Z
-Stopped at: Completed 11-05-PLAN.md
+Last session: 2026-12-16T22:45:58.819Z
+Stopped at: Completed 11-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
