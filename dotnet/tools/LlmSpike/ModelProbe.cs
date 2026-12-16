@@ -113,22 +113,36 @@ internal static class ModelProbe
             cancellation.Cancel();
         };
 
-        var run = new Run(key, budget, pdfs, cancellation.Token);
+        string sidecarDirectory;
         try
         {
-            var text = await run.ExecuteAsync();
-            var full = Path.GetFullPath(outPath!);
-            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            File.WriteAllText(full + ".tmp", text, new UTF8Encoding(false));
-            File.Move(full + ".tmp", full, overwrite: true);
-            Console.WriteLine($"PROBE DONE: spend {Run.Money(run.Spent)} plus assumed {Run.Money(run.Assumed)} of {Run.Money(budget)}; wrote {outPath}");
-            return 0;
+            sidecarDirectory = ProbeInterruption.DefaultSidecarDirectory();
         }
-        catch (OperationCanceledException)
+        catch (InvalidOperationException ex)
         {
-            Console.WriteLine($"INTERRUPTED: spend so far {Run.Money(run.Spent)} plus assumed {Run.Money(run.Assumed)}; nothing was written");
-            return 130;
+            Console.Error.WriteLine(ex.Message);
+            return 2;
         }
+
+        var run = new Run(key, budget, pdfs, cancellation.Token);
+
+        // D-07, IN-03: on Ctrl-C or a crash the calls, spend and assumed amount so far go to a git-ignored sidecar, never over --out.
+        return await ProbeInterruption.RunAsync(
+            "model",
+            outPath!,
+            sidecarDirectory,
+            async () =>
+            {
+                var text = await run.ExecuteAsync();
+                var full = Path.GetFullPath(outPath!);
+                Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+                File.WriteAllText(full + ".tmp", text, new UTF8Encoding(false));
+                File.Move(full + ".tmp", full, overwrite: true);
+                Console.WriteLine($"PROBE DONE: spend {Run.Money(run.Spent)} plus assumed {Run.Money(run.Assumed)} of {Run.Money(budget)}; wrote {outPath}");
+                return 0;
+            },
+            run.PartialRecord,
+            () => (run.Spent, run.Assumed));
     }
 
     /// <summary>The real first extraction request for one planned call.</summary>
@@ -206,6 +220,31 @@ internal static class ModelProbe
         public decimal Assumed => ledger.Assumed;
 
         public static string Money(decimal value) => "US$" + value.ToString("F4", CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The calls recorded so far, for an interrupted or crashed run (D-07): case, effort, outcome, stop reason, token
+        /// counts, validity and cost per call. No key, request body, PDF bytes or model text.
+        /// </summary>
+        public string PartialRecord()
+        {
+            var partial = new StringBuilder();
+            partial.AppendLine("## Calls so far");
+            partial.AppendLine();
+            partial.AppendLine("| # | Case | Effort | Outcome | Stop | Input | Output | Schema-valid | Cost |");
+            partial.AppendLine("|---|------|--------|---------|------|-------|--------|--------------|------|");
+            var n = 0;
+            foreach (var r in records.ToArray())
+            {
+                n++;
+                var stop = r.Response is { } resp ? resp.StopReason.ToString() : "-";
+                var input = r.Response is { } a ? a.Usage.InputTokens.ToString(CultureInfo.InvariantCulture) : "-";
+                var output = r.Response is { } b ? b.Usage.OutputTokens.ToString(CultureInfo.InvariantCulture) : "-";
+                partial.AppendLine(
+                    $"| {n} | {r.Call.Case} | {EffortName(r.Call.Effort)} | {r.Outcome} | {stop} | {input} | {output} | {Yes(r.Valid)} | {Money(r.Cost)} |");
+            }
+
+            return partial.ToString();
+        }
 
         public async Task<string> ExecuteAsync()
         {
