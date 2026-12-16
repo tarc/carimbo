@@ -6,10 +6,10 @@ current_phase: 11
 current_phase_name: Agent findings and closeout
 status: planning
 stopped_at: Phase 10 complete, ready to plan Phase 11
-last_updated: "2026-12-16T16:44:34.432Z"
+last_updated: "2026-12-16T17:47:47.682Z"
 last_activity: 2026-12-16
 last_activity_desc: "Phase 10 shipped as PR #21"
-state_head: 2baebf9678013c03f3d438fee5352d0087676c60
+state_head: 4ef59e33b34e9d9794d3889a88a0a897442945d2
 progress:
   total_phases: 4
   completed_phases: 11
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 Phase: 11 — Agent findings and closeout
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-16 -- Phase 10 shipped as PR #21
+Last activity: 2026-12-16 - Completed quick task 261216-ogs: Fix CI-failing resume help tests: strip Rich box-drawing characters before flattening help output
 
 Progress: [██████████] 100%
 
@@ -478,6 +478,7 @@ Recent decisions affecting current work:
 | 261203-upp | Fix five open review warnings (04 WR-01, 01 WR-04, 03 WR-01, 03 WR-05, 02 WR-06) and the usd8 zero format | 2026-12-03 | 01b2511 | [261203-upp-fix-five-open-review-warnings-and-the-us](./quick/261203-upp-fix-five-open-review-warnings-and-the-us/) |
 | 261203-vbz | Mark seven fixed review findings in the phase 1 to 4 disposition ledgers | 2026-12-03 | 5f08e58 | [261203-vbz-mark-seven-fixed-review-findings-in-the-](./quick/261203-vbz-mark-seven-fixed-review-findings-in-the-/) |
 | 261203-wao | Capture the 57 open review findings of phases 1 to 4 and 3.1 as 16 todos; resolve the Phase 7 usd8 deferred item | 2026-12-03 | 82a4707 | [261203-wao-capture-the-57-open-review-findings-of-p](./quick/261203-wao-capture-the-57-open-review-findings-of-p/) |
+| 261216-ogs | Fix CI-failing resume help tests: strip Rich box-drawing characters before flattening help output | 2026-12-16 | 4ef59e3 | [261216-ogs-fix-ci-failing-resume-help-tests-strip-r](./quick/261216-ogs-fix-ci-failing-resume-help-tests-strip-r/) |
 
 ### Roadmap Evolution
 
