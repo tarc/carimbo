@@ -33,16 +33,16 @@ findings:
     title: "The handler's pre-send classification is tested for `ConnectionError` only"
 open: 0
 total: 7
-recorded: 2026-12-16T14:31:41.534Z
+recorded: 2026-12-16T16:31:17.379Z
 ---
 
 # Phase 10: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-03 | info | fixed | 10-REVIEW-FIX.md |
-| IN-04 | info | fixed | 10-REVIEW-FIX.md |
-| IN-05 | info | fixed | 10-REVIEW-FIX.md |
+| IN-03 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
+| IN-04 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
+| IN-05 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
 | WR-01 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
 | IN-01 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
