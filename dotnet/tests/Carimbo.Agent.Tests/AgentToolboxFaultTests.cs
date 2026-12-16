@@ -135,6 +135,32 @@ public class AgentToolboxFaultTests
         Assert.DoesNotContain(name, result.ToolFailure.ErrorMessage, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_host_that_serves_a_subset_of_the_catalog_is_refused_before_any_model_call()
+    {
+        await using var server = await GateServer.StartAsync(tools => tools.WithTools<PolicyOnlyTools>());
+        var model = Scripts.Never();
+        var runner = new AgentRunner(model, server.Toolbox(), new AgentSettings(), AgentContract.Default);
+
+        var result = await runner.DecideAsync("dc-001", AgentOverrides.None, Ct);
+
+        Assert.Equal(0, model.Calls);
+        Assert.Equal(AgentDecidedBy.ToolFailure, result.DecidedBy);
+        Assert.Equal("tools/list", result.ToolFailure!.Tool);
+        Assert.Equal("protocol_error", result.ToolFailure.ErrorKind);
+        foreach (var name in new[] { "get_extraction_status", "get_invoice", "get_validator_findings" })
+        {
+            Assert.Contains(name, result.ToolFailure.ErrorMessage, StringComparison.Ordinal);
+        }
+    }
+
+    [McpServerToolType]
+    private sealed class PolicyOnlyTools
+    {
+        [McpServerTool(Name = "get_policy", ReadOnly = true), Description("Only the policy.")]
+        public static string GetPolicy() => "{}";
+    }
+
     [McpServerToolType]
     private sealed class FaultTools
     {
@@ -184,8 +210,42 @@ public class AgentToolboxFaultTests
             return new FaultServer(app);
         }
 
+        // The expected set is this server's own tools, so the exact-set gate does not refuse the fault servers (Research Pitfall 1).
         public McpAgentToolbox Toolbox(TimeSpan callTimeout, TimeSpan? connectTimeout = null) =>
-            new(new Uri("http://localhost/mcp"), _http, callTimeout, connectTimeout);
+            new(new Uri("http://localhost/mcp"), _http, callTimeout, connectTimeout, ["slow_tool", "long_error"]);
+
+        public async ValueTask DisposeAsync()
+        {
+            _http.Dispose();
+            await _app.StopAsync();
+            await _app.DisposeAsync();
+        }
+    }
+
+    /// <summary>An in-process MCP server serving whatever tools the caller registers, behind the default exact-set gate.</summary>
+    private sealed class GateServer : IAsyncDisposable
+    {
+        private readonly WebApplication _app;
+        private readonly HttpClient _http;
+
+        private GateServer(WebApplication app)
+        {
+            _app = app;
+            _http = app.GetTestClient();
+        }
+
+        public static async Task<GateServer> StartAsync(Func<IMcpServerBuilder, IMcpServerBuilder> registerTools)
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.WebHost.UseTestServer();
+            registerTools(builder.Services.AddMcpServer().WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless));
+            var app = builder.Build();
+            app.MapMcp("/mcp");
+            await app.StartAsync();
+            return new GateServer(app);
+        }
+
+        public McpAgentToolbox Toolbox() => new(new Uri("http://localhost/mcp"), _http, GenerousTimeout);
 
         public async ValueTask DisposeAsync()
         {

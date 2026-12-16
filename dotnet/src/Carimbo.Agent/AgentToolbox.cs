@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Carimbo.Decisions;
 using Carimbo.Llm;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -42,15 +43,25 @@ public sealed class AgentToolException(string errorKind, string message) : Excep
 /// <summary>
 /// The MCP client side of the Tools host (AGT-01, D-35): one <see cref="McpClient"/> per run over Streamable HTTP,
 /// listing the tools into Carimbo records. It refuses a server that lists any tool whose ReadOnlyHint is not true,
-/// so the agent can only ever call read-only tools (D-09, T-03.1-25).
+/// so the agent can only ever call read-only tools (D-09, T-03.1-25). It also refuses a host whose tool set is not exactly
+/// the expected one (by default <see cref="CaseToolCatalog.Names"/>, none missing and none extra), so a wrong or partial host
+/// is a tool failure before the first paid call (D-04).
 /// <c>connectTimeout</c> bounds <see cref="ConnectAsync"/> (the handshake and the tool listing) and <c>callTimeout</c> bounds
 /// each tool call. When <c>connectTimeout</c> is left out it equals <c>callTimeout</c>, so a caller that sets only
 /// <c>callTimeout</c> keeps one budget for both steps.
 /// </summary>
-public sealed class McpAgentToolbox(Uri endpoint, HttpClient? httpClient = null, TimeSpan? callTimeout = null, TimeSpan? connectTimeout = null) : IAgentToolbox
+public sealed class McpAgentToolbox(
+    Uri endpoint,
+    HttpClient? httpClient = null,
+    TimeSpan? callTimeout = null,
+    TimeSpan? connectTimeout = null,
+    IReadOnlyCollection<string>? expectedTools = null) : IAgentToolbox
 {
     /// <summary>The longest tool error text kept on a result, in characters.</summary>
     public const int MaxErrorLength = 300;
+
+    // The longest host-chosen tool name copied into a protocol_error message, the same clip the runner applies to model-chosen names.
+    private const int MaxToolNameLength = 64;
 
     private static readonly string[] SchemaMembers = ["type", "properties", "required"];
 
@@ -60,6 +71,8 @@ public sealed class McpAgentToolbox(Uri endpoint, HttpClient? httpClient = null,
 
     // Repeats callTimeout because a field initializer cannot read _callTimeout (CS0236).
     private readonly TimeSpan _connectTimeout = connectTimeout ?? callTimeout ?? DefaultTimeout;
+
+    private readonly IReadOnlyCollection<string> _expectedTools = expectedTools ?? CaseToolCatalog.Names;
 
     public async Task<IAgentToolSession> ConnectAsync(CancellationToken cancellationToken)
     {
@@ -85,6 +98,7 @@ public sealed class McpAgentToolbox(Uri endpoint, HttpClient? httpClient = null,
                 definitions.Add(new LlmToolDefinition(tool.Name, tool.Description ?? string.Empty, AdapterSchema(tool.JsonSchema)));
             }
 
+            RequireExpectedToolSet(definitions);
             return new Session(client, definitions, _callTimeout);
         }
         catch (Exception ex)
@@ -103,6 +117,29 @@ public sealed class McpAgentToolbox(Uri endpoint, HttpClient? httpClient = null,
             throw mapped;
         }
     }
+
+    // Names only, each clipped, so nothing else the host says reaches the record (T-11-04).
+    private void RequireExpectedToolSet(List<LlmToolDefinition> listed)
+    {
+        var served = listed.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
+        var expected = _expectedTools.ToHashSet(StringComparer.Ordinal);
+        var missing = expected.Where(name => !served.Contains(name)).Order(StringComparer.Ordinal).ToList();
+        var unexpected = served.Where(name => !expected.Contains(name)).Order(StringComparer.Ordinal).ToList();
+        if (missing.Count == 0 && unexpected.Count == 0)
+        {
+            return;
+        }
+
+        throw new AgentToolException(
+            "protocol_error",
+            Truncate($"The Tools host served a tool set other than the expected one; missing: {NameList(missing)}; unexpected: {NameList(unexpected)}."));
+    }
+
+    private static string NameList(List<string> names) =>
+        names.Count == 0 ? "none" : string.Join(", ", names.Select(name => name.Length <= MaxToolNameLength ? name : name[..MaxToolNameLength]));
+
+    private static string Truncate(string text) =>
+        text.Length <= MaxErrorLength ? text : text[..MaxErrorLength];
 
     /// <summary>
     /// Maps what an MCP call can throw to an <see cref="AgentToolException"/> with a fixed message (kinds, never
@@ -193,7 +230,5 @@ public sealed class McpAgentToolbox(Uri endpoint, HttpClient? httpClient = null,
             }
         }
 
-        private static string Truncate(string text) =>
-            text.Length <= MaxErrorLength ? text : text[..MaxErrorLength];
     }
 }
