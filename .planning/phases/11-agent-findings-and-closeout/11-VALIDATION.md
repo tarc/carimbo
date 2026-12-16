@@ -3,9 +3,9 @@ phase: "11"
 slug: "agent-findings-and-closeout"
 # status lifecycle: draft (seeded by plan-phase) → validated (set by validate-phase §6)
 # audit-milestone §5.5 distinguishes NOT-VALIDATED (draft) from PARTIAL (validated + nyquist_compliant: false) (#2117)
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-16"
 ---
 
@@ -40,7 +40,31 @@ created: "2026-12-16"
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| (filled from the plans) | | | DEBT-15 / DEBT-17 / DEBT-18 | | | | | | ⬜ pending |
+| 11-01-T1 | 11-01 | 1 | DEBT-15 | — | — | automated | `dotnet test Carimbo.Tools.Tests` | ✅ | ✅ green |
+| 11-01-T2 | 11-01 | 1 | DEBT-15 | — | — | automated | `dotnet test Carimbo.Decisions.Tests; committed-case label grep` | ✅ | ✅ green |
+| 11-01-T3 | 11-01 | 1 | DEBT-15 | — | — | automated | `just dotnet-check` | ✅ | ✅ green |
+| 11-02-T1 | 11-02 | 1 | DEBT-15 | — | tool-set gate | automated | `dotnet test Carimbo.Agent.Tests --filter-class AgentToolboxFaultTests` | ✅ | ✅ green |
+| 11-02-T2 | 11-02 | 1 | DEBT-15 | — | surrogate-safe clip | automated | `dotnet test Carimbo.Agent.Tests; Carimbo.Tools.Tests` | ✅ | ✅ green |
+| 11-03-T1 | 11-03 | 1 | DEBT-15 | — | — | automated | `WireEnumNameTests; WireEnumNameAgreementTests; DecisionGoldenResponseTests` | ✅ | ✅ green |
+| 11-03-T2 | 11-03 | 1 | DEBT-15 | — | — | automated | `just golden; git diff --quiet -- data/contract; just decision-cases-check; just dotnet-check` | ✅ | ✅ green |
+| 11-04-T1 | 11-04 | 1 | DEBT-15 | — | sanitised sidecar | automated | `ProbeInterruptionTests; agent-probe --dry-run` | ✅ | ✅ green |
+| 11-04-T2 | 11-04 | 1 | DEBT-15 | — | — | automated | `just dotnet-check; git diff --quiet v1.0 -- docs/spikes` | ✅ | ✅ green |
+| 11-05-T1 | 11-05 | 1 | DEBT-15 | — | — | automated | `AgentTerminalStateTests; AnthropicGatewayTests; DecisionTracingTests x5` | ✅ | ✅ green |
+| 11-05-T2 | 11-05 | 1 | DEBT-15 | — | — | automated | `AgentPromptTests; just dotnet-check` | ✅ | ✅ green |
+| 11-06-T1 | 11-06 | 1 | DEBT-15 | — | case-id check | automated | `pytest test_decision_runner.py` | ✅ | ✅ green |
+| 11-06-T2 | 11-06 | 1 | DEBT-15 | — | — | automated | `pytest test_decision_models/contract/runner; just py-check` | ✅ | ✅ green |
+| 11-07-T1 | 11-07 | 1 | DEBT-15 | — | — | automated | `pytest test_decision_grader.py` | ✅ | ✅ green |
+| 11-07-T2 | 11-07 | 1 | DEBT-15 | — | — | automated | `pytest test_decision_grader.py test_replay.py; just py-check; just replay decisions-…` | ✅ | ✅ green |
+| 11-08-T1 | 11-08 | 1 | DEBT-15 | — | exit status kept | automated | `pytest test_repo_layout.py test_justfile_args.py` | ✅ | ✅ green |
+| 11-08-T2 | 11-08 | 1 | DEBT-15 | — | exit status kept | automated | `just py-check` | ✅ | ✅ green |
+| 11-09-T1 | 11-09 | 2 | DEBT-15 | — | — | automated | `dotnet test Carimbo.Agent.Tests` | ✅ | ✅ green |
+| 11-09-T2 | 11-09 | 2 | DEBT-15 | — | — | automated | `dotnet test Carimbo.Api.Tests; git diff --quiet -- data/contract; e2e decisions; just dotnet-check` | ✅ | ✅ green |
+| 11-10-T1 | 11-10 | 2 | DEBT-15 | — | owned-files-only delete | automated | `DecisionDirectoryTests; just decision-cases-check` | ✅ | ✅ green |
+| 11-10-T2 | 11-10 | 2 | DEBT-15 | — | — | automated | `just dotnet-check; just decision-cases-check` | ✅ | ✅ green |
+| 11-11-T1 | 11-11 | 3 | DEBT-15 | — | — | automated | `D-72 check; just docs-check; pytest test_readme_drift.py test_repo_layout.py` | ✅ | ✅ green |
+| 11-11-T2 | 11-11 | 3 | DEBT-15, DEBT-17 | — | — | automated | `3.1 ledger check; five-ledger check` | ✅ | ✅ green |
+| 11-12-T1 | 11-12 | 4 | DEBT-18 | — | — | automated | `totals check; pytest test_readme_drift.py test_repo_layout.py; ROADMAP row grep` | ✅ | ✅ green |
+| 11-12-T2 | 11-12 | 4 | DEBT-17, DEBT-18 | — | no live run | automated | `just check; replay-all; replay-gate; frozen-path diffs v1.0; gh run list live-eval.yml; docs/spikes diff; US$0 lines` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -50,12 +74,12 @@ See `11-RESEARCH.md` § Validation Architecture for the per-requirement command 
 
 ## Wave 0 Requirements
 
-- [ ] `dotnet/tests/Shared/{Repo,Leaks,Scripts,InProcessToolsHost}.cs` and the csproj links (D-01, D-03)
-- [ ] `AgentToolboxFaultTests.cs`: `expectedTools` for `FaultServer`, a surrogate-error tool, the tool-set gate tests (IN-06, IN-02)
-- [ ] `Wire.EnumName` agreement tests (IN-04)
-- [ ] `dotnet/tools/DecisionCases/DecisionDirectory.cs` and `DecisionDirectoryTests`, linked into `Carimbo.Decisions.Tests` (IN-05)
-- [ ] `dotnet/tools/LlmSpike/ProbeInterruption.cs` and `ProbeInterruptionTests`, linked into `Carimbo.Llm.Tests` (IN-03)
-- [ ] Python: D-05 pin test, `labelled_not_run` and unknown-status tests, case-id pattern and duplicate tests, recipe-tail test; edits to `test_decision_runner.py` (5400 → 9000) and `test_decision_grader.py` (committed-run counts comparison)
+- [x] `dotnet/tests/Shared/{Repo,Leaks,Scripts,InProcessToolsHost}.cs` and the csproj links (D-01, D-03)
+- [x] `AgentToolboxFaultTests.cs`: `expectedTools` for `FaultServer`, a surrogate-error tool, the tool-set gate tests (IN-06, IN-02)
+- [x] `Wire.EnumName` agreement tests (IN-04)
+- [x] `dotnet/tools/DecisionCases/DecisionDirectory.cs` and `DecisionDirectoryTests`, linked into `Carimbo.Decisions.Tests` (IN-05)
+- [x] `dotnet/tools/LlmSpike/ProbeInterruption.cs` and `ProbeInterruptionTests`, linked into `Carimbo.Llm.Tests` (IN-03)
+- [x] Python: D-05 pin test, `labelled_not_run` and unknown-status tests, case-id pattern and duplicate tests, recipe-tail test; edits to `test_decision_runner.py` (5400 → 9000) and `test_decision_grader.py` (committed-run counts comparison)
 
 ---
 
@@ -70,11 +94,19 @@ See `11-RESEARCH.md` § Validation Architecture for the per-requirement command 
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 60s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 60s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-12-16 (validate-phase audit: 25 tasks, 0 gaps; final-tree `just check`, `replay-all` and `replay-gate` green per 11-12-SUMMARY)
+
+## Validation Audit 2026-12-16
+
+| Metric | Count |
+|---|---|
+| Gaps found | 0 |
+| Resolved | 0 |
+| Escalated | 0 |
