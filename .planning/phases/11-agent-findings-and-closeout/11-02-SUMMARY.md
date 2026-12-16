@@ -92,7 +92,7 @@ Not needed (Research assumption A3 held): the public route over a real MCP sessi
 
 ## Test counts
 
-Carimbo.Agent.Tests 131 passed (was 124 after Task 1; Task 1 added 1 to the 123 before it), Carimbo.Tools.Tests 21 passed. `dotnet build dotnet/Carimbo.slnx -warnaserror` and `dotnet format dotnet/Carimbo.slnx --verify-no-changes` are clean.
+Carimbo.Agent.Tests 131 passed (123 before the plan, 124 after Task 1, 131 after Task 2), Carimbo.Tools.Tests 21 passed. `dotnet build dotnet/Carimbo.slnx -warnaserror` and `dotnet format dotnet/Carimbo.slnx --verify-no-changes` are clean.
 
 ## Known Stubs
 

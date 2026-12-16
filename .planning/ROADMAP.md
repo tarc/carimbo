@@ -154,12 +154,12 @@ Plans:
   3. No live recipe ran during v1.1: the phase summaries record no paid step, and README.md reports US$0 spent for Phases 8 to 11.
   4. Every review ledger of Phases 1, 2, 3, 3.1 and 4 reads `open: 0`, and each closed row carries its fix commit or its won't-fix reason. All 16 carried-over todos are in `.planning/todos/completed/`, and README.md no longer describes any of their findings as open.
 **Phase end:** ships from branch `gsd/phase-11-agent-findings-and-closeout` as one pull request. Its last plan carries the README task: the Status row reads `Complete (YYYY-MM-DD)`, and a `- Phase 11:` Verification bullet links `11-VERIFICATION.md`.
-**Plans:** 1/12 plans executed
+**Plans:** 2/12 plans executed
 
 Plans:
 **Wave 1**
 - [x] 11-01-PLAN.md — Tracer: `dotnet/tests/Shared` with one linked `Repo.cs` (three copies deleted) and one `Leaks` helper with the intent words and the context in its message, used by all three leak walks (IN-09, IN-10 part 1) (wave 1)
-- [ ] 11-02-PLAN.md — Tracer: exact tool-set gate in `McpAgentToolbox.ConnectAsync` (optional `expectedTools` for the fault servers) and the surrogate-safe error clip, with missing, extra, empty, exact and long-name tests (IN-06, IN-02) (wave 1)
+- [x] 11-02-PLAN.md — Tracer: exact tool-set gate in `McpAgentToolbox.ConnectAsync` (optional `expectedTools` for the fault servers) and the surrogate-safe error clip, with missing, extra, empty, exact and long-name tests (IN-06, IN-02) (wave 1)
 - [ ] 11-03-PLAN.md — Tracer: `Wire.EnumName<T>` with an agreement test over every public wire enum; every Domain-reachable enum site moved, golden and generated cases byte-identical (IN-04) (wave 1)
 - [ ] 11-04-PLAN.md — Tracer: `ProbeInterruption` writes a git-ignored sidecar on Ctrl-C or a crash for all four live probes, never over `docs/spikes`, tested offline (IN-03) (wave 1)
 - [ ] 11-05-PLAN.md — Tracer: race-free unreachable port, explicit switch arm with per-shape messages, the asserted server span; IN-07 and IN-12 renames, IN-08 rule phrases, IN-01 comment (IN-11, IN-12, IN-07, IN-08, IN-01) (wave 1)
@@ -192,4 +192,4 @@ Plans:
 | 8. Grader and test findings | 10/10 | Complete    | 2026-12-11 |
 | 9. Generator findings | 7/7 | Complete    | 2026-12-14 |
 | 10. Pipeline findings | 11/11 | Complete    | 2026-12-15 |
-| 11. Agent findings and closeout | 1/12 | In Progress | - |
+| 11. Agent findings and closeout | 2/12 | In Progress | - |
