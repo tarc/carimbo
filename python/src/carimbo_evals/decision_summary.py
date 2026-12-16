@@ -29,6 +29,8 @@ STATUSES = (
     "infrastructure_failure",
     "harness_error",
 )
+# Members of ``counts`` that are not a case status.
+NOT_STATUSES = ("total", "labelled_not_run")
 TOKEN_FIELDS = (
     "input_tokens",
     "output_tokens",
@@ -227,7 +229,12 @@ def render_markdown(summary: dict[str, Any]) -> str:
     cache = summary["cache"]
     steps = summary["steps"]
     calls = summary["tool_calls"]
-    count_text = ", ".join(f"{name} {counts[name]}" for name in STATUSES if counts[name])
+    # Known statuses first, then any status this module does not know (an endpoint status added
+    # later is counted in the total, so it must show in the breakdown), in ordinal order.
+    unknown = sorted(name for name in counts if name not in (*STATUSES, *NOT_STATUSES))
+    count_text = ", ".join(
+        f"{name} {counts[name]}" for name in (*STATUSES, *unknown) if counts.get(name)
+    )
     models = ", ".join(summary["config"]["models"])
     median_steps = "-" if steps["median"] is None else steps["median"]
     lines = [
