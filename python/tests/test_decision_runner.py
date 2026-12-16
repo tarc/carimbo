@@ -268,6 +268,39 @@ def test_discover_names_the_missing_case_file(tmp_path: Path) -> None:
         discover_decision_cases(tmp_path / "decision")
 
 
+def _write_manifest_ids(directory: Path, ids: list[str]) -> None:
+    """Replace the manifest of a ``_make_decision_cases`` directory with the given ids."""
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["cases"] = [{"case_id": case_id} for case_id in ids]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+@pytest.mark.parametrize("bad_id", ["../x", "DC-001", "-dc", "", "a" * 65])
+def test_discover_refuses_a_case_id_outside_the_server_pattern(tmp_path: Path, bad_id: str) -> None:
+    directory = tmp_path / "decision"
+    _make_decision_cases(directory, 1)
+    _write_manifest_ids(directory, [bad_id])
+    with pytest.raises(ValueError, match=r"manifest\.json.*outside"):
+        discover_decision_cases(directory)
+
+
+def test_discover_accepts_a_one_character_case_id(tmp_path: Path) -> None:
+    directory = tmp_path / "decision"
+    _make_decision_cases(directory, 1)
+    (directory / "cases" / "a.json").write_text("{}", encoding="utf-8")
+    _write_manifest_ids(directory, ["a"])
+    assert [c.case_id for c in discover_decision_cases(directory)] == ["a"]
+
+
+def test_discover_refuses_a_case_id_listed_twice(tmp_path: Path) -> None:
+    directory = tmp_path / "decision"
+    _make_decision_cases(directory, 1)
+    _write_manifest_ids(directory, ["dc-001", "dc-001"])
+    with pytest.raises(ValueError, match=r"manifest\.json.*'dc-001'.*more than once"):
+        discover_decision_cases(directory)
+
+
 def test_decision_payload_has_no_overrides_member_when_none() -> None:
     assert build_decision_payload("dc-001", None) == {
         "contract_version": "decision-2",
@@ -291,7 +324,28 @@ def test_specs_describe_both_endpoints() -> None:
     assert DECISION_SPEC.path == "/eval/decisions"
     assert DECISION_SPEC.record_version == 1
     assert DECISION_SPEC.record_kind == "decision"
-    assert DECISION_SPEC.timeout_s == 5400.0
+    assert DECISION_SPEC.timeout_s == 9000.0
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _csharp_int_const(path: Path, name: str) -> int:
+    """The integer literal of ``const int <name> = <digits>;`` in a C# file, or fail loudly."""
+    text = path.read_text(encoding="utf-8")
+    match = re.search(rf"\bconst int {name} = (\d+);", text)
+    if match is None:
+        pytest.fail(f"{path} has no `const int {name} = <integer literal>;`")
+    return int(match.group(1))
+
+
+def test_decision_timeout_covers_the_host_step_ceiling_at_the_default_retries_and_timeout() -> None:
+    agent_settings = REPO_ROOT / "dotnet" / "src" / "Carimbo.Agent" / "AgentSettings.cs"
+    program = REPO_ROOT / "dotnet" / "src" / "Carimbo.Api" / "Program.cs"
+    max_steps = _csharp_int_const(agent_settings, "MaxStepsLimit")
+    default_retries = _csharp_int_const(program, "DefaultMaxRetries")
+    default_timeout = _csharp_int_const(program, "DefaultTimeoutSeconds")
+    assert DECISION_SPEC.timeout_s == max_steps * (default_retries + 1) * default_timeout
 
 
 # --- tracer: one case runs, records, grades -----------------------------------------------------
