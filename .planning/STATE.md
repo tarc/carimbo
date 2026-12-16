@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Completed 11-06-PLAN.md
-last_updated: "2026-12-16T22:45:58.936Z"
+stopped_at: Completed 11-07-PLAN.md
+last_updated: "2026-12-16T22:50:20.383Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: 9bab078e5ad89ca85a0f24541c00039be07a1951
+state_head: be75448d4de2b41df9d4594ff4db03242393fa6d
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 34
-  percent: 85
+  completed_plans: 35
+  percent: 88
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 7 of 12
+Plan: 8 of 12
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [█████████░] 85%
+Progress: [█████████░] 88%
 
 
 ## Performance Metrics
@@ -217,6 +217,7 @@ Progress: [█████████░] 85%
 | Phase 11 P04 | 5 min | 2 tasks | 7 files |
 | Phase 11 P05 | 20 min | 2 tasks | 6 files |
 | Phase 11 P06 | 15 min | 2 tasks | 4 files |
+| Phase 11 P07 | 20 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -447,6 +448,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-05: the tracing no-content test asserts the ASP.NET Core server span after a bounded 2 s wait (kept after five consecutive green runs), so its comment claim stays
 - [Phase 11]: 11-06: decision client timeout is 9000 s (MaxStepsLimit 10 x (2+1) x 300), pinned to the C# constants by a pytest; valid only at default MaxRetries and TimeoutSeconds (D-05)
 - [Phase 11]: 11-06: manifest case ids are checked against the D-36 pattern and for duplicates before any path is built (D-20)
+- [Phase 11]: 11-07: counts.labelled_not_run is an additive decision-summary key read with .get; summary and grader versions unchanged, no published summary rewritten (D-08)
 
 ### Pending Todos
 
@@ -525,8 +527,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T22:45:58.819Z
-Stopped at: Completed 11-06-PLAN.md
+Last session: 2026-12-16T22:50:20.261Z
+Stopped at: Completed 11-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
