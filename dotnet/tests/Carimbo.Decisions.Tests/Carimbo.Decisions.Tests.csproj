@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="../Shared/Repo.cs" Link="Shared/Repo.cs" />
     <Compile Include="../Shared/Leaks.cs" Link="Shared/Leaks.cs" />
+    <Compile Include="../../tools/DecisionCases/DecisionDirectory.cs" Link="DecisionDirectory.cs" />
     <Using Include="Carimbo.Tests.Shared" />
   </ItemGroup>
 
