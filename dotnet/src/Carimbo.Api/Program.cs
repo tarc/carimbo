@@ -32,6 +32,14 @@ public static class CarimboApi
     // root (the working directory, so <repo>/.cache/llm for every just recipe) and .cache/ is git-ignored at any depth.
     private const string DefaultCacheDirectory = ".cache/llm";
 
+    // D-22: the key the original gateway registration moves under, so the container owns what it created.
+    private const string InnerGatewayKey = "carimbo:inner-gateway";
+
+    // D-23: the exporter's traces variable wins over the generic one.
+    private const string TracesEndpointVariable = "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT";
+
+    private const string GenericEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
+
     // D-11, D-12: a replay host serves only recorded answers and holds nothing that could reach a provider.
     private const string ReplayConfig = "Llm:Replay";
 
@@ -187,12 +195,15 @@ public static class CarimboApi
     /// <summary>
     /// Registers OpenTelemetry tracing (D-31): the ASP.NET Core server activity, the <c>Carimbo.Llm</c> model-call
     /// source, the <c>Carimbo.Agent</c> agent and tool source, and the OTLP exporter only when
-    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set, so no span leaves the process by default (T-03-18). Returns the one
-    /// startup line to log.
+    /// <c>OTEL_EXPORTER_OTLP_TRACES_ENDPOINT</c> or <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set (traces first), so no span
+    /// leaves the process by default (T-03-18). <c>AddOtlpExporter()</c> reads only the generic variable, so when the
+    /// traces variable wins its URI is assigned to the exporter's endpoint here; the generic variable is left to the
+    /// exporter, which appends the signal path. The exporter stays on the tracing builder alone, so logs and metrics
+    /// never leave (D-23). Returns the one startup line to log: scheme, host and port only, never userinfo, path or query.
     /// </summary>
     private static string RegisterTracing(IServiceCollection services, IConfiguration configuration)
     {
-        var endpoint = NullIfBlank(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+        var resolved = ResolveTraceEndpoint(configuration);
         services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService("carimbo-api"))
             .WithTracing(tracing =>
@@ -204,15 +215,51 @@ public static class CarimboApi
                 tracing.AddSource(LlmTelemetry.SourceName);
                 tracing.AddSource(AgentTelemetry.SourceName);
                 tracing.AddAspNetCoreInstrumentation();
-                if (endpoint is not null)
+                if (resolved is { } endpoint)
                 {
-                    tracing.AddOtlpExporter();
+                    tracing.AddOtlpExporter(options =>
+                    {
+                        if (endpoint.FromTraces)
+                        {
+                            options.Endpoint = endpoint.Uri;
+                        }
+                    });
                 }
             });
 
-        return endpoint is null
-            ? "tracing: no exporter (OTEL_EXPORTER_OTLP_ENDPOINT unset)"
-            : $"tracing: OTLP export to {endpoint}";
+        return resolved is { } chosen
+            ? $"tracing: OTLP export to {chosen.Uri.Scheme}://{chosen.Uri.Host}:{chosen.Uri.Port} (from {chosen.Variable})"
+            : $"tracing: no exporter ({TracesEndpointVariable} and {GenericEndpointVariable} unset)";
+    }
+
+    /// <summary>
+    /// Reads the two OTLP endpoint variables as the exporter does, the traces one first, a blank value counting as
+    /// unset (D-23). Every set variable must be an absolute http or https URL with a host, or startup fails with a
+    /// message that names the variable and never its value (D-24); an unchecked <c>jaeger:4317</c> parses as an
+    /// absolute URI with scheme <c>jaeger</c>. Returns null when neither is set.
+    /// </summary>
+    private static (Uri Uri, string Variable, bool FromTraces)? ResolveTraceEndpoint(IConfiguration configuration)
+    {
+        (Uri Uri, string Variable, bool FromTraces)? winner = null;
+        foreach (var (name, fromTraces) in new[] { (TracesEndpointVariable, true), (GenericEndpointVariable, false) })
+        {
+            var value = NullIfBlank(configuration[name]);
+            if (value is null)
+            {
+                continue;
+            }
+
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+                || string.IsNullOrEmpty(uri.Host))
+            {
+                throw new InvalidOperationException($"{name} must be an absolute http or https URL.");
+            }
+
+            winner ??= (uri, name, fromTraces);
+        }
+
+        return winner;
     }
 
     /// <summary>
@@ -367,7 +414,10 @@ public static class CarimboApi
     /// Wraps whichever <see cref="ILlmGateway"/> the host registered (scripted, test stub or the real adapter) so every
     /// response is priced from the versioned table and, when the cache is on, stored and replayed with that cost. The
     /// cache sits outside cost accounting, so a replayed answer carries its original cost, and tracing is outermost
-    /// (D-31) so a cache hit is a span too. A host with no gateway is left alone.
+    /// (D-31) so a cache hit is a span too. A host with no gateway is left alone. The original registration moves under
+    /// a private key with the same kind and lifetime (a factory stays a factory, a type a type, an instance an
+    /// instance), so the container owns, and on shutdown disposes, a gateway it created, and never disposes an
+    /// instance the host supplied (D-22).
     /// </summary>
     private static void DecorateGateway(IServiceCollection services, LlmCacheSettings? cache)
     {
@@ -378,12 +428,13 @@ public static class CarimboApi
         }
 
         services.Remove(original);
+        services.Add(KeyInner(original));
         services.Add(new ServiceDescriptor(
             typeof(ILlmGateway),
             provider =>
             {
                 ILlmGateway gateway = new CostAccountingLlmGateway(
-                    CreateOriginal(provider, original),
+                    provider.GetRequiredKeyedService<ILlmGateway>(InnerGatewayKey),
                     provider.GetRequiredService<LlmPricingTable>());
                 if (cache is not null)
                 {
@@ -399,19 +450,19 @@ public static class CarimboApi
             original.Lifetime));
     }
 
-    private static ILlmGateway CreateOriginal(IServiceProvider provider, ServiceDescriptor original)
+    private static ServiceDescriptor KeyInner(ServiceDescriptor original)
     {
-        if (original.ImplementationInstance is ILlmGateway instance)
+        if (original.ImplementationInstance is { } instance)
         {
-            return instance;
+            return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, instance);
         }
 
         if (original.ImplementationFactory is { } factory)
         {
-            return (ILlmGateway)factory(provider);
+            return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, (provider, _) => factory(provider), original.Lifetime);
         }
 
-        return (ILlmGateway)ActivatorUtilities.CreateInstance(provider, original.ImplementationType!);
+        return new ServiceDescriptor(typeof(ILlmGateway), InnerGatewayKey, original.ImplementationType!, original.Lifetime);
     }
 }
 

@@ -213,7 +213,7 @@ internal sealed record DecisionResponse(
                 result.MaxSteps,
                 result.SchemaSha256,
                 result.ToolsSha256,
-                pricingVersion,
+                LlmPricingVersions.Label(answered, pricingVersion),
                 cacheMode,
                 replicateSalt),
             DecisionOutcomeBody.From(result),
@@ -315,8 +315,7 @@ internal sealed record DecisionStepBody(
         IncurredCost.Of(
             step.Response,
             step.Failure is { Kind: "cache_miss" } ? LlmFailureKind.CacheMiss : null,
-            step.Failure?.HttpStatus,
-            step.Failure?.HttpAttempts ?? 1);
+            step.Failure?.ProvablyUnbilled ?? false);
 
     public static DecisionStepBody From(AgentStep step)
     {

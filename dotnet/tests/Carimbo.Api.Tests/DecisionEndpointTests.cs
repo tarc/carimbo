@@ -412,6 +412,32 @@ public class DecisionEndpointTests
         Assert.Equal(expectedIncurred, (string?)json["incurred_cost_usd"]);
     }
 
+    [Theory]
+    [InlineData("not_sent,not_sent", "0.00000000")]
+    [InlineData("not_sent,400", "0.00000000")]
+    [InlineData("not_sent,maybe_sent", null)]
+    [InlineData("429,500", null)]
+    [InlineData("", null)]
+    public async Task A_step_failure_is_free_only_when_the_evidence_shows_every_attempt_unbilled(
+        string evidence, string? expectedIncurred)
+    {
+        var attempts = AttemptEvidence(evidence);
+        await using var tools = await InProcessTools.StartAsync();
+        var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
+            LlmFailureKind.Network,
+            "provider failure",
+            requestId: "req_abc",
+            httpAttempts: Math.Max(1, attempts.Count),
+            attemptEvidence: attempts));
+        await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
+
+        var json = await ReadJsonAsync(await host.PostToAsync(Route, DecisionBody("dc-001"), Key));
+
+        var step = Assert.Single(json["steps"]!.AsArray())!;
+        Assert.Equal(expectedIncurred, (string?)step["incurred_cost_usd"]);
+        Assert.Equal(expectedIncurred, (string?)json["incurred_cost_usd"]);
+    }
+
     [Fact]
     public async Task A_step_4xx_after_a_retry_stays_unknown_because_an_earlier_attempt_may_have_been_billed()
     {

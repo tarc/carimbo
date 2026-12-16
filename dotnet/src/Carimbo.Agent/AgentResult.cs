@@ -51,9 +51,10 @@ public sealed record AgentToolCall(
 
 /// <summary>
 /// A model failure recorded on a step or on the run. <paramref name="Kind"/> is snake_case.
-/// <paramref name="HttpAttempts"/> is how many HTTP attempts the failed call made (WR-06); it is not on the wire.
+/// <paramref name="ProvablyUnbilled"/> is the gateway's fact that every HTTP attempt of the failed call was never sent
+/// or was rejected with a 4xx other than 408 and 499 (D-01); the cost rule reads it and it is not on the wire.
 /// </summary>
-public sealed record AgentFailure(string Kind, int? HttpStatus, string? RequestId, string Message, int HttpAttempts = 1);
+public sealed record AgentFailure(string Kind, int? HttpStatus, string? RequestId, string Message, bool ProvablyUnbilled = false);
 
 /// <summary>One model call and the tool calls it asked for. The response is null when the call produced none.</summary>
 public sealed record AgentStep(

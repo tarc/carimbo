@@ -42,6 +42,7 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 import typer
 
@@ -49,6 +50,7 @@ from carimbo_evals import compare as compare_runs
 from carimbo_evals import decision_grader, decision_summary, gate
 from carimbo_evals import results as result_tables
 from carimbo_evals.grader import DEFAULT_SCHEMA_PATH, DEFAULT_TOLERANCE, cache_counts, grade_run
+from carimbo_evals.paths import DATASET_DIR, DECISION_DIR, SKELETON_DIR
 from carimbo_evals.publish import FIXTURES_ROOT, REPORTS_ROOT, PublishRefusal, publish_run
 from carimbo_evals.replay import (
     MissCountIncomplete,
@@ -104,6 +106,28 @@ app = typer.Typer(
     add_completion=False,
     help="Run the extraction eval and grade stored results.",
 )
+
+
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+def _require_local_or_https(base_url: str) -> None:
+    """Refuse a --base-url the eval key must not travel to (D-13).
+
+    Allowed: https to any host, or http to 127.0.0.1, ::1 or localhost. Anything else, including a
+    value with no scheme or no host, exits 2 before the key is read. There is no override, and the
+    message does not repeat the value, which may carry credentials.
+    """
+    try:
+        parts = urlsplit(base_url)
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        scheme, host = "", ""
+    if host and (scheme == "https" or (scheme == "http" and host in LOOPBACK_HOSTS)):
+        return
+    typer.echo("error: --base-url must be https, or http to 127.0.0.1, ::1 or localhost", err=True)
+    raise typer.Exit(EXIT_USAGE)
 
 
 @app.callback()
@@ -195,9 +219,9 @@ def _decision_line(record: dict[str, Any]) -> str:
 
 @app.command()
 def run(
-    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
-        "data/skeleton"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")
+    ] = SKELETON_DIR,
     base_url: Annotated[
         str, typer.Option(help="Eval endpoint base URL.")
     ] = "http://127.0.0.1:5080",
@@ -208,14 +232,26 @@ def run(
         str | None, typer.Option(help="Run id (default UTC time plus 6 hex).")
     ] = None,
     concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
-    max_cost_usd: Annotated[str, typer.Option(help="Per-run cost cap in US dollars.")] = str(
-        DEFAULT_MAX_COST_USD
-    ),
+    max_cost_usd: Annotated[
+        str,
+        typer.Option(
+            help="Per-run cost cap in US dollars. Dispatch checks it against the running "
+            "total; the assumed_usd reported at close is an upper bound that can exceed "
+            "it without a cap stop, and in-flight requests can overshoot it by at most "
+            "concurrency times the largest case cost."
+        ),
+    ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
     resume: Annotated[
-        bool, typer.Option("--resume", help="Continue a run: skip completed cases.")
+        bool,
+        typer.Option(
+            "--resume",
+            help="Continue a run: skip completed cases. "
+            "assumed_usd is rebuilt from every earlier record in cases.jsonl; "
+            "a fresh run directory starts from zero.",
+        ),
     ] = False,
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Only run this case id (repeatable).")
@@ -311,6 +347,7 @@ def run(
 
     The eval key is read only from the CARIMBO_EVAL_API_KEY environment variable.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
@@ -418,6 +455,8 @@ def run(
         f"run {report.run_id}: completed={report.completed} harness_errors={report.harness_errors} "
         f"skipped={report.skipped} spent={report.spent_usd:f} "
         f"notional={report.notional_usd:f} assumed={report.assumed_usd:f} "
+        f"(assumed_harness_errors={report.assumed_harness_errors} "
+        f"assumed_unknown_calls={report.assumed_unknown_calls}) "
         f"unpriced={report.unpriced_cases} stopped_reason={report.stopped_reason}  -> {out_dir}"
     )
     if report.stopped_reason == STOPPED_COST_CAP:
@@ -445,9 +484,9 @@ def _is_published_summary(target: Path) -> bool:
 @app.command()
 def grade(
     run: Annotated[Path, typer.Option(help="Run directory containing cases.jsonl.")],
-    cases: Annotated[Path, typer.Option(help="Directory with the ground-truth XML.")] = Path(
-        "data/skeleton"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory with the ground-truth XML.")
+    ] = SKELETON_DIR,
     tolerance: Annotated[str, typer.Option(help="Allowed totals.* difference.")] = str(
         DEFAULT_TOLERANCE
     ),
@@ -570,6 +609,7 @@ def replay(
     published decision run (decision-summary-1) is replayed through POST /eval/decisions with its
     recorded model and replicate salt and compared on the decision projection.
     """
+    _require_local_or_https(base_url)
     if (report is None) == (baseline is None):
         typer.echo(
             "error: give exactly one of --report and --baseline (they are exclusive)", err=True
@@ -606,9 +646,7 @@ def replay(
                 "--ci-subset and --exclude cannot be combined with a decision report: a decision "
                 "replay sends every case the published summary graded"
             )
-        cases_dir = (
-            cases if cases is not None else Path("data/decision" if decision else "data/dataset")
-        )
+        cases_dir = cases if cases is not None else (DECISION_DIR if decision else DATASET_DIR)
         if baseline is not None:
             name = "gate-baseline"
             out_dir = out if out is not None else Path("evals") / "runs" / f"replay-gate-{stamp}"
@@ -693,9 +731,9 @@ def count_misses_command(
         Path | None,
         typer.Option(help="Its fixtures directory (default evals/fixtures/<report name>)."),
     ] = None,
-    cases: Annotated[Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")] = Path(
-        "data/dataset"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Directory of {case_id}.pdf/.xml pairs.")
+    ] = DATASET_DIR,
     base_url: Annotated[
         str, typer.Option(help="Replay-mode Api base URL (GET /eval/mode must answer replay).")
     ] = "http://127.0.0.1:5080",
@@ -710,6 +748,7 @@ def count_misses_command(
     directory that is removed, and nothing is written under evals/. The eval key is read only from
     CARIMBO_EVAL_API_KEY. Exit 0 counted, 2 refusal, 4 harness errors.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
@@ -765,9 +804,9 @@ def _gate_refused(exc: Exception) -> typer.Exit:
 def gate_init(
     report: Annotated[Path, typer.Option(help="Published report directory (evals/reports/NAME).")],
     fixtures: Annotated[Path, typer.Option(help="Its fixtures directory (evals/fixtures/NAME).")],
-    cases: Annotated[Path, typer.Option(help="Dataset directory holding manifest.json.")] = Path(
-        "data/dataset"
-    ),
+    cases: Annotated[
+        Path, typer.Option(help="Dataset directory holding manifest.json.")
+    ] = DATASET_DIR,
     baseline: Annotated[Path, typer.Option(help="The baseline file to write.")] = (
         gate.DEFAULT_BASELINE
     ),
@@ -920,7 +959,7 @@ def results(
 def decisions(
     cases: Annotated[
         Path, typer.Option(help="Directory with manifest.json, cases/ and expected.json.")
-    ] = Path("data/decision"),
+    ] = DECISION_DIR,
     base_url: Annotated[
         str, typer.Option(help="Eval endpoint base URL.")
     ] = "http://127.0.0.1:5080",
@@ -931,14 +970,26 @@ def decisions(
         str | None, typer.Option(help="Run id (default UTC time plus 6 hex).")
     ] = None,
     concurrency: Annotated[int, typer.Option(min=1, help="Maximum requests in flight.")] = 2,
-    max_cost_usd: Annotated[str, typer.Option(help="Per-run cost cap in US dollars.")] = str(
-        DEFAULT_MAX_COST_USD
-    ),
+    max_cost_usd: Annotated[
+        str,
+        typer.Option(
+            help="Per-run cost cap in US dollars. Dispatch checks it against the running "
+            "total; the assumed_usd reported at close is an upper bound that can exceed "
+            "it without a cap stop, and in-flight requests can overshoot it by at most "
+            "concurrency times the largest case cost."
+        ),
+    ] = str(DEFAULT_MAX_COST_USD),
     reserve_usd: Annotated[
         str, typer.Option(help="Assumed cost of the next case when none has been seen yet.")
     ] = str(DEFAULT_RESERVE_USD),
     resume: Annotated[
-        bool, typer.Option("--resume", help="Continue a run: skip completed cases.")
+        bool,
+        typer.Option(
+            "--resume",
+            help="Continue a run: skip completed cases. "
+            "assumed_usd is rebuilt from every earlier record in cases.jsonl; "
+            "a fresh run directory starts from zero.",
+        ),
     ] = False,
     case: Annotated[
         list[str] | None, typer.Option("--case", help="Only run this case id (repeatable).")
@@ -972,6 +1023,7 @@ def decisions(
 
     The eval key is read only from the CARIMBO_EVAL_API_KEY environment variable.
     """
+    _require_local_or_https(base_url)
     api_key = os.environ.get(API_KEY_ENV, "")
     if not api_key:
         typer.echo(
@@ -1031,6 +1083,8 @@ def decisions(
         f"run {report.run_id}: completed={report.completed} harness_errors={report.harness_errors} "
         f"skipped={report.skipped} spent={report.spent_usd:f} "
         f"notional={report.notional_usd:f} assumed={report.assumed_usd:f} "
+        f"(assumed_harness_errors={report.assumed_harness_errors} "
+        f"assumed_unknown_calls={report.assumed_unknown_calls}) "
         f"unpriced={report.unpriced_cases} stopped_reason={report.stopped_reason}  -> {out_dir}"
     )
     if report.stopped_reason == STOPPED_COST_CAP:
@@ -1044,7 +1098,7 @@ def grade_decisions(
     run: Annotated[Path, typer.Option(help="Run directory containing cases.jsonl.")],
     cases: Annotated[
         Path, typer.Option(help="Directory with manifest.json and expected.json.")
-    ] = Path("data/decision"),
+    ] = DECISION_DIR,
 ) -> None:
     """Re-grade a stored decision run offline and write summary.json and summary.md next to it."""
     if not (run / "cases.jsonl").is_file():

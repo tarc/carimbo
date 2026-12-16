@@ -45,7 +45,7 @@ docs/                 DECISIONS.md (decision records), RESULTS.md (the results t
 
 ## Commands
 
-Run from the repo root. `just check` is the one command that checks everything offline.
+Run from the repo root. `just check` is the one command that checks everything offline. Recipe arguments are checked by pattern before a recipe runs (`just` refuses a malformed one with exit 1 and starts nothing) and reach its shell only as quoted positional parameters, never as pasted text (D-71); `python/tests/test_justfile_args.py` guards the rule in `just py-check`.
 
 | Recipe | Purpose |
 |--------|---------|
@@ -61,7 +61,7 @@ Run from the repo root. `just check` is the one command that checks everything o
 | `just decision-cases-check` | fail unless a regeneration is byte-identical to `data/decision` |
 | `just golden` | regenerate the golden extraction and decision responses from the .NET tests; the compare-mode tests fail `just dotnet-check` when they are stale |
 | `just e2e` | committed extraction cases (all 154 dataset cases on the extraction side) and decision cases over HTTP (the decision e2e starts the Tools host and the scripted Api as two processes) to a graded summary, against a scripted model |
-| `just docs-check` | decision records D-18 to D-70, the spike recommendation and the schema-probe and agent-probe Result sections exist |
+| `just docs-check` | decision records D-18 to D-71, the spike recommendation and the schema-probe and agent-probe Result sections exist |
 | `just secrets-check` | no key-shaped string in a tracked file |
 | `just check` | every offline gate above |
 | `just skeleton` | live paid run of the three skeleton cases, then grade (cap US$1.00 per run) |
@@ -96,7 +96,7 @@ Raw commands behind the two per-stack recipes:
 
 `carimbo-evals publish --run RUN --name NAME` copies a graded run into `evals/reports/NAME` and its cache entries into `evals/fixtures/NAME` and refuses an existing name. `carimbo-evals replay --report evals/reports/NAME` re-sends the published cases to a host that answers `replay` on `GET /eval/mode` and compares the integer score projection (exit 0 match, 1 differences, 2 refusal, 4 harness errors); `replay --baseline evals/gate/ci-subset.json` replays the baseline's cases instead. A report graded before Phase 7 has no `access_key_barcodes` entry in its summary config, so it replays with `overrides.access_key_barcode` false (D-64); `carimbo-evals count-misses --report evals/reports/NAME` sends the same cases with the barcode on to the same kind of host and prints only counts, how many cases the new pipeline would re-ask and at which attempt (exit 0 counted, 2 refusal, 4 harness errors), and keeps no record (D-67). `carimbo-evals gate init|check|update` writes, checks and updates `evals/gate/ci-subset.json` (`gate-baseline-1`): `init` takes a published report and its fixtures and leaves the metrics null, `update` fills them from a complete replay summary, and `check` exits 0 only when the replay equals the baseline in identity, case set and every integer metric, 1 on any difference (printed with the baseline and actual values) and 2 on a missing, foreign or metric-less baseline; each prints `gate: declared exclusions: N` first and none has an option that waives, skips or loosens a check. `carimbo-evals results --write|--check` renders and verifies the marked tables of the results documents.
 
-`carimbo-evals run` refuses (exit 2) any selection that holds a `test`-split case unless `--allow-test-split` is passed; running the test split is a human decision (D-48, D-49), no justfile recipe passes the flag, and `python/tests/test_e2e_full_dataset.py` does only because its scripted model produces no model output.
+`carimbo-evals run` refuses (exit 2) any selection that holds a `test`-split case unless `--allow-test-split` is passed; running the test split is a human decision (D-48, D-49), no justfile recipe passes the flag, and `python/tests/test_e2e_full_dataset.py` does only because its scripted model produces no model output. Every command that takes `--base-url` (`run`, `replay`, `count-misses`, `decisions`) refuses (exit 2) plain http to any host other than 127.0.0.1, ::1 or localhost, before the eval key is read and without printing the value, with no override (D-71).
 
 The root `global.json` pins the SDK and opts into Microsoft.Testing.Platform. The e2e and live pytest markers are deselected by default; `-m e2e` selects the former.
 

@@ -17,7 +17,7 @@ import pytest
 from pydantic import ValidationError
 
 from carimbo_evals.contract import EvalRequest, EvalResponse
-from carimbo_evals.runner import build_payload
+from carimbo_evals.runner import CONTRACT_VERSION, DECISION_CONTRACT_VERSION, build_payload
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = REPO_ROOT / "data" / "contract"
@@ -285,3 +285,27 @@ def test_the_built_payload_is_a_valid_strict_request() -> None:
     )
 
     assert EvalRequest.model_validate(payload).case_id == "golden-request"
+
+
+# D-19 (Phase 1 IN-04): the Python contract versions are tied to the committed contract files.
+DECISION_REQUEST = CONTRACT / "decision-request.json"
+DECISION_RESPONSES = CONTRACT / "decision-responses"
+
+
+def _versions(request: Path, responses: Path) -> dict[str, str]:
+    files = [request, *sorted(responses.glob("*.json"))]
+    assert len(files) > 1, f"no golden responses under {responses}"
+    return {
+        file.name: json.loads(file.read_text(encoding="utf-8"))["contract_version"]
+        for file in files
+    }
+
+
+def test_the_eval_contract_version_matches_the_committed_request_and_responses() -> None:
+    versions = _versions(REQUEST, RESPONSES)
+    assert set(versions.values()) == {CONTRACT_VERSION}, versions
+
+
+def test_the_decision_contract_version_matches_the_committed_request_and_responses() -> None:
+    versions = _versions(DECISION_REQUEST, DECISION_RESPONSES)
+    assert set(versions.values()) == {DECISION_CONTRACT_VERSION}, versions

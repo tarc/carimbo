@@ -38,6 +38,12 @@ return 0;
 /// the agent sends: that is pinned by the gateway's own tests (<c>AnthropicGatewayTests</c>), so this e2e shows the
 /// loop, the endpoint and the grader working together, not that the history is well formed.
 /// </para>
+/// <para>
+/// A <c>failure</c> object takes <c>kind</c>, an optional <c>http_status</c> and an optional <c>http_attempts</c>: one
+/// element per HTTP attempt of the failed call, <c>"not_sent"</c>, <c>"maybe_sent"</c> or the integer status the provider
+/// answered with. With it the failure carries per-attempt billing evidence (the cost rule reads it); without it the
+/// failure behaves as it always did.
+/// </para>
 /// Lives under tests, is never referenced by the Api project, and refuses to start without a directory.
 /// </summary>
 internal sealed class ScriptedLlmGateway(string responsesDir) : ILlmGateway
@@ -68,7 +74,15 @@ internal sealed class ScriptedLlmGateway(string responsesDir) : ILlmGateway
             int? httpStatus = failure.TryGetProperty("http_status", out var status) && status.ValueKind == JsonValueKind.Number
                 ? status.GetInt32()
                 : null;
-            throw new LlmGatewayException(kind, "scripted failure", httpStatus);
+            var evidence = AttemptEvidenceOf(failure);
+            throw evidence is null
+                ? new LlmGatewayException(kind, "scripted failure", httpStatus)
+                : new LlmGatewayException(
+                    kind,
+                    "scripted failure",
+                    httpStatus,
+                    httpAttempts: evidence.Count,
+                    attemptEvidence: evidence);
         }
 
         var usage = root.TryGetProperty("usage", out var u) ? u : default;
@@ -91,6 +105,30 @@ internal sealed class ScriptedLlmGateway(string responsesDir) : ILlmGateway
             Blocks = BlocksOf(root),
         };
         return response;
+    }
+
+    // The optional failure.http_attempts: one element per HTTP attempt of the failed call, "not_sent", "maybe_sent" or an
+    // integer status the provider answered with. Absent, the failure carries no evidence, exactly as before.
+    private static List<LlmHttpAttempt>? AttemptEvidenceOf(JsonElement failure)
+    {
+        if (!failure.TryGetProperty("http_attempts", out var attempts) || attempts.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var evidence = new List<LlmHttpAttempt>();
+        foreach (var attempt in attempts.EnumerateArray())
+        {
+            evidence.Add(attempt.ValueKind switch
+            {
+                JsonValueKind.Number => new LlmHttpAttempt(LlmHttpAttemptEnd.Responded, attempt.GetInt32()),
+                JsonValueKind.String when attempt.GetString() == "not_sent" => new LlmHttpAttempt(LlmHttpAttemptEnd.NotSent, null),
+                JsonValueKind.String when attempt.GetString() == "maybe_sent" => new LlmHttpAttempt(LlmHttpAttemptEnd.MaybeSent, null),
+                _ => throw new LlmGatewayException(LlmFailureKind.BadRequest, "a scripted http_attempts element must be \"not_sent\", \"maybe_sent\" or a status"),
+            });
+        }
+
+        return evidence;
     }
 
     // The extraction script of a document: <sha256>.json, optionally with one element per repair attempt.

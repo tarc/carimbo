@@ -18,13 +18,16 @@ from typer.testing import CliRunner
 from carimbo_evals import cli, runner
 from carimbo_evals.cli import app
 from carimbo_evals.grader import grade_run
+from carimbo_evals.paths import DECISION_DIR, SKELETON_DIR, recorded_dir
 from carimbo_evals.runner import (
     CaseRef,
     RunConfigMismatchError,
     RunReport,
     discover_cases,
+    discover_decision_cases,
     read_as_of_date,
     run_cases,
+    tally_records,
 )
 from carimbo_evals.summary import render_markdown
 
@@ -577,6 +580,228 @@ async def test_resume_charges_every_prior_harness_error_not_only_the_last(tmp_pa
     assert report.assumed_usd == Decimal("0.10")
 
 
+# --- cost cap: the bound charged for unknown calls and possibly-paid errors (D-04) ---------------
+
+
+def _fail_first_case(case_id: str) -> int:
+    return 500 if case_id == "case-001" else 200
+
+
+async def test_a_harness_error_recorded_before_a_costly_case_is_charged_the_final_bound(
+    tmp_path: Path,
+) -> None:
+    # The HTTP 500 was recorded first, when the running bound was the 0.25 reserve. The reported
+    # total is the order-independent tally: the 0.40 case is the largest, so the error is 0.40.
+    cases = _make_cases(tmp_path / "cases", 2)
+    transport, seen = _transport({"case-002": "0.40"}, status=_fail_first_case)
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("1.00"),
+        reserve_usd=Decimal("0.25"),
+    )
+    assert seen == ["case-001", "case-002"]
+    records = _records(tmp_path / "run")
+    assert [record["case_id"] for record in records] == ["case-001", "case-002"]
+    assert records[0]["status"] != "completed"
+    assert report.assumed_usd == Decimal("0.40")
+    assert report.assumed_harness_errors == 1
+    assert report.assumed_unknown_calls == 0
+    assert report.spent_usd == Decimal("0.40")
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["assumed_usd"] == "0.40"
+    assert run_json["assumed_harness_errors"] == 1
+    assert run_json["assumed_unknown_calls"] == 0
+
+
+async def test_an_unknown_attempt_after_a_costly_known_one_is_charged_the_bound(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _attempts_transport(
+        None,
+        [{"incurred_cost_usd": "0.40"}, {"incurred_cost_usd": None}],
+        cost="0.40",
+    )
+    report = await _run(tmp_path, cases, transport, concurrency=1, reserve_usd=Decimal("0.25"))
+    assert report.spent_usd == Decimal("0.40")
+    assert report.assumed_usd == Decimal("0.40")  # max(reserve 0.25, largest 0.40), one call
+    assert report.assumed_unknown_calls == 1
+    assert report.assumed_harness_errors == 0
+    assert report.unpriced_cases == 1
+
+
+def test_tally_records_does_not_depend_on_record_order() -> None:
+    error = {"case_id": "a", "status": "harness_error", "http": {"status": 500}}
+    unreached = {"case_id": "b", "status": "harness_error", "http": {"status": 400}}
+    costly = {"case_id": "c", "status": "completed", "response": {"cost_usd": "0.40"}}
+    unknown = {
+        "case_id": "d",
+        "status": "completed",
+        "response": {
+            "cost_usd": None,
+            "incurred_cost_usd": None,
+            "attempts": [{"incurred_cost_usd": "0.10"}, {"incurred_cost_usd": None}],
+        },
+    }
+    forward = tally_records([error, unreached, costly, unknown], Decimal("0.25"))
+    backward = tally_records([unknown, costly, unreached, error], Decimal("0.25"))
+    assert forward == backward
+    assert forward.spent == Decimal("0.50")
+    assert forward.largest == Decimal("0.40")
+    assert forward.assumed == Decimal("0.80")  # the possibly-paid error and one unknown call
+    assert forward.assumed_harness_errors == 1  # the 400 never reached the provider
+    assert forward.assumed_unknown_calls == 1
+    assert forward.unpriced == 1
+
+
+def test_tally_records_charges_the_reserve_when_it_exceeds_every_known_cost() -> None:
+    error = {"case_id": "a", "status": "harness_error", "http": {"status": 503}}
+    cheap = {"case_id": "b", "status": "completed", "response": {"cost_usd": "0.01"}}
+    tally = tally_records([cheap, error], Decimal("0.25"))
+    assert tally.assumed == Decimal("0.25")
+    assert tally_records([], Decimal("0.25")).assumed == Decimal(0)
+
+
+async def test_run_json_of_a_new_run_holds_both_breakdown_keys(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+    transport, _ = _transport("0.01")
+    await _run(tmp_path, cases, transport)
+    run_json = json.loads((tmp_path / "run" / "run.json").read_text(encoding="utf-8"))
+    assert run_json["assumed_harness_errors"] == 0
+    assert run_json["assumed_unknown_calls"] == 0
+
+
+def test_cli_run_line_shows_the_assumed_breakdown(cli_env: Callable[..., Any]) -> None:
+    transport, _ = _transport("0.01")
+    result = cli_env(transport)
+    assert result.exit_code == 0, result.output
+    assert "assumed_harness_errors=0" in result.output
+    assert "assumed_unknown_calls=0" in result.output
+
+
+def _outage_transport(
+    case_incurred: str | None, attempt_incurred: str | None
+) -> tuple[httpx2.MockTransport, list[str]]:
+    """A mock endpoint whose every case is a completed infrastructure_failure (an outage)."""
+    seen: list[str] = []
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        case_id = json.loads(request.content)["case_id"]
+        seen.append(case_id)
+        body = _body(case_id, None)
+        body["outcome"] = {
+            "status": "infrastructure_failure",
+            "invoice": None,
+            "failure": {"kind": "provider_unavailable"},
+            "raw_output": None,
+        }
+        body["incurred_cost_usd"] = case_incurred
+        body["attempts"] = [{"incurred_cost_usd": attempt_incurred}]
+        return httpx2.Response(200, json=body)
+
+    return httpx2.MockTransport(handler), seen
+
+
+async def test_an_unbilled_outage_adds_no_spend_assumed_money_or_cap_stop(tmp_path: Path) -> None:
+    # incurred "0.00000000" is a known cost of zero: under a cap the flat reserve would exhaust
+    # (0.25 + 0.25 > 0.30) every case is still dispatched and nothing is assumed.
+    cases = _make_cases(tmp_path / "cases", 4)
+    transport, seen = _outage_transport("0.00000000", "0.00000000")
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("0.30"),
+        reserve_usd=Decimal("0.25"),
+    )
+    assert len(seen) == 4
+    assert report.completed == 4
+    assert report.stopped_reason is None
+    assert report.spent_usd == Decimal(0)
+    assert report.unpriced_cases == 0
+    assert report.assumed_usd == Decimal(0)
+    assert (report.assumed_harness_errors, report.assumed_unknown_calls) == (0, 0)
+
+
+async def test_a_may_be_billed_outage_charges_the_bound_and_stops_on_the_cap(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 4)
+    transport, seen = _outage_transport(None, None)
+    report = await _run(
+        tmp_path,
+        cases,
+        transport,
+        concurrency=1,
+        max_cost_usd=Decimal("0.30"),
+        reserve_usd=Decimal("0.25"),
+    )
+    assert seen == ["case-001"]  # 0.25 assumed for the first case, then 0.25 + 0.25 > 0.30
+    assert report.stopped_reason == "cost_cap"
+    assert report.unpriced_cases == 1
+    assert report.spent_usd == Decimal(0)
+    assert report.assumed_usd == Decimal("0.25")
+    assert report.assumed_unknown_calls == 1
+
+
+def _write_cases_jsonl(run_dir: Path, records: list[dict[str, Any]]) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "cases.jsonl").write_text(
+        "".join(json.dumps(record, sort_keys=True) + "\n" for record in records), encoding="utf-8"
+    )
+
+
+@pytest.mark.parametrize("error_first", [True, False])
+async def test_a_resume_rebuilds_the_same_assumed_money_whatever_the_record_order(
+    tmp_path: Path, error_first: bool
+) -> None:
+    source, _ = _transport({"case-002": "0.40"}, status=_fail_first_case)
+    await _run(tmp_path / "source", _make_cases(tmp_path / "cases", 2), source, concurrency=1)
+    records = _records(tmp_path / "source" / "run")
+    assert records[0]["status"] != "completed"
+    ordered = records if error_first else list(reversed(records))
+    _write_cases_jsonl(tmp_path / "run", ordered)
+
+    again, seen = _transport()
+    report = await _run(
+        tmp_path,
+        _make_cases(tmp_path / "cases", 2),
+        again,
+        concurrency=1,
+        max_cost_usd=Decimal("0.50"),  # 0.40 spent + 0.40 assumed + the next 0.40 > 0.50
+        reserve_usd=Decimal("0.25"),
+        resume=True,
+    )
+    assert seen == []
+    assert report.stopped_reason == "cost_cap"
+    assert report.assumed_usd == Decimal("0.40")
+    assert report.assumed_harness_errors == 1
+
+
+async def test_a_run_json_without_the_breakdown_keys_still_resumes(
+    tmp_path: Path,
+) -> None:
+    cases = _make_cases(tmp_path / "cases", 2)
+    flaky, _ = _transport("0.01", status=_fail_first_case)
+    await _run(tmp_path, cases, flaky, concurrency=1)
+    run_json_path = tmp_path / "run" / "run.json"
+    run_json = json.loads(run_json_path.read_text(encoding="utf-8"))
+    del run_json["assumed_harness_errors"]
+    del run_json["assumed_unknown_calls"]
+    run_json_path.write_text(json.dumps(run_json), encoding="utf-8")
+
+    healthy, seen = _transport("0.01")
+    report = await _run(tmp_path, cases, healthy, concurrency=1, resume=True)
+    assert seen == ["case-001"]
+    assert report.completed == 1
+    rewritten = json.loads(run_json_path.read_text(encoding="utf-8"))
+    assert rewritten["assumed_harness_errors"] == 1  # the earlier 500 stays charged
+
+
 # --- resume ---------------------------------------------------------------------------------
 
 
@@ -1036,6 +1261,43 @@ def test_cli_resume_flag_reaches_the_runner(cli_env: Callable[..., Any], tmp_pat
     result = cli_env(healthy, "--resume")
     assert result.exit_code == 0, result.output
     assert seen == ["case-001"]
+
+
+def test_a_fresh_run_and_its_resume_report_the_same_assumed_money(
+    cli_env: Callable[..., Any], tmp_path: Path
+) -> None:
+    # case-001 answers 500 and the other three complete at 0.40: the 500 is recorded first, when
+    # the running bound is still the 0.25 reserve, yet the reported amount is 0.40.
+    flags = ("--concurrency", "1", "--max-cost-usd", "1.50", "--reserve-usd", "0.25")
+    fresh_transport, _ = _transport("0.40", status=_fail_first_case)
+    fresh = cli_env(fresh_transport, *flags)
+    assert fresh.exit_code == 4, fresh.output
+    fragment = "assumed=0.40 (assumed_harness_errors=1 assumed_unknown_calls=0)"
+    assert fragment in fresh.output
+    run_json_path = tmp_path / "out" / "run.json"
+    keys = ("assumed_usd", "assumed_harness_errors", "assumed_unknown_calls")
+    fresh_json = json.loads(run_json_path.read_text(encoding="utf-8"))
+    assert [fresh_json[key] for key in keys] == ["0.40", 1, 0]
+
+    # 1.20 spent + 0.40 assumed + the next bound 0.40 = 2.00 > 1.50: no request is sent.
+    resume_transport, seen = _transport("0.40")
+    resumed = cli_env(resume_transport, *flags, "--resume")
+    assert resumed.exit_code == 3, resumed.output
+    assert seen == []
+    assert fragment in resumed.output
+    resumed_json = json.loads(run_json_path.read_text(encoding="utf-8"))
+    assert [resumed_json[key] for key in keys] == ["0.40", 1, 0]
+
+
+def test_the_resume_help_says_how_assumed_money_is_rebuilt() -> None:
+    env = {"NO_COLOR": "1", "COLUMNS": "400", "TERM": "dumb"}
+    result = CliRunner().invoke(app, ["run", "--help"], env=env)
+    assert result.exit_code == 0
+    # Rich draws the help inside panels; when it wraps (80 columns under GitHub Actions, which
+    # ignores COLUMNS) a border can fall inside a phrase, so blank U+2500-U+257F before flattening.
+    flat = " ".join(re.sub(r"[\u2500-\u257f]", " ", result.output).split())
+    assert "rebuilt from every earlier record in cases.jsonl" in flat
+    assert "a fresh run directory starts from zero" in flat
 
 
 @pytest.mark.parametrize("bad_line", CORRUPT_LINES)
@@ -2051,3 +2313,22 @@ async def test_run_cases_without_case_overrides_sends_and_records_what_it_always
     assert all("overrides" not in payload for payload in payloads)
     assert all(r["request"]["overrides"] is None for r in _records(tmp_path / "run"))
     assert _run_json(tmp_path)["overrides"] is None
+
+
+def test_default_case_directory_is_recorded_relative_to_the_repository_root() -> None:
+    cases = discover_cases(SKELETON_DIR)
+
+    assert runner.EXTRACTION_SPEC.cases_dir(cases) == "data/skeleton"
+    assert recorded_dir(SKELETON_DIR) == "data/skeleton"
+
+
+def test_default_decision_directory_is_recorded_relative_to_the_repository_root() -> None:
+    cases = discover_decision_cases(DECISION_DIR)
+
+    assert runner.DECISION_SPEC.cases_dir(cases) == "data/decision"
+
+
+def test_case_directory_outside_the_repository_is_recorded_as_given(tmp_path: Path) -> None:
+    cases = _make_cases(tmp_path / "cases", 1)
+
+    assert runner.EXTRACTION_SPEC.cases_dir(cases) == str(tmp_path / "cases")

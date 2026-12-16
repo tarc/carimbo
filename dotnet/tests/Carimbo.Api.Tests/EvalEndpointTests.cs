@@ -2054,6 +2054,44 @@ public class EvalEndpointTests
         AssertTopLevelEqualsSums(json);
     }
 
+    /// <summary>
+    /// Per-attempt evidence from a comma-separated spec: <c>not_sent</c>, <c>maybe_sent</c> or the status the provider
+    /// answered with. An empty spec is an empty list, which is never proof.
+    /// </summary>
+    internal static IReadOnlyList<LlmHttpAttempt> AttemptEvidence(string spec) =>
+        [.. spec.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(token => token switch
+        {
+            "not_sent" => new LlmHttpAttempt(LlmHttpAttemptEnd.NotSent, null),
+            "maybe_sent" => new LlmHttpAttempt(LlmHttpAttemptEnd.MaybeSent, null),
+            _ => new LlmHttpAttempt(LlmHttpAttemptEnd.Responded, int.Parse(token, System.Globalization.CultureInfo.InvariantCulture)),
+        })];
+
+    [Theory]
+    [InlineData("not_sent,not_sent,not_sent", "0.00000000")]
+    [InlineData("not_sent,400", "0.00000000")]
+    [InlineData("429,500", null)]
+    [InlineData("not_sent,maybe_sent", null)]
+    [InlineData("", null)]
+    public async Task A_failure_is_free_only_when_the_evidence_shows_every_attempt_unbilled(
+        string evidence, string? expectedIncurred)
+    {
+        var attempts = AttemptEvidence(evidence);
+        var gateway = new ScriptedGateway(_ => throw new LlmGatewayException(
+            LlmFailureKind.Network,
+            "provider failure",
+            requestId: "req_abc",
+            httpAttempts: Math.Max(1, attempts.Count),
+            attemptEvidence: attempts));
+        await using var host = await TestHost.StartAsync("Development", Key, gateway);
+
+        var json = await ReadJsonAsync(await host.PostAsync(Body(), Key));
+
+        Assert.Equal("infrastructure_failure", (string?)json["outcome"]!["status"]);
+        Assert.Equal(expectedIncurred, (string?)json["attempts"]![0]!["incurred_cost_usd"]);
+        Assert.Equal(expectedIncurred, (string?)json["incurred_cost_usd"]);
+        AssertTopLevelEqualsSums(json);
+    }
+
     [Fact]
     public async Task A_billed_attempt_followed_by_a_400_failure_incurs_the_billed_attempt_only()
     {

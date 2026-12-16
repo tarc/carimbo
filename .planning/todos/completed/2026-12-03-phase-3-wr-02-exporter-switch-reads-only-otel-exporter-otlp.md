@@ -12,6 +12,8 @@ files:
 audit_acknowledged:
   milestone: v1.0
   at: 2026-12-03
+completed: 2026-12-15
+status: completed
 ---
 
 Phase 3 review WR-02 (warning, open): tracing switch and log ignore the traces-specific endpoint
@@ -27,17 +29,20 @@ Current location: `dotnet/src/Carimbo.Api/Program.cs:182-209` (`RegisterTracing`
 **Issue:** I checked the shipped assembly (`OpenTelemetry.Exporter.OpenTelemetryProtocol` 1.19.1): `OtlpExporterOptions` reads `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and gives it precedence over `OTEL_EXPORTER_OTLP_ENDPOINT`. Two consequences follow.
 1. With both set, spans go to the traces endpoint while the startup line says `tracing: OTLP export to <generic endpoint>`. The log names a destination that is not the actual one, which defeats its purpose as the "where do spans go" statement (T-03-18, AR-03-03).
 2. With only `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` set, `AddOtlpExporter()` is never called, so nothing is exported. That fails closed, but contradicts the standard OTel variable semantics, and the log says "unset".
+
 The log also prints the endpoint verbatim, so an endpoint with embedded userinfo (`https://user:pass@host`) would put credentials in the log.
 
 ## Solution
 
 **Fix:** Resolve the endpoint the way the exporter does and log only scheme, host and port.
+
 ```csharp
 var endpoint = NullIfBlank(configuration["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"])
                ?? NullIfBlank(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 ...
 : $"tracing: OTLP export to {Redact(endpoint)}";   // Uri.TryCreate -> $"{u.Scheme}://{u.Authority}" without UserInfo
 ```
+
 Update the comment and the AR-03-03 wording ("only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set") and add a test with each variable set.
 
 When fixed, set the ledger entry to `fixed` with the commit, and move this file to `.planning/todos/completed/`.

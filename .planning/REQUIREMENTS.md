@@ -24,16 +24,16 @@ Milestone v1.1 "Review debt": settle the review findings carried over from v1.0 
 
 ### Pipeline
 
-- [ ] **DEBT-08**: An infrastructure failure whose attempts provably got no billable provider response is charged US$0 instead of the reserve, so an outage surfaces as failures rather than a cost-cap stop; failures that may have been billed keep the reserve (D-62) (Phase 2 WR-04)
-- [ ] **DEBT-09**: Host shutdown disposes the Anthropic gateway that the cost-accounting decorator created, never an instance a test supplied (Phase 2 WR-05)
-- [ ] **DEBT-10**: The trace-exporter switch and its startup line follow the endpoint the OTLP exporter actually uses, including the precedence of `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, and log only scheme, host and port (Phase 3 WR-02)
-- [ ] **DEBT-11**: A replayed response reports the pricing version that priced its attempts, with a marker when they differ, not the host's current version (Phase 3 WR-04)
+- [x] **DEBT-08**: An infrastructure failure whose attempts provably got no billable provider response is charged US$0 instead of the reserve, so an outage surfaces as failures rather than a cost-cap stop; failures that may have been billed keep the reserve (D-62) (Phase 2 WR-04)
+- [x] **DEBT-09**: Host shutdown disposes the Anthropic gateway that the cost-accounting decorator created, never an instance a test supplied (Phase 2 WR-05)
+- [x] **DEBT-10**: The trace-exporter switch and its startup line follow the endpoint the OTLP exporter actually uses, including the precedence of `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, and log only scheme, host and port (Phase 3 WR-02)
+- [x] **DEBT-11**: A replayed response reports the pricing version that priced its attempts, with a marker when they differ, not the host's current version (Phase 3 WR-04)
 
 ### Info findings
 
-- [ ] **DEBT-12**: Phase 1 info findings IN-01 to IN-09 each end fixed or closed with a reason
+- [x] **DEBT-12**: Phase 1 info findings IN-01 to IN-09 each end fixed or closed with a reason
 - [x] **DEBT-13**: Phase 2 info findings IN-01 to IN-08 each end fixed or closed with a reason
-- [ ] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
+- [x] **DEBT-14**: Phase 3 info findings IN-01 to IN-03 each end fixed or closed with a reason
 - [ ] **DEBT-15**: Phase 3.1 info findings IN-01 to IN-18 each end fixed or closed with a reason
 - [x] **DEBT-16**: Phase 4 info findings IN-01 to IN-08 each end fixed or closed with a reason
 
@@ -97,13 +97,13 @@ Which phases cover which requirements. Filled during roadmap creation.
 | DEBT-05 | Phase 9 | Complete |
 | DEBT-06 | Phase 9 | Complete |
 | DEBT-07 | Phase 9 | Complete |
-| DEBT-08 | Phase 10 | Pending |
-| DEBT-09 | Phase 10 | Pending |
-| DEBT-10 | Phase 10 | Pending |
-| DEBT-11 | Phase 10 | Pending |
-| DEBT-12 | Phase 10 | Pending |
+| DEBT-08 | Phase 10 | Complete |
+| DEBT-09 | Phase 10 | Complete |
+| DEBT-10 | Phase 10 | Complete |
+| DEBT-11 | Phase 10 | Complete |
+| DEBT-12 | Phase 10 | Complete |
 | DEBT-13 | Phase 8 | Complete |
-| DEBT-14 | Phase 10 | Pending |
+| DEBT-14 | Phase 10 | Complete |
 | DEBT-15 | Phase 11 | Pending |
 | DEBT-16 | Phase 9 | Complete |
 | DEBT-17 | Phase 11 | Pending |

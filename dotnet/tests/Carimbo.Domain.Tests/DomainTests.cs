@@ -210,6 +210,45 @@ public class DomainTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Rate>($"\"{big}.00\"", Wire.Options));
     }
 
+    // Phase 1 IN-09, CONTEXT D-18: a parse message names what was expected, never the text it failed on,
+    // because that text is model-controlled and the message travels into failure.message.
+    [Theory]
+    [InlineData("money", "12,34")]
+    [InlineData("money", "99999999999999999999999999999999.00")]
+    [InlineData("decimal4", "2.00")]
+    [InlineData("decimal4", "99999999999999999999999999999999.0000")]
+    [InlineData("rate", "18,00")]
+    [InlineData("rate", "99999999999999999999999999999999.00")]
+    public void A_parse_failure_message_does_not_repeat_the_input(string kind, string text)
+    {
+        var ex = Assert.Throws<FormatException>(() => kind switch
+        {
+            "money" => (object)Money.Parse(text),
+            "decimal4" => Decimal4.Parse(text),
+            _ => Rate.Parse(text),
+        });
+
+        Assert.DoesNotContain(text, ex.Message, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(ex.Message));
+    }
+
+    [Theory]
+    [InlineData("money", "99999999999999999999999999999999.00")]
+    [InlineData("decimal4", "99999999999999999999999999999999.0000")]
+    [InlineData("rate", "99999999999999999999999999999999.00")]
+    public void A_wire_read_failure_message_does_not_repeat_the_input(string kind, string text)
+    {
+        var json = $"\"{text}\"";
+        var ex = Assert.Throws<JsonException>(() => kind switch
+        {
+            "money" => (object)JsonSerializer.Deserialize<Money>(json, Wire.Options),
+            "decimal4" => JsonSerializer.Deserialize<Decimal4>(json, Wire.Options),
+            _ => JsonSerializer.Deserialize<Rate>(json, Wire.Options),
+        });
+
+        Assert.DoesNotContain(text, ex.Message, StringComparison.Ordinal);
+    }
+
     // ---- Invoice --------------------------------------------------------------------------------
 
     [Fact]

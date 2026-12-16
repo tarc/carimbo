@@ -536,7 +536,7 @@ internal sealed record EvalResponse(
                 result.Effort is { } usedEffort ? LlmEfforts.ToWire(usedEffort) : null,
                 result.MaxTokens,
                 result.SchemaSha256,
-                pricingVersion,
+                LlmPricingVersions.Label(answered, pricingVersion),
                 result.ReferenceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 cacheMode,
                 replicateSalt,
@@ -638,17 +638,16 @@ internal sealed record EvalAttempt(
 {
     /// <summary>
     /// What this attempt cost the caller (D-29): zero for a cache hit, for a cache miss that made no provider call and
-    /// for a failure the provider rejected with a 4xx status other than 408 and 499 before any generation, when that was the call's
-    /// only HTTP attempt (D-62), the notional cost for any other answered call (null when unpriced), null for every other failure,
-    /// which may or may not have been billed.
+    /// for a failure whose every HTTP attempt was provably unbilled (never sent, or rejected with a 4xx status other than
+    /// 408 and 499; D-01), the notional cost for any other answered call (null when unpriced), null for every other
+    /// failure, which may or may not have been billed.
     /// </summary>
     public static decimal? IncurredAmount(ExtractionAttempt attempt) =>
         attempt.Outcome is ExtractionOutcome.InfrastructureFailure failure
             ? IncurredCost.Of(
                 attempt.Response,
                 failure.Kind == LlmFailureKind.CacheMiss ? LlmFailureKind.CacheMiss : null,
-                failure.HttpStatus,
-                failure.HttpAttempts)
+                failure.ProvablyUnbilled)
             : IncurredCost.Of(attempt.Response, null);
 
     public static EvalAttempt From(ExtractionAttempt attempt)
@@ -727,30 +726,25 @@ internal sealed record EvalUsage(
 
 /// <summary>
 /// The one rule for what a model call cost the caller (D-29), shared by extraction attempts and decision steps: zero
-/// for a cache hit, for a cache miss that made no provider call and for a failure with a known 4xx status other than
-/// 408 and 499 that ended a call of one HTTP attempt (the provider rejected the request before generating anything, so
-/// it cannot have been billed; D-62; a request timeout or a closed client connection may already have been processed,
-/// and an earlier attempt of a retried call may have been billed, so a 4xx after a retry is unknown), the notional cost
-/// for any other answered call (null when unpriced), null for every other failure (5xx, timeout, connection error,
-/// unknown status), which may or may not have been billed.
+/// for a cache hit, for a cache miss that made no provider call and for a failure whose every HTTP attempt was provably
+/// unbilled (each was never sent, or was rejected with a 4xx status other than 408 and 499, which the provider answers
+/// before generating anything; D-01), the notional cost for any other answered call (null when unpriced), null for every
+/// other failure (5xx and 529, whose billing the provider documentation does not state, a timeout, a mix of attempts
+/// that includes one that may have been billed, no evidence), which may or may not have been billed (D-02, D-03).
 /// </summary>
 internal static class IncurredCost
 {
     /// <param name="response">The answered call, or null when it produced no response.</param>
     /// <param name="failureKind">The failure kind when there was no response; <see cref="LlmFailureKind.CacheMiss"/> counts as free.</param>
-    /// <param name="httpStatus">The HTTP status of the failure when the provider answered with one; 400 to 499 counts as free, except 408 and 499.</param>
-    /// <param name="httpAttempts">
-    /// The HTTP attempts the failed call made. The status is the last attempt's only, so a 4xx is free only when it was
-    /// the single attempt; after a retry an earlier attempt may have been billed (WR-06).
+    /// <param name="provablyUnbilled">
+    /// The failure's <c>ProvablyUnbilled</c> fact: true only when every HTTP attempt of the failed call was provably
+    /// unbilled. The kind and the last status are labels and never decide the cost (D-16).
     /// </param>
-    public static decimal? Of(LlmResponse? response, LlmFailureKind? failureKind, int? httpStatus = null, int httpAttempts = 1)
+    public static decimal? Of(LlmResponse? response, LlmFailureKind? failureKind, bool provablyUnbilled = false)
     {
         if (response is null)
         {
-            return failureKind == LlmFailureKind.CacheMiss
-                || (httpAttempts == 1 && httpStatus is >= 400 and < 500 and not 408 and not 499)
-                ? 0m
-                : null;
+            return failureKind == LlmFailureKind.CacheMiss || provablyUnbilled ? 0m : null;
         }
 
         return response.Cache?.Status == LlmCacheStatus.Hit ? 0m : response.Cost?.AmountUsd;

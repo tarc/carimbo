@@ -1340,6 +1340,34 @@ def test_an_unknown_incurred_cost_is_counted_and_never_summed_as_zero() -> None:
     assert cost_line.endswith(", 1 with unknown incurred cost")
 
 
+def _outage_summary(incurred: str | None) -> dict[str, Any]:
+    truth = _truth()
+    outage = _without_a_model_response(
+        _v3_record(
+            "case-a",
+            None,
+            status="infrastructure_failure",
+            cost=None,
+            incurred=incurred,
+            attempts=[("infrastructure_failure", 0, None)],
+        )
+    )
+    return build_summary([_grade(outage, truth)], {"run_id": "r", "tolerance": TOLERANCE}, None)
+
+
+def test_an_unbilled_infrastructure_failure_is_incurred_zero_and_not_unpriced() -> None:
+    summary = _outage_summary("0.00000000")
+    assert summary["counts"]["infrastructure_failure"] == 1
+    assert summary["totals"]["incurred_cost_usd"] == "0.00000000"
+    assert summary["totals"]["unpriced_incurred_cases"] == 0
+
+
+def test_a_may_be_billed_infrastructure_failure_is_counted_in_unpriced_incurred_cases() -> None:
+    summary = _outage_summary(None)
+    assert summary["counts"]["infrastructure_failure"] == 1
+    assert summary["totals"]["unpriced_incurred_cases"] == 1
+
+
 def test_the_cost_line_is_unchanged_when_every_incurred_cost_is_known() -> None:
     markdown = render_markdown(_replay_summary())
     cost_line = next(line for line in markdown.splitlines() if line.startswith("- cost:"))
@@ -1901,6 +1929,26 @@ def test_a_clean_run_is_not_incomplete(tmp_path: Path) -> None:
     assert summary["incomplete"] is False
     assert summary["incomplete_detail"]["cases_not_run"] == 0
     assert "INCOMPLETE" not in render_markdown(summary)
+
+
+def test_a_run_json_without_the_assumed_breakdown_keys_grades_as_a_clean_run(
+    tmp_path: Path,
+) -> None:
+    # Every published run.json predates assumed_harness_errors and assumed_unknown_calls.
+    run_dir, cases_dir = _good_run(tmp_path)
+    (run_dir / "run.json").write_text(
+        json.dumps(
+            {
+                "case_ids": ["case-a"],
+                "stopped_reason": None,
+                "spent_usd": "0.10",
+                "assumed_usd": "0.25",
+            }
+        ),
+        encoding="utf-8",
+    )
+    summary = grade_run(run_dir, cases_dir, schema_path=SCHEMA)
+    assert summary["incomplete"] is False
 
 
 @pytest.mark.parametrize(

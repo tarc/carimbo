@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using Carimbo.Llm;
@@ -539,6 +540,198 @@ public class AnthropicGatewayTests
     }
 
     [Fact]
+    public async Task A_connection_refused_on_every_attempt_is_recorded_per_attempt_and_provably_unbilled()
+    {
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: Refused()));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.True(ex.HttpAttempts >= 1);
+        Assert.Equal(ex.HttpAttempts, ex.AttemptEvidence.Count);
+        Assert.All(ex.AttemptEvidence, a => Assert.Equal(LlmHttpAttemptEnd.NotSent, a.End));
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    private static HttpRequestException Refused() =>
+        new(HttpRequestError.ConnectionError, "refused", new SocketException((int)SocketError.ConnectionRefused));
+
+    // ---- provably unbilled (D-01, D-02): the attempt-sequence matrix --------------------------------------
+
+    [Fact]
+    public async Task Two_refused_connections_then_a_400_are_provably_unbilled()
+    {
+        var handler = new RecordingHandler(
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(3, ex.HttpAttempts);
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.Equal(
+            [LlmHttpAttemptEnd.NotSent, LlmHttpAttemptEnd.NotSent, LlmHttpAttemptEnd.Responded],
+            ex.AttemptEvidence.Select(a => a.End));
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [InlineData(400, 2, true)]
+    [InlineData(400, 0, true)]
+    [InlineData(404, 0, true)]
+    [InlineData(409, 0, true)]
+    [InlineData(429, 0, true)]
+    [InlineData(408, 0, false)]
+    [InlineData(499, 0, false)]
+    [InlineData(500, 0, false)]
+    [InlineData(503, 0, false)]
+    [InlineData(529, 0, false)]
+    public async Task A_lone_status_is_provably_unbilled_only_for_a_4xx_other_than_408_and_499(int status, int maxRetries, bool expected)
+    {
+        var handler = new RecordingHandler(new ScriptStep((HttpStatusCode)status, ErrorBody, Instant));
+        using var gateway = Gateway(handler, maxRetries);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        var attempt = Assert.Single(ex.AttemptEvidence);
+        Assert.Equal(LlmHttpAttemptEnd.Responded, attempt.End);
+        Assert.Equal(status, attempt.Status);
+        Assert.Equal(expected, ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_429_followed_by_two_500s_is_not_provably_unbilled()
+    {
+        var handler = new RecordingHandler(
+            new ScriptStep((HttpStatusCode)429, ErrorBody, Instant),
+            new ScriptStep(HttpStatusCode.InternalServerError, ErrorBody, Instant));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(3, ex.HttpAttempts);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_timeout_is_not_provably_unbilled()
+    {
+        var timedOut = new TaskCanceledException("timed out", new TimeoutException());
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: timedOut));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(LlmFailureKind.Timeout, ex.Kind);
+        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    // D-71: these four HttpRequestError values mean "failed while connecting, no request byte written".
+    // The first theory pins each of them as never sent and provably unbilled. The second takes every other
+    // member of the enum and pins it as possibly sent and not provably unbilled, so adding any other value
+    // to the handler's list fails it. A value wrongly missing from the list is caught by the first theory.
+    private static readonly HttpRequestError[] NeverSentErrors =
+    [
+        HttpRequestError.NameResolutionError,
+        HttpRequestError.ConnectionError,
+        HttpRequestError.SecureConnectionError,
+        HttpRequestError.ProxyTunnelError,
+    ];
+
+    public static TheoryData<HttpRequestError> NeverSentErrorValues() => ErrorValues(NeverSentErrors);
+
+    public static TheoryData<HttpRequestError> OtherErrorValues() =>
+        ErrorValues(Enum.GetValues<HttpRequestError>().Except(NeverSentErrors));
+
+    private static TheoryData<HttpRequestError> ErrorValues(IEnumerable<HttpRequestError> errors)
+    {
+        var data = new TheoryData<HttpRequestError>();
+        foreach (var error in errors)
+        {
+            data.Add(error);
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(NeverSentErrorValues))]
+    public async Task A_failure_while_connecting_is_never_sent_and_provably_unbilled(HttpRequestError error)
+    {
+        var failure = new HttpRequestException(error, "failed while connecting");
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: failure));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.NotSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.True(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [MemberData(nameof(OtherErrorValues))]
+    public async Task A_failure_after_the_connection_is_established_may_have_been_sent_and_is_not_provably_unbilled(HttpRequestError error)
+    {
+        var failure = new HttpRequestException(error, "failed after connecting");
+        var handler = new RecordingHandler(new ScriptStep(default, string.Empty, Throw: failure));
+        using var gateway = Gateway(handler, maxRetries: 0);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(1, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.MaybeSent, Assert.Single(ex.AttemptEvidence).End);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
+    public async Task A_refused_connection_followed_by_a_timeout_is_not_provably_unbilled()
+    {
+        // D-01: one never-sent attempt does not free the call when another attempt may have reached the provider.
+        var timedOut = new TaskCanceledException("timed out", new TimeoutException());
+        var handler = new RecordingHandler(
+            new ScriptStep(default, string.Empty, Throw: Refused()),
+            new ScriptStep(default, string.Empty, Throw: timedOut));
+        using var gateway = Gateway(handler, maxRetries: 2);
+
+        var ex = await Assert.ThrowsAsync<LlmGatewayException>(() => gateway.CompleteAsync(Request(), Ct));
+
+        Assert.Equal(handler.Attempts, ex.HttpAttempts);
+        Assert.Equal(LlmHttpAttemptEnd.NotSent, ex.AttemptEvidence[0].End);
+        Assert.Contains(ex.AttemptEvidence, a => a.End == LlmHttpAttemptEnd.MaybeSent);
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Theory]
+    [InlineData(400, 1, true)]
+    [InlineData(400, 2, false)]
+    [InlineData(408, 1, false)]
+    [InlineData(499, 1, false)]
+    [InlineData(500, 1, false)]
+    [InlineData(null, 1, false)]
+    public void An_exception_built_without_evidence_keeps_the_status_rule(int? status, int attempts, bool expected)
+    {
+        var ex = new LlmGatewayException(LlmFailureKind.BadRequest, "x", status, httpAttempts: attempts);
+
+        Assert.Empty(ex.AttemptEvidence);
+        Assert.Equal(expected, ex.ProvablyUnbilled);
+        Assert.Equal(expected, LlmGatewayException.ProvablyUnbilledByStatus(status, attempts));
+    }
+
+    [Fact]
+    public void An_empty_evidence_list_is_never_proof()
+    {
+        var ex = new LlmGatewayException(LlmFailureKind.BadRequest, "x", 400, attemptEvidence: []);
+
+        Assert.False(ex.ProvablyUnbilled);
+    }
+
+    [Fact]
     public async Task A_single_rejected_attempt_reports_one_http_attempt()
     {
         var handler = new RecordingHandler(new ScriptStep(HttpStatusCode.BadRequest, ErrorBody));
@@ -590,8 +783,8 @@ public class AnthropicGatewayTests
     [InlineData(500, 2, 3, LlmFailureKind.ServerError)]
     [InlineData(503, 2, 3, LlmFailureKind.ServerError)]
     [InlineData(429, 1, 2, LlmFailureKind.RateLimit)]
-    [InlineData(408, 1, 2, LlmFailureKind.BadRequest)]
-    [InlineData(409, 1, 2, LlmFailureKind.BadRequest)]
+    [InlineData(408, 1, 2, LlmFailureKind.Timeout)]
+    [InlineData(409, 1, 2, LlmFailureKind.ServerError)]
     [InlineData(400, 2, 1, LlmFailureKind.BadRequest)]
     [InlineData(401, 2, 1, LlmFailureKind.Auth)]
     [InlineData(404, 2, 1, LlmFailureKind.BadRequest)]
@@ -1107,8 +1300,12 @@ public class AnthropicGatewayTests
     }
 }
 
-/// <summary>One scripted response: a status, a body and optional extra response headers (for example retry-after-ms).</summary>
-internal sealed record ScriptStep(HttpStatusCode Status, string Body, IReadOnlyDictionary<string, string>? Headers = null);
+/// <summary>
+/// One scripted response: a status, a body and optional extra response headers (for example retry-after-ms). A step with
+/// <paramref name="Throw"/> set throws that exception from the transport instead of answering, which stands in for a
+/// transport failure (the status and body are then unused).
+/// </summary>
+internal sealed record ScriptStep(HttpStatusCode Status, string Body, IReadOnlyDictionary<string, string>? Headers = null, Exception? Throw = null);
 
 /// <summary>
 /// Serves a script of canned responses (the last one repeats), or runs a custom action per request.
@@ -1179,6 +1376,11 @@ internal sealed class RecordingHandler : HttpMessageHandler
         lock (queue)
         {
             step = queue.Count > 0 ? queue.Dequeue() : last ?? throw new InvalidOperationException("no scripted response");
+        }
+
+        if (step.Throw is not null)
+        {
+            throw step.Throw;
         }
 
         var response = new HttpResponseMessage(step.Status)

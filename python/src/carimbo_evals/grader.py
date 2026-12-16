@@ -28,6 +28,7 @@ from pydantic import ValidationError
 from carimbo_evals.ground_truth import invoice_from_xml
 from carimbo_evals.matching import diff_rows, is_within_cent
 from carimbo_evals.normalize import normalize_id, normalize_name, parse_decimal
+from carimbo_evals.paths import SCHEMA_PATH
 from carimbo_evals.repair_effect import first_pass_grade
 from carimbo_evals.slices import render_hazards
 from carimbo_evals.stats import DEFAULT_RESAMPLES
@@ -42,8 +43,7 @@ from carimbo_evals.tags import tag_case
 from carimbo_models.generated import Invoice
 
 DEFAULT_TOLERANCE = Decimal("0.00")
-DEFAULT_SCHEMA_PATH = Path("schema/invoice.schema.json")
-_REPO_SCHEMA_PATH = Path(__file__).resolve().parents[3] / "schema" / "invoice.schema.json"
+DEFAULT_SCHEMA_PATH = SCHEMA_PATH
 
 # Fields graded as list lengths: the number of items and of installments.
 _COUNT_FIELDS = {"item_count": "items", "installment_count": "installments"}
@@ -516,7 +516,7 @@ def grade_case(
     graded["correct"] = status == "success" and not graded["wrong"]
     predicted = parse_decimal(_get(invoice, "totals.invoice_total"))
     graded["total_delta"] = None if predicted is None else str(predicted - truth.invoice_total)
-    checker = validator or load_schema_validator(_REPO_SCHEMA_PATH)
+    checker = validator or load_schema_validator(DEFAULT_SCHEMA_PATH)
     graded["schema_valid_jsonschema"], graded["schema_valid_pydantic"] = _schema_grades(
         outcome.get("raw_output"), checker
     )

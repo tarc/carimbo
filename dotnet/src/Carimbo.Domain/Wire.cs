@@ -33,7 +33,7 @@ public readonly record struct Money(decimal Amount)
         // NumberStyles below do not allow trailing white space, so such input still throws.
         if (!WireFormat.IsMatch(text))
         {
-            throw new FormatException($"'{text}' is not a monetary amount with two decimal places and a '.' separator.");
+            throw new FormatException("The value is not a monetary amount with two decimal places and a '.' separator.");
         }
 
         // TryParse, not Parse: the pattern has no length bound, so a model-controlled amount can
@@ -45,7 +45,7 @@ public readonly record struct Money(decimal Amount)
                 CultureInfo.InvariantCulture,
                 out var amount))
         {
-            throw new FormatException($"'{text}' is not a monetary amount that fits in a decimal.");
+            throw new FormatException("The value is not a monetary amount that fits in a decimal.");
         }
 
         return new Money(amount);
@@ -117,12 +117,12 @@ public readonly record struct Decimal4(decimal Amount)
 
         if (!WireFormat.IsMatch(text))
         {
-            throw new FormatException($"'{text}' is not a decimal with four decimal places and a '.' separator.");
+            throw new FormatException("The value is not a decimal with four decimal places and a '.' separator.");
         }
 
         if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
         {
-            throw new FormatException($"'{text}' is not a decimal that fits in a decimal.");
+            throw new FormatException("The value is not a decimal that fits in a decimal.");
         }
 
         return new Decimal4(amount);
@@ -179,12 +179,12 @@ public readonly record struct Rate(decimal Amount)
 
         if (!WireFormat.IsMatch(text))
         {
-            throw new FormatException($"'{text}' is not a rate with two decimal places and a '.' separator.");
+            throw new FormatException("The value is not a rate with two decimal places and a '.' separator.");
         }
 
         if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
         {
-            throw new FormatException($"'{text}' is not a rate that fits in a decimal.");
+            throw new FormatException("The value is not a rate that fits in a decimal.");
         }
 
         return new Rate(amount);

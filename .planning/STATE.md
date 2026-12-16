@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 10
-current_phase_name: Pipeline findings
+current_phase: 11
+current_phase_name: Agent findings and closeout
 status: planning
-stopped_at: Phase 09 complete, ready to plan Phase 10
-last_updated: "2026-12-14T16:21:20.858Z"
-last_activity: 2026-12-14
-last_activity_desc: "Phase 09 shipped as PR #20"
-state_head: 1a447cc3bc3a5fbd1a12724bf2c80f8178d58353
+stopped_at: Phase 10 complete, ready to plan Phase 11
+last_updated: "2026-12-16T17:47:47.682Z"
+last_activity: 2026-12-16
+last_activity_desc: "Phase 10 shipped as PR #21"
+state_head: 4ef59e33b34e9d9794d3889a88a0a897442945d2
 progress:
   total_phases: 4
-  completed_phases: 10
-  total_plans: 17
-  completed_plans: 17
+  completed_phases: 11
+  total_plans: 28
+  completed_plans: 28
   percent: 100
 ---
 
@@ -22,17 +22,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-14)
+See: .planning/PROJECT.md (updated 2026-12-15)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 10 — Pipeline findings
+**Current focus:** Phase 11 — Agent findings and closeout
 
 ## Current Position
 
-Phase: 10 — Pipeline findings
+Phase: 11 — Agent findings and closeout
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-14 -- Phase 09 shipped as PR #20
+Last activity: 2026-12-16 - Completed quick task 261216-ogs: Fix CI-failing resume help tests: strip Rich box-drawing characters before flattening help output
 
 Progress: [██████████] 100%
 
@@ -40,7 +40,7 @@ Progress: [██████████] 100%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 131
+- Total plans completed: 142
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -58,6 +58,7 @@ Progress: [██████████] 100%
 | 07 | 15 | - | - |
 | 08 | 10 | - | - |
 | 09 | 7 | - | - |
+| 10 | 11 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -199,6 +200,17 @@ Progress: [██████████] 100%
 | Phase 09 P05 | 10 min | 2 tasks | 6 files |
 | Phase 09 P06 | 20 min | 2 tasks | 6 files |
 | Phase 09 P07 | 8 min | 2 tasks | 4 files |
+| Phase 10 P01 | 30 min | 2 tasks | 4 files |
+| Phase 10 P02 | 30 min | 2 tasks | 4 files |
+| Phase 10 P03 | 25min | 2 tasks | 5 files |
+| Phase 10 P04 | 40 min | 2 tasks | 6 files |
+| Phase 10 P05 | 25 min | 2 tasks | 9 files |
+| Phase 10 P06 | 45 min | 2 tasks | 3 files |
+| Phase 10 P11 | 15 min | 2 tasks | 4 files |
+| Phase 10 P07 | 25 min | 2 tasks | 9 files |
+| Phase 10 P08 | 20min | 2 tasks | 7 files |
+| Phase 10 P09 | 25 min | 2 tasks | 7 files |
+| Phase 10 P10 | 45 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -405,16 +417,27 @@ Recent decisions affecting current work:
 - [Phase 09]: IN-06: barcode_readable is constant in 7 of the 8 rendering and severity slices of the twins; IN-07: blur slices at n = 5 neither establish severe as hard but readable nor show mild and severe indistinguishable
 - [Phase 09]: 09-06: Phase 9 README figures copied from D-70; Status row stays In progress and no Phase 9 verification bullet until the ROADMAP completion after verification
 - [Phase 09]: Plan 09-07: D-70 corrected in place (not superseded) because it had not reached origin/main; no figure or rule changed; reading guide records the correction
+- [Phase 10]: 10-01: ProvablyUnbilled is true only when every HTTP attempt was never sent (connection-establishment HttpRequestError) or got a 4xx other than 408 and 499; 5xx and 529 stay unknown (D-02)
+- [Phase 10]: 10-02: traces variable assigned to OtlpExporterOptions.Endpoint only when it wins (AddOtlpExporter() 1.19.1 reads only the generic variable); every set endpoint variable validated, errors name the variable never the value (D-23, D-24)
+- [Phase 10]: 10-02: DecorateGateway re-registers the original ILlmGateway under key carimbo:inner-gateway with the same kind and lifetime so the container disposes a gateway it created and never a supplied instance (D-22, D-20)
+- [Phase 10]: 10-03: only priced answered attempts count for effective.pricing_version; unpriced answers fall back to the host table (D-08 as written)
+- [Phase 10]: 10-03: pricing label stays a string: one version, or mixed: plus ordinal-sorted distinct versions joined by commas (D-07, D-09)
+- [Phase 10]: 10-04: reported assumed_usd is the close-time tally_records (order-independent); dispatch and the cost-cap stop read the running total; each unknown call and possibly-paid harness error is charged max(reserve_usd, largest)
+- [Phase 10]: IN-05 closes with the validator rule AMOUNT_NEGATIVE (error, appended after every existing finding) instead of a schema change: Patterns.Money, schemas, prompt extract-003, repair-001 and cache keys are untouched; the repair turn gets a fixed value-free sentence
+- [Phase 10]: The D-12 zero-negative scan (fixtures 805, results 405, contract 29, .cache/llm 663 answers, 0 negatives) is kept as python/tests/test_negative_amounts.py; CARIMBO_NEGSCAN_CACHE_DIR names the mutable local cache
+- [Phase 10]: Wire.cs parse FormatException messages (Money, Decimal4, Rate; format and overflow branch) say what was expected and never the failed text (IN-09, D-18)
+- [Phase 10]: 10-06: recipe arguments are [arg(pattern)]-checked positionals; just refuses a malformed value with exit 1 before any body runs, and test_justfile_args.py guards it in py-check
+- [Phase 10]: 10-11: CI actions pinned to commit SHAs with # vX.Y.Z comments, setup-just pinned to just-version 1.58.0, guarded by python/tests/test_workflow_pins.py in py-check; .env.example exempted in .gitignore
+- [Phase 10]: 10-07: IncurredCost.Of keys on the failure's ProvablyUnbilled bool (cache miss or every attempt provably unbilled is US$0, else unknown); InfrastructureFailure and AgentFailure carry the bool in place of HttpAttempts, nothing new on the wire
+- [Phase 10]: A --base-url is accepted only as https to any host or http to 127.0.0.1, ::1 or localhost; no override flag (D-13)
+- [Phase 10]: Committed-input defaults (schema, data/skeleton, data/dataset, data/decision) are anchored to the repo root in carimbo_evals.paths; evals/ roots stay cwd-relative (D-14)
+- [Phase 10]: D-71 records that the Anthropic pages checked are silent on billing a 529 or 5xx from the Messages API, so they stay unknown, and that D-62's free-4xx rule is a reasoned decision, not a documented one (plan 10-09)
+- [Phase 10]: D-71 records the D-04 reading: reported assumed_usd is the close-time two-pass tally_records, dispatch reads the running total, the reserve is the floor of max(reserve_usd, largest); AddOtlpExporter() 1.19.1 reads only the generic endpoint variable, so the earlier traces-variable claim was wrong (plan 10-09)
+- [Phase 10]: README keeps the Phase 10 Status row at In progress and adds no verification bullet; the phase-completion step writes both with the ROADMAP completion
 
 ### Pending Todos
 
-- [2026-12-03] [general] Phase 1 open review info findings IN-01 to IN-09 — [todo file](.planning/todos/pending/2026-12-03-phase-1-open-review-info-findings-in-01-to-in-09.md)
-- [2026-12-03] [general] Phase 2 WR-04: infrastructure failures with no answered attempt consume cost-cap reserve — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-04-infrastructure-failures-with-no-answered-attem.md)
-- [2026-12-03] [general] Phase 2 WR-05: cost-accounting decorator never disposes the inner gateway — [todo file](.planning/todos/pending/2026-12-03-phase-2-wr-05-cost-accounting-decorator-never-disposes-the-i.md)
 - [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
-- [2026-12-03] [general] Phase 3 open review info findings IN-01 to IN-03 — [todo file](.planning/todos/pending/2026-12-03-phase-3-open-review-info-findings-in-01-to-in-03.md)
-- [2026-12-03] [general] Phase 3 WR-02: exporter switch reads only OTEL_EXPORTER_OTLP_ENDPOINT — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-02-exporter-switch-reads-only-otel-exporter-otlp.md)
-- [2026-12-03] [general] Phase 3 WR-04: cache replay labelled with the current pricing version — [todo file](.planning/todos/pending/2026-12-03-phase-3-wr-04-cache-replay-labelled-with-the-current-pricing.md)
 
 ### Blockers/Concerns
 
@@ -433,6 +456,7 @@ Recent decisions affecting current work:
 - [v1.0 close]: The still-open review findings of Phases 1 to 4 and 3.1 listed above are captured as 16 todos in `.planning/todos/pending/` (quick 261203-wao) and deferred at the close (Deferred Items below).
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 - [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
+- [Phase 10]: Phase 2 WR-04 and WR-05, Phase 3 WR-02 and WR-04, Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 are fixed (D-71; ledgers open 0 / 0 / 0 / 0 for Phases 1 to 4), so the Phase 2 and 03 lines above are settled. Phase 10's own review (10-REVIEW-DISPOSITION.md) has 4 open findings: WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`, which would leak a machine path if such a run were published), WR-02 (no `timeout-minutes` on the three required `ci.yml` jobs), IN-01 (reported spent plus assumed can exceed the cap the running total was checked against) and IN-02 (the never-sent rule is unit-tested for one of its four connection errors). A 529 or 5xx outage still ends a run on `cost_cap`, because the provider documentation is silent on billing it (D-71).
 
 ### Quick Tasks Completed
 
@@ -454,6 +478,7 @@ Recent decisions affecting current work:
 | 261203-upp | Fix five open review warnings (04 WR-01, 01 WR-04, 03 WR-01, 03 WR-05, 02 WR-06) and the usd8 zero format | 2026-12-03 | 01b2511 | [261203-upp-fix-five-open-review-warnings-and-the-us](./quick/261203-upp-fix-five-open-review-warnings-and-the-us/) |
 | 261203-vbz | Mark seven fixed review findings in the phase 1 to 4 disposition ledgers | 2026-12-03 | 5f08e58 | [261203-vbz-mark-seven-fixed-review-findings-in-the-](./quick/261203-vbz-mark-seven-fixed-review-findings-in-the-/) |
 | 261203-wao | Capture the 57 open review findings of phases 1 to 4 and 3.1 as 16 todos; resolve the Phase 7 usd8 deferred item | 2026-12-03 | 82a4707 | [261203-wao-capture-the-57-open-review-findings-of-p](./quick/261203-wao-capture-the-57-open-review-findings-of-p/) |
+| 261216-ogs | Fix CI-failing resume help tests: strip Rich box-drawing characters before flattening help output | 2026-12-16 | 4ef59e3 | [261216-ogs-fix-ci-failing-resume-help-tests-strip-r](./quick/261216-ogs-fix-ci-failing-resume-help-tests-strip-r/) |
 
 ### Roadmap Evolution
 
@@ -487,12 +512,14 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-14T14:06:33.889Z
-Stopped at: Phase 09 complete, ready to plan Phase 10
+Last session: 2026-12-15
+Stopped at: Phase 10 complete, ready to plan Phase 11
 Resume file: None
 
 ## Operator Next Steps
 
-- Ship Phase 8 with /gsd-ship 8 (pull request from `gsd/phase-08-grader-and-test-findings` into main, merge commit once CI is green)
-- After the merge, create the Phase 9 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-09-generator-findings origin/main`
-- Discuss Phase 9 with /gsd-discuss-phase 9, then plan it with /gsd-plan-phase 9
+- Settle Phase 10's four open review findings (10-REVIEW-DISPOSITION.md): fix them with /gsd-code-review 10 --fix, or record each as won't-fix with a reason, before or within Phase 11 (milestone goal: every ledger at open 0)
+- Optionally run /gsd-verify-work 10 for UAT of the README Phase 10 section (Phases 8 and 9 had one)
+- Ship Phase 10 with /gsd-ship 10 (pull request from `gsd/phase-10-pipeline-findings` into main, merge commit once CI is green; the SHA-pinned actions and just 1.58.0 run on GitHub for the first time there)
+- After the merge, create the Phase 11 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-11-agent-findings-and-closeout origin/main`
+- Discuss Phase 11 with /gsd-discuss-phase 11, then plan it with /gsd-plan-phase 11

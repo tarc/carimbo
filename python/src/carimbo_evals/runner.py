@@ -26,6 +26,7 @@ from typing import Any
 import httpx2
 
 from carimbo_evals.money import parse_cost
+from carimbo_evals.paths import recorded_dir
 
 RECORD_VERSION = 3
 CONTRACT_VERSION = "4"
@@ -99,9 +100,18 @@ class RunReport:
     whole run, earlier invocations included: what the provider was actually paid, zero for a cache
     replay. ``notional_usd`` is what the same calls cost when first made (a replay reports the
     original cost), so a replay shows spent 0 beside a positive notional cost. Unpriced cases are
-    counted in ``unpriced_cases``, not in either total. ``assumed_usd`` is the reserve charged
-    against the cap for unpriced completions and for harness errors that may have reached the
-    provider; it is never part of ``spent_usd``.
+    counted in ``unpriced_cases``, not in either total. ``assumed_usd`` is what is charged against
+    the cap for the calls of unknown cost and for the harness errors that may have reached the
+    provider: ``max(reserve_usd, largest)`` each, where ``largest`` is the largest known case cost
+    over every record the run charges; it is never part of ``spent_usd``.
+    ``assumed_harness_errors`` and ``assumed_unknown_calls`` count the records that make up
+    ``assumed_usd``.
+
+    ``assumed_usd`` and its two counts are computed once, when dispatch has ended, by
+    ``tally_records`` over every record the run charges, so they do not depend on record order.
+    Dispatch and the cost-cap stop read the running total instead, whose bound covers only the
+    records seen so far; the reported amount can therefore exceed what dispatch counted when it
+    decided.
     """
 
     run_id: str
@@ -113,6 +123,8 @@ class RunReport:
     stopped_reason: str | None = None
     skipped: int = 0
     notional_usd: Decimal = Decimal(0)
+    assumed_harness_errors: int = 0
+    assumed_unknown_calls: int = 0
 
 
 def discover_cases(cases_dir: Path) -> list[CaseRef]:
@@ -313,7 +325,7 @@ EXTRACTION_SPEC = RunSpec(
     timeout_s=2700.0,
     payload=_extraction_payload,
     request_info=_extraction_request_info,
-    cases_dir=lambda cases: str(cases[0].pdf_path.parent) if cases else None,
+    cases_dir=lambda cases: recorded_dir(cases[0].pdf_path.parent) if cases else None,
 )
 
 DECISION_SPEC = RunSpec(
@@ -325,7 +337,7 @@ DECISION_SPEC = RunSpec(
     timeout_s=5400.0,
     payload=_decision_payload,
     request_info=_decision_request_info,
-    cases_dir=lambda cases: str(cases[0].case_path.parent.parent) if cases else None,
+    cases_dir=lambda cases: recorded_dir(cases[0].case_path.parent.parent) if cases else None,
 )
 
 
@@ -409,6 +421,105 @@ def may_have_reached_provider(record: dict[str, Any]) -> bool:
     if status in NO_PROVIDER_CALL_STATUSES:
         return False
     return not (status is None and http.get("error_type") in UNSENT_ERROR_TYPES)
+
+
+@dataclass(frozen=True)
+class _RecordReading:
+    """What one completed record contributes, before any reserve is charged."""
+
+    notional: Decimal
+    spent: Decimal
+    # The record's known cost, the figure ``largest`` is taken over; None when nothing is known.
+    known: Decimal | None
+    unpriced: bool
+    unknown_calls: int
+
+
+def _read_completed(record: dict[str, Any]) -> _RecordReading:
+    """Read one completed record: notional cost, known spend, unpriced and unknown calls.
+
+    ``incurred_cost_usd`` wins when the key is present, null included (unknown); records of
+    contract 2 have no such key and are read on ``cost_usd``. A case-level incurred cost of zero
+    (an unbilled outage) is a known cost: spend 0, not unpriced, nothing assumed.
+    """
+    response = record.get("response")
+    response = response if isinstance(response, dict) else {}
+    notional = parse_cost(response.get("cost_usd")) or Decimal(0)
+    cost = parse_cost(
+        response["incurred_cost_usd"]
+        if "incurred_cost_usd" in response
+        else response.get("cost_usd")
+    )
+    if cost is not None:
+        return _RecordReading(notional, cost, cost, False, 0)
+    if "incurred_cost_usd" not in response:
+        return _RecordReading(notional, Decimal(0), None, True, 1)
+    # WR-01: the case-level incurred cost is null as soon as one call's is, so a call the model
+    # billed and answered earlier in the same case would vanish from the spend. Count every call
+    # whose own incurred cost is known as spend, and charge only the calls whose cost is unknown
+    # (once at least, whatever the call list shows).
+    known = Decimal(0)
+    unknown = 0
+    for call in _calls(response):
+        amount = parse_cost(call.get("incurred_cost_usd"))
+        if amount is None:
+            unknown += 1
+        else:
+            known += amount
+    return _RecordReading(notional, known, known, True, max(unknown, 1))
+
+
+@dataclass(frozen=True)
+class RecordTally:
+    """The totals over a set of run records (see ``tally_records``)."""
+
+    spent: Decimal = Decimal(0)
+    notional: Decimal = Decimal(0)
+    assumed: Decimal = Decimal(0)
+    largest: Decimal = Decimal(0)
+    unpriced: int = 0
+    assumed_harness_errors: int = 0
+    assumed_unknown_calls: int = 0
+
+
+def tally_records(records: Sequence[dict[str, Any]], reserve_usd: Decimal) -> RecordTally:
+    """Total spend and assumed money over ``records``, whatever their order (D-04).
+
+    Pass one accounts the completed records and finds ``largest``, the largest known case cost.
+    Pass two charges ``max(reserve_usd, largest)`` for each unknown call of a completed record and
+    for each harness-error record that ``may_have_reached_provider``. The result depends only on
+    which records are given. The runner calls it for the reported totals when dispatch has ended
+    and to seed a resume; mid-run dispatch decisions use a running total instead.
+    """
+    spent = Decimal(0)
+    notional = Decimal(0)
+    largest = Decimal(0)
+    unpriced = 0
+    unknown_calls = 0
+    harness_errors = 0
+    for record in records:
+        if record.get("status") == "completed":
+            reading = _read_completed(record)
+            notional += reading.notional
+            spent += reading.spent
+            if reading.known is not None:
+                largest = max(largest, reading.known)
+            unpriced += reading.unpriced
+            unknown_calls += reading.unknown_calls
+        elif may_have_reached_provider(record):
+            harness_errors += 1
+    charges = unknown_calls + harness_errors
+    # A run with nothing to charge reports a plain zero, not a scaled one.
+    assumed = max(reserve_usd, largest) * charges if charges else Decimal(0)
+    return RecordTally(
+        spent=spent,
+        notional=notional,
+        assumed=assumed,
+        largest=largest,
+        unpriced=unpriced,
+        assumed_harness_errors=harness_errors,
+        assumed_unknown_calls=unknown_calls,
+    )
 
 
 def _load_existing(cases_path: Path) -> tuple[list[dict[str, Any]], int]:
@@ -548,18 +659,26 @@ async def run_cases(
     """Run every case against the endpoint, appending one JSONL record per case.
 
     Dispatch is sequential in case order with at most ``concurrency`` requests in flight. Before
-    each dispatch the runner computes ``reserve = max(reserve_usd, largest cost seen so far)`` and
-    dispatches only while ``spent + reserve <= max_cost_usd``; otherwise it stops dispatching, lets
-    in-flight requests finish and reports ``stopped_reason="cost_cap"``. The cap bounds recorded
-    plus assumed spend, and recorded spend is the response's ``incurred_cost_usd`` (``cost_usd``
-    for a record that has none), so replaying cached cases never stops at the cap while their
-    notional cost is still reported as ``notional_usd`` (D-29). A completed case whose incurred
-    cost is null is counted in ``unpriced_cases``: the incurred cost of each of its calls that has
-    one is recorded as spend (WR-01) and each call without one is assumed to have cost
-    ``reserve_usd`` (at least one reserve per case). The same reserve is charged for every harness
-    error that ``may_have_reached_provider`` (the endpoint may have called the model before
-    failing). Assumed amounts are reported as ``assumed_usd`` and never as spend. In-flight
+    each dispatch the runner computes ``bound = max(reserve_usd, largest cost seen so far)`` and
+    dispatches only while ``spent + assumed + bound <= max_cost_usd``; otherwise it stops
+    dispatching, lets in-flight requests finish and reports ``stopped_reason="cost_cap"``. The
+    cap bounds recorded plus assumed spend, and recorded spend is the response's
+    ``incurred_cost_usd`` (``cost_usd`` for a record that has none), so replaying cached cases
+    never stops at the cap while their notional cost is still reported as ``notional_usd`` (D-29).
+    A case whose incurred cost is ``"0.00000000"`` (an unbilled outage) is known spend of zero. A
+    completed case whose incurred cost is null is counted in ``unpriced_cases``: the incurred cost
+    of each of its calls that has one is recorded as spend (WR-01) and each call without one is
+    assumed to have cost ``bound`` (at least one call per case). The same bound is charged for
+    every harness error that ``may_have_reached_provider`` (the endpoint may have called the model
+    before failing). Assumed amounts are reported as ``assumed_usd`` and never as spend. In-flight
     requests can overshoot the cap by at most ``concurrency * largest case cost``.
+
+    Dispatch and the cost-cap stop read the running total, whose bound covers only the records
+    seen so far (a live run cannot know a later completion's cost). The reported ``assumed_usd``
+    and its two counts are computed when dispatch has ended by ``tally_records`` over every record
+    the run charges, so they do not depend on record order and a fresh run and a resume of the same
+    ``cases.jsonl`` report the same amount; the reported amount can therefore exceed what dispatch
+    counted when it decided, and the close-time total never feeds a dispatch decision.
 
     Without ``resume`` a non-empty ``cases.jsonl`` is refused (``FileExistsError``) so a case can
     never get a second record by accident. With ``resume`` completed cases are skipped (their cost
@@ -605,64 +724,10 @@ async def run_cases(
         _require_same_overrides(cases_path, existing, overrides, case_overrides)
 
     started_at = _now()
-    spent = Decimal(0)
-    notional = Decimal(0)  # what the same calls cost when first made; not what this run paid
-    assumed = Decimal(0)  # reserve charged for unpriced or possibly-paid cases; not spend
-    largest = Decimal(0)
-    unpriced = 0
     completed = 0
     harness_errors = 0
     skipped = 0
     stopped_reason: str | None = None
-
-    def account(record: dict[str, Any]) -> None:
-        nonlocal spent, notional, assumed, largest, unpriced
-        response = record.get("response")
-        response = response if isinstance(response, dict) else {}
-        notional_cost = parse_cost(response.get("cost_usd"))
-        if notional_cost is not None:
-            notional += notional_cost
-        # incurred_cost_usd wins when the key is present, null included (unknown: charged the
-        # reserve); records of contract 2 have no such key and are accounted on cost_usd.
-        cost = parse_cost(
-            response["incurred_cost_usd"]
-            if "incurred_cost_usd" in response
-            else response.get("cost_usd")
-        )
-        if cost is not None:
-            spent += cost
-            largest = max(largest, cost)
-            return
-        unpriced += 1
-        if "incurred_cost_usd" not in response:
-            assumed += reserve_usd
-            return
-        # WR-01: the case-level incurred cost is null as soon as one call's is, so a call the model
-        # billed and answered earlier in the same case would vanish from the spend. Count every
-        # call whose own incurred cost is known as spend, and charge the reserve only for the calls
-        # whose cost is unknown (once at least, whatever the call list shows).
-        known = Decimal(0)
-        unknown = 0
-        for call in _calls(response):
-            amount = parse_cost(call.get("incurred_cost_usd"))
-            if amount is None:
-                unknown += 1
-            else:
-                known += amount
-        spent += known
-        largest = max(largest, known)
-        assumed += reserve_usd * max(unknown, 1)
-
-    def charge_harness_error(record: dict[str, Any]) -> None:
-        nonlocal assumed
-        if may_have_reached_provider(record):
-            assumed += reserve_usd
-
-    def charge(record: dict[str, Any]) -> None:
-        if record.get("status") == "completed":
-            account(record)
-        else:
-            charge_harness_error(record)
 
     last_by_case = {record["case_id"]: record for record in existing}
     selected_ids = {case.case_id for case in cases}
@@ -673,9 +738,36 @@ async def run_cases(
             skipped += 1
         else:
             to_run.append(case)
-    for record in existing:
-        if record["case_id"] in selected_ids:
-            charge(record)
+    # Every record the run charges: the earlier records of the selected cases, then each record
+    # ``one`` appends. The running totals below start from the tally of the earlier ones.
+    charged = [record for record in existing if record["case_id"] in selected_ids]
+    seed = tally_records(charged, reserve_usd)
+    spent = seed.spent
+    notional = seed.notional  # what the same calls cost when first made; not what this run paid
+    assumed = seed.assumed  # charged for unknown calls and possibly-paid cases; not spend
+    largest = seed.largest
+    unpriced = seed.unpriced
+    assumed_errors = seed.assumed_harness_errors
+    assumed_calls = seed.assumed_unknown_calls
+
+    def bound() -> Decimal:
+        return max(reserve_usd, largest)
+
+    def charge(record: dict[str, Any]) -> None:
+        """Add one new record to the running totals dispatch reads."""
+        nonlocal spent, notional, assumed, largest, unpriced, assumed_errors, assumed_calls
+        if record.get("status") == "completed":
+            reading = _read_completed(record)
+            notional += reading.notional
+            spent += reading.spent
+            if reading.known is not None:
+                largest = max(largest, reading.known)
+            unpriced += reading.unpriced
+            assumed += bound() * reading.unknown_calls
+            assumed_calls += reading.unknown_calls
+        elif may_have_reached_provider(record):
+            assumed += bound()
+            assumed_errors += 1
 
     run_json_path = out_dir / "run.json"
     case_ids = [case.case_id for case in cases]
@@ -686,7 +778,7 @@ async def run_cases(
             *case_ids,
         ]
 
-    def write_run_json(stop: str | None, finished_at: str | None) -> None:
+    def write_run_json(stop: str | None, finished_at: str | None, totals: RecordTally) -> None:
         _write_json_atomic(
             run_json_path,
             {
@@ -699,10 +791,12 @@ async def run_cases(
                 "overrides": overrides,
                 "max_cost_usd": str(max_cost_usd),
                 # "f" format: a Decimal sum of zeros with a scale would print as 0E-8.
-                "spent_usd": format(spent, "f"),
-                "notional_usd": format(notional, "f"),
-                "assumed_usd": format(assumed, "f"),
-                "unpriced_cases": unpriced,
+                "spent_usd": format(totals.spent, "f"),
+                "notional_usd": format(totals.notional, "f"),
+                "assumed_usd": format(totals.assumed, "f"),
+                "assumed_harness_errors": totals.assumed_harness_errors,
+                "assumed_unknown_calls": totals.assumed_unknown_calls,
+                "unpriced_cases": totals.unpriced,
                 "stopped_reason": stop,
                 "completed": completed,
                 "harness_errors": harness_errors,
@@ -713,7 +807,11 @@ async def run_cases(
         )
 
     _drop_torn_tail(cases_path, torn_tail)
-    write_run_json(STOPPED_IN_PROGRESS, None)
+    write_run_json(
+        STOPPED_IN_PROGRESS,
+        None,
+        RecordTally(spent, notional, assumed, largest, unpriced, assumed_errors, assumed_calls),
+    )
 
     in_flight: set[asyncio.Task[None]] = set()
 
@@ -734,12 +832,12 @@ async def run_cases(
             # cancellation can never leave a partial line.
             sink.write(json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n")
             sink.flush()
+            charged.append(record)
             if record["status"] == "completed":
                 completed += 1
-                account(record)
             else:
                 harness_errors += 1
-                charge_harness_error(record)
+            charge(record)
             if on_record is not None:
                 on_record(record)
 
@@ -756,8 +854,7 @@ async def run_cases(
                         in_flight -= done
                         for finished in done:
                             finished.result()
-                    reserve = max(reserve_usd, largest)
-                    if spent + assumed + reserve > max_cost_usd:
+                    if spent + assumed + bound() > max_cost_usd:
                         stopped_reason = STOPPED_COST_CAP
                         break
                     in_flight.add(asyncio.create_task(one(case)))
@@ -773,16 +870,20 @@ async def run_cases(
                     with contextlib.suppress(asyncio.CancelledError):
                         await task
 
+    # Dispatch has ended: the reported totals are the order-independent tally of every record.
+    final = tally_records(charged, reserve_usd)
     report = RunReport(
         run_id=run_id,
         completed=completed,
         harness_errors=harness_errors,
-        spent_usd=spent,
-        assumed_usd=assumed,
-        unpriced_cases=unpriced,
+        spent_usd=final.spent,
+        assumed_usd=final.assumed,
+        unpriced_cases=final.unpriced,
         stopped_reason=stopped_reason,
         skipped=skipped,
-        notional_usd=notional,
+        notional_usd=final.notional,
+        assumed_harness_errors=final.assumed_harness_errors,
+        assumed_unknown_calls=final.assumed_unknown_calls,
     )
-    write_run_json(stopped_reason, _now())
+    write_run_json(stopped_reason, _now(), final)
     return report

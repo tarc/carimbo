@@ -113,7 +113,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             catch (LlmGatewayException ex)
             {
                 // Any gateway failure, a cache_miss included, is a typed failure with no decision (user decision 1).
-                var failure = new AgentFailure(SnakeCase(ex.Kind), ex.HttpStatus, ex.RequestId, ex.Message, ex.HttpAttempts);
+                var failure = new AgentFailure(SnakeCase(ex.Kind), ex.HttpStatus, ex.RequestId, ex.Message, ex.ProvablyUnbilled);
                 steps.Add(new AgentStep(index, null, failure, []));
                 return Typed(AgentStatus.InfrastructureFailure, failure, null, steps, model, toolsSha256);
             }

@@ -6,6 +6,7 @@ import asyncio
 import functools
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
@@ -574,6 +575,60 @@ async def test_a_null_incurred_cost_charges_the_reserve_and_counts_unpriced(
     assert report.spent_usd == Decimal(0)
 
 
+def _decision_outage(incurred: str | None) -> Callable[[str], dict[str, Any]]:
+    """Bodies of a provider outage: every step failed, billed ``incurred`` or unknown."""
+
+    def body(case_id: str) -> dict[str, Any]:
+        response = decision_body(case_id, cost="0.01000000", incurred=incurred)
+        response["outcome"]["status"] = "infrastructure_failure"
+        for step in response["steps"]:
+            step["incurred_cost_usd"] = incurred
+        return response
+
+    return body
+
+
+async def test_an_unbilled_decision_outage_adds_no_spend_assumed_money_or_cap_stop(
+    tmp_path: Path,
+) -> None:
+    cases = _make_decision_cases(tmp_path / "decision", 4)
+    report = await _run(
+        tmp_path,
+        cases,
+        _transport(_decision_outage("0.00000000")),
+        concurrency=1,
+        max_cost_usd=Decimal("0.30"),
+        reserve_usd=Decimal("0.25"),
+    )
+    assert report.completed == 4
+    assert report.stopped_reason is None
+    assert report.spent_usd == Decimal(0)
+    assert report.unpriced_cases == 0
+    assert report.assumed_usd == Decimal(0)
+    assert (report.assumed_harness_errors, report.assumed_unknown_calls) == (0, 0)
+
+
+async def test_a_may_be_billed_decision_outage_charges_the_bound_and_stops_on_the_cap(
+    tmp_path: Path,
+) -> None:
+    cases = _make_decision_cases(tmp_path / "decision", 4)
+    seen: list[dict[str, Any]] = []
+    report = await _run(
+        tmp_path,
+        cases,
+        _transport(_decision_outage(None), seen=seen),
+        concurrency=1,
+        max_cost_usd=Decimal("0.30"),
+        reserve_usd=Decimal("0.25"),
+    )
+    # The first case holds two unknown steps: 0.50 assumed, so the second dispatch is refused.
+    assert [s["body"]["case_id"] for s in seen] == ["dc-001"]
+    assert report.stopped_reason == "cost_cap"
+    assert report.unpriced_cases == 1
+    assert report.assumed_unknown_calls == 2
+    assert report.assumed_usd == Decimal("0.50")
+
+
 async def test_a_server_error_is_charged_the_reserve_and_a_rejection_is_not(
     tmp_path: Path,
 ) -> None:
@@ -791,6 +846,25 @@ def test_cli_has_no_prompt_version_or_max_repairs_options() -> None:
     assert "--max-repairs" not in result.output
     for option in ("--cache-mode", "--replicate-salt", "--model", "--case", "--resume"):
         assert option in result.output
+
+
+def test_the_decisions_resume_help_says_how_assumed_money_is_rebuilt() -> None:
+    env = {"NO_COLOR": "1", "COLUMNS": "400", "TERM": "dumb"}
+    result = CliRunner().invoke(app, ["decisions", "--help"], env=env)
+    assert result.exit_code == 0
+    # Rich draws the help inside panels; when it wraps (80 columns under GitHub Actions, which
+    # ignores COLUMNS) a border can fall inside a phrase, so blank U+2500-U+257F before flattening.
+    flat = " ".join(re.sub(r"[\u2500-\u257f]", " ", result.output).split())
+    assert "rebuilt from every earlier record in cases.jsonl" in flat
+    assert "a fresh run directory starts from zero" in flat
+
+
+def test_the_decisions_run_line_shows_the_assumed_breakdown(
+    decisions_cli: Callable[..., Any],
+) -> None:
+    result = decisions_cli(_transport(), "--case", "dc-001")
+    assert result.exit_code == 0, result.output
+    assert "assumed=0 (assumed_harness_errors=0 assumed_unknown_calls=0)" in result.output
 
 
 def test_cli_exits_3_when_stopped_at_the_cost_cap(decisions_cli: Callable[..., Any]) -> None:

@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Carimbo.Llm;
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Xunit;
 using static Carimbo.Api.Tests.EvalEndpointTests;
@@ -24,7 +26,24 @@ public class TracingWiringTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static Dictionary<string, string?> NoExporter() => new() { ["OTEL_EXPORTER_OTLP_ENDPOINT"] = string.Empty };
+    private const string TracesVariable = "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT";
+    private const string GenericVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
+
+    // Both variables blanked in the host's own configuration, which overrides the developer's process environment.
+    // Every test passes its values this way and never sets a process variable, so parallel tests cannot see each other's.
+    private static Dictionary<string, string?> NoExporter() => new()
+    {
+        [TracesVariable] = string.Empty,
+        [GenericVariable] = string.Empty,
+    };
+
+    private static Dictionary<string, string?> Endpoints(string? traces = null, string? generic = null)
+    {
+        var config = NoExporter();
+        config[TracesVariable] = traces ?? string.Empty;
+        config[GenericVariable] = generic ?? string.Empty;
+        return config;
+    }
 
     private static ScriptedGateway HaikuGateway() =>
         new(_ => Task.FromResult(Response(ValidInvoiceJson(), model: "claude-haiku-4-5")));
@@ -173,22 +192,224 @@ public class TracingWiringTests
     }
 
     [Fact]
-    public async Task The_host_logs_that_no_exporter_is_registered_when_the_endpoint_is_blank()
+    public async Task The_host_logs_that_no_exporter_is_registered_when_neither_variable_is_set()
     {
         var exported = new ExportedActivities();
         await using var host = await StartAsync(exported, HaikuGateway());
 
-        Assert.Contains(host.Logs.Messages, m => m.Contains("tracing: no exporter (OTEL_EXPORTER_OTLP_ENDPOINT unset)"));
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains("tracing: no exporter (OTEL_EXPORTER_OTLP_TRACES_ENDPOINT and OTEL_EXPORTER_OTLP_ENDPOINT unset)"));
     }
 
     [Fact]
-    public async Task The_host_logs_the_endpoint_when_one_is_set()
+    public async Task The_host_logs_the_traces_variable_when_only_it_is_set()
     {
         var exported = new ExportedActivities();
-        var config = new Dictionary<string, string?> { ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://127.0.0.1:1" };
+        await using var host = await StartAsync(exported, HaikuGateway(), Endpoints(traces: "http://127.0.0.1:1"));
+
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains("tracing: OTLP export to http://127.0.0.1:1 (from OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)"));
+    }
+
+    [Fact]
+    public async Task The_host_logs_the_generic_variable_when_only_it_is_set()
+    {
+        var exported = new ExportedActivities();
+        await using var host = await StartAsync(exported, HaikuGateway(), Endpoints(generic: "http://127.0.0.1:2"));
+
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains("tracing: OTLP export to http://127.0.0.1:2 (from OTEL_EXPORTER_OTLP_ENDPOINT)"));
+    }
+
+    [Fact]
+    public async Task The_host_logs_the_traces_variable_when_both_are_set()
+    {
+        var exported = new ExportedActivities();
+        var config = Endpoints(traces: "http://127.0.0.1:1", generic: "http://127.0.0.1:2");
         await using var host = await StartAsync(exported, HaikuGateway(), config);
 
-        Assert.Contains(host.Logs.Messages, m => m.Contains("tracing: OTLP export to http://127.0.0.1:1"));
+        var line = Assert.Single(host.Logs.Messages, m => m.Contains("tracing:"));
+        Assert.EndsWith("tracing: OTLP export to http://127.0.0.1:1 (from OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)", line.TrimEnd());
+    }
+
+    [Fact]
+    public async Task A_whitespace_traces_variable_counts_as_unset_and_the_generic_one_wins()
+    {
+        var exported = new ExportedActivities();
+        await using var host = await StartAsync(exported, HaikuGateway(), Endpoints(traces: "  ", generic: "http://127.0.0.1:2"));
+
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains("tracing: OTLP export to http://127.0.0.1:2 (from OTEL_EXPORTER_OTLP_ENDPOINT)"));
+    }
+
+    [Fact]
+    public async Task The_startup_line_shows_scheme_host_and_port_only()
+    {
+        var exported = new ExportedActivities();
+        var config = Endpoints(traces: "https://user:pass@collector.example:4318/v1/traces?token=abc");
+        await using var host = await StartAsync(exported, HaikuGateway(), config);
+
+        var line = Assert.Single(host.Logs.Messages, m => m.Contains("tracing:"));
+        Assert.EndsWith("tracing: OTLP export to https://collector.example:4318 (from OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)", line.TrimEnd());
+        Assert.DoesNotContain("user", line);
+        Assert.DoesNotContain("pass", line);
+        Assert.DoesNotContain("/v1/traces", line);
+        Assert.DoesNotContain("token", line);
+    }
+
+    [Fact]
+    public async Task The_startup_line_keeps_the_brackets_of_an_ipv6_host()
+    {
+        var exported = new ExportedActivities();
+        await using var host = await StartAsync(exported, HaikuGateway(), Endpoints(generic: "http://[::1]:4317"));
+
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains("tracing: OTLP export to http://[::1]:4317 (from OTEL_EXPORTER_OTLP_ENDPOINT)"));
+    }
+
+    [Theory]
+    [InlineData(TracesVariable, "jaeger:4317")]
+    [InlineData(TracesVariable, "not a url")]
+    [InlineData(GenericVariable, "jaeger:4317")]
+    [InlineData(GenericVariable, "not a url")]
+    [InlineData(GenericVariable, "ftp://collector.example:21")]
+    public async Task A_malformed_endpoint_stops_startup_naming_the_variable_and_not_the_value(string variable, string value)
+    {
+        var config = NoExporter();
+        config[variable] = value;
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => StartAsync(new ExportedActivities(), HaikuGateway(), config));
+
+        Assert.Equal($"{variable} must be an absolute http or https URL.", error.Message);
+        Assert.DoesNotContain(value, error.Message);
+    }
+
+    [Fact]
+    public async Task A_malformed_generic_value_stops_startup_even_behind_a_valid_traces_value()
+    {
+        var config = Endpoints(traces: "http://127.0.0.1:1", generic: "jaeger:4317");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => StartAsync(new ExportedActivities(), HaikuGateway(), config));
+
+        Assert.Contains(GenericVariable, error.Message);
+        Assert.DoesNotContain("jaeger", error.Message);
+    }
+
+    [Fact]
+    public async Task With_both_variables_the_spans_reach_the_traces_receiver_and_not_the_generic_one()
+    {
+        using var tracesReceiver = new LoopbackReceiver();
+        using var genericReceiver = new LoopbackReceiver();
+        var config = Endpoints(traces: $"{tracesReceiver.BaseUrl}traces", generic: genericReceiver.BaseUrl.TrimEnd('/'));
+        config["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf";
+        var exported = new ExportedActivities();
+        await using var host = await StartAsync(exported, HaikuGateway(), config);
+
+        Assert.Equal(HttpStatusCode.OK, (await host.PostAsync(Body(), Key)).StatusCode);
+        Assert.True(host.App.Services.GetRequiredService<TracerProvider>().ForceFlush(10_000));
+
+        var posts = tracesReceiver.Posts;
+        Assert.NotEmpty(posts);
+        Assert.All(posts, path => Assert.Equal("/traces", path));
+        Assert.Empty(genericReceiver.Posts);
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains($"tracing: OTLP export to {tracesReceiver.BaseUrl.TrimEnd('/')} (from OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)"));
+    }
+
+    [Fact]
+    public async Task With_only_the_generic_variable_the_spans_land_on_its_traces_path()
+    {
+        using var tracesReceiver = new LoopbackReceiver();
+        using var genericReceiver = new LoopbackReceiver();
+        var config = Endpoints(generic: genericReceiver.BaseUrl.TrimEnd('/'));
+        config["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf";
+        var exported = new ExportedActivities();
+        await using var host = await StartAsync(exported, HaikuGateway(), config);
+
+        Assert.Equal(HttpStatusCode.OK, (await host.PostAsync(Body(), Key)).StatusCode);
+        Assert.True(host.App.Services.GetRequiredService<TracerProvider>().ForceFlush(10_000));
+
+        var posts = genericReceiver.Posts;
+        Assert.NotEmpty(posts);
+        Assert.All(posts, path => Assert.Equal("/v1/traces", path));
+        Assert.Empty(tracesReceiver.Posts);
+        Assert.Contains(
+            host.Logs.Messages,
+            m => m.Contains($"tracing: OTLP export to {genericReceiver.BaseUrl.TrimEnd('/')} (from OTEL_EXPORTER_OTLP_ENDPOINT)"));
+    }
+
+    /// <summary>
+    /// An OTLP receiver on a free loopback port: answers 200 with an empty body and records the path of every POST.
+    /// </summary>
+    private sealed class LoopbackReceiver : IDisposable
+    {
+        private readonly HttpListener listener = new();
+        private readonly List<string> posts = [];
+
+        public LoopbackReceiver()
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+
+            BaseUrl = $"http://127.0.0.1:{port}/";
+            listener.Prefixes.Add(BaseUrl);
+            listener.Start();
+            _ = Task.Run(AcceptLoopAsync);
+        }
+
+        /// <summary>The listener's prefix, with a trailing slash.</summary>
+        public string BaseUrl { get; }
+
+        public string[] Posts
+        {
+            get
+            {
+                lock (posts)
+                {
+                    return [.. posts];
+                }
+            }
+        }
+
+        public void Dispose() => listener.Close();
+
+        private async Task AcceptLoopAsync()
+        {
+            while (listener.IsListening)
+            {
+                HttpListenerContext context;
+                try
+                {
+                    context = await listener.GetContextAsync();
+                }
+                catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return;
+                }
+
+                if (context.Request.HttpMethod == "POST")
+                {
+                    lock (posts)
+                    {
+                        posts.Add(context.Request.Url!.AbsolutePath);
+                    }
+                }
+
+                context.Response.StatusCode = 200;
+                context.Response.ContentLength64 = 0;
+                context.Response.Close();
+            }
+        }
     }
 
     /// <summary>A lock-protected collection for the in-memory exporter, which adds from the thread that ends a span.</summary>

@@ -73,11 +73,11 @@ decision-cases-check:
 e2e:
     uv run --project python pytest python/tests -q -m e2e
 
-# Fail unless the decision records D-18 to D-70 and the spike recommendation, schema probe, agent probe and model probe results are present.
+# Fail unless the decision records D-18 to D-71 and the spike recommendation, schema probe, agent probe and model probe results are present.
 docs-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62 D-63 D-64 D-65 D-66 D-67 D-68 D-69 D-70; do
+    for id in D-18 D-19 D-20 D-21 D-22 D-23 D-24 D-25 D-26 D-27 D-28 D-29 D-30 D-31 D-32 D-33 D-34 D-35 D-36 D-37 D-38 D-39 D-40 D-41 D-42 D-43 D-44 D-45 D-46 D-47 D-48 D-49 D-50 D-51 D-52 D-53 D-54 D-55 D-56 D-57 D-58 D-59 D-60 D-61 D-62 D-63 D-64 D-65 D-66 D-67 D-68 D-69 D-70 D-71; do
       grep -qE "^## ${id} " docs/DECISIONS.md || { echo "docs/DECISIONS.md has no '## ${id} ' heading" >&2; exit 1; }
     done
     grep -qE '^## Recommendation' docs/spikes/01-llm-gateway.md \
@@ -146,19 +146,33 @@ model-probe:
 # mode with both key variables unset; CARIMBO_REPLAY_CACHE_DIR names another directory to replay, for read_only only),
 # refresh calls the model again and records the new answers, off bypasses the cache for this run.
 # read_write, refresh and off need the provider key and keep the cap.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('max_repairs', pattern='[0-5]')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[positional-arguments]
 skeleton max_cost="1.00" max_repairs="2" cache_mode="read_write":
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    max_repairs="$2"
+    cache_mode="$3"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
-    if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _skeleton-run {{ max_cost }} {{ max_repairs }} {{ cache_mode }}
+    if [ "${cache_mode}" = "read_only" ]; then
+      exec "${just_cmd[@]}" _skeleton-run "${max_cost}" "${max_repairs}" "${cache_mode}"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _skeleton-run {{ max_cost }} {{ max_repairs }} {{ cache_mode }}
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _skeleton-run "${max_cost}" "${max_repairs}" "${cache_mode}"
 
 # The skeleton steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('max_repairs', pattern='[0-5]')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[positional-arguments]
 _skeleton-run max_cost max_repairs cache_mode:
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    max_repairs="$2"
+    cache_mode="$3"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
 
@@ -168,7 +182,7 @@ _skeleton-run max_cost max_repairs cache_mode:
     cache_dir="${PWD}/.cache/llm"
     key_env=(env)
     replay_env=()
-    if [ "{{ cache_mode }}" = "read_only" ]; then
+    if [ "${cache_mode}" = "read_only" ]; then
       cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"
       key_env=(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY)
       replay_env=(Llm__Replay=true)
@@ -202,7 +216,7 @@ _skeleton-run max_cost max_repairs cache_mode:
     trap cleanup EXIT
     dotnet build dotnet/src/Carimbo.Api -c Release --nologo -v q -o "${work_dir}/api"
     "${key_env[@]}" ASPNETCORE_ENVIRONMENT=Development DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 \
-      Extraction__MaxRepairs={{ max_repairs }} \
+      Extraction__MaxRepairs="${max_repairs}" \
       ${replay_env[@]+"${replay_env[@]}"} \
       Llm__Cache__Directory="${cache_dir}" \
       dotnet "${work_dir}/api/Carimbo.Api.dll" --urls "${base_url}" >"${work_dir}/api.log" 2>&1 &
@@ -228,7 +242,7 @@ _skeleton-run max_cost max_repairs cache_mode:
       exit 1
     fi
     grep -m1 'model gateway' "${work_dir}/api.log" || true
-    if [ "{{ cache_mode }}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+    if [ "${cache_mode}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
       echo "the Api did not start in replay-only mode; refusing to continue" >&2
       exit 2
     fi
@@ -237,7 +251,7 @@ _skeleton-run max_cost max_repairs cache_mode:
     run_dir="evals/runs/skeleton-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals run --cases data/skeleton --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} || run_rc=$?
+      --max-cost-usd "${max_cost}" --cache-mode "${cache_mode}" || run_rc=$?
     stop_api
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}"
@@ -257,19 +271,29 @@ _skeleton-run max_cost max_repairs cache_mode:
 # model calls and needs no provider key (replay-only Api, both key variables unset, CARIMBO_REPLAY_CACHE_DIR for another
 # directory), refresh calls the model again, off bypasses the cache.
 # The repair budget is the Api default (2). The `test` split has no recipe in Phase 5: nothing here passes it to a live run.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[positional-arguments]
 dev-split max_cost="2.50" cache_mode="read_write":
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    cache_mode="$2"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
-    if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _dev-split-run {{ max_cost }} {{ cache_mode }}
+    if [ "${cache_mode}" = "read_only" ]; then
+      exec "${just_cmd[@]}" _dev-split-run "${max_cost}" "${cache_mode}"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _dev-split-run {{ max_cost }} {{ cache_mode }}
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _dev-split-run "${max_cost}" "${cache_mode}"
 
 # The dev-split steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[positional-arguments]
 _dev-split-run max_cost cache_mode:
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    cache_mode="$2"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
 
@@ -279,7 +303,7 @@ _dev-split-run max_cost cache_mode:
     cache_dir="${PWD}/.cache/llm"
     key_env=(env)
     replay_env=()
-    if [ "{{ cache_mode }}" = "read_only" ]; then
+    if [ "${cache_mode}" = "read_only" ]; then
       cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"
       key_env=(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY)
       replay_env=(Llm__Replay=true)
@@ -338,7 +362,7 @@ _dev-split-run max_cost cache_mode:
       exit 1
     fi
     grep -m1 'model gateway' "${work_dir}/api.log" || true
-    if [ "{{ cache_mode }}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+    if [ "${cache_mode}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
       echo "the Api did not start in replay-only mode; refusing to continue" >&2
       exit 2
     fi
@@ -347,7 +371,7 @@ _dev-split-run max_cost cache_mode:
     run_dir="evals/runs/dev-split-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals run --cases data/dataset --split dev --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --cache-mode {{ cache_mode }} || run_rc=$?
+      --max-cost-usd "${max_cost}" --cache-mode "${cache_mode}" || run_rc=$?
     stop_api
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
@@ -368,13 +392,27 @@ _dev-split-run max_cost cache_mode:
 # Case selection goes in the trailing flags, passed exactly as typed: split, case, CI subset, resume. A run of the
 # held-out cases also needs the D-49 flag, typed by the person running it and never written in this file.
 # EVAL_RUN_DIR reuses that run directory (with the runner's resume flag among the trailing flags) after an interruption.
+[arg('model', pattern='[A-Za-z0-9._-]+')]
+[arg('effort', pattern='low|medium|high|xhigh|max')]
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('reserve', pattern='[0-9]+(\.[0-9]+)?')]
+[positional-arguments]
 eval-run model effort max_cost reserve *flags:
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key "{{ just_executable() }}" --justfile "{{ justfile() }}" _eval-run {{ model }} {{ effort }} {{ max_cost }} {{ reserve }} {{ flags }}
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-provider-key "{{ just_executable() }}" --justfile "{{ justfile() }}" _eval-run "$@"
 
 # The eval-run steps. Runs inside _with-provider-key, so the provider key is already in the environment.
+[arg('model', pattern='[A-Za-z0-9._-]+')]
+[arg('effort', pattern='low|medium|high|xhigh|max')]
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('reserve', pattern='[0-9]+(\.[0-9]+)?')]
+[positional-arguments]
 _eval-run model effort max_cost reserve *flags:
     #!/usr/bin/env bash
     set -euo pipefail
+    model="$1"
+    effort="$2"
+    max_cost="$3"
+    reserve="$4"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
 
@@ -435,12 +473,12 @@ _eval-run model effort max_cost reserve *flags:
     grep -m1 'model gateway' "${work_dir}/api.log" || true
 
     # 6. Run the selected cases, stop the Api, then grade whatever was recorded.
-    run_dir="${EVAL_RUN_DIR:-evals/runs/{{ model }}-$(date -u +%Y%m%dT%H%M%SZ)}"
+    run_dir="${EVAL_RUN_DIR:-evals/runs/${model}-$(date -u +%Y%m%dT%H%M%SZ)}"
     run_rc=0
     uv run --project python carimbo-evals run --cases data/dataset --out "${run_dir}" \
-      --model {{ model }} --effort {{ effort }} --prompt-version extract-003 --max-repairs 2 --max-tokens 32000 \
-      --max-cost-usd {{ max_cost }} --reserve-usd {{ reserve }} --cache-mode read_write \
-      {{ flags }} || run_rc=$?
+      --model "${model}" --effort "${effort}" --prompt-version extract-003 --max-repairs 2 --max-tokens 32000 \
+      --max-cost-usd "${max_cost}" --reserve-usd "${reserve}" --cache-mode read_write \
+      "${@:5}" || run_rc=$?
     stop_api
     if [ -f "${run_dir}/cases.jsonl" ]; then
       uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
@@ -482,13 +520,16 @@ live-ci:
 
 # The live tier steps. Runs inside _with-provider-key, so the provider key is already in the environment (value never shown).
 # The split, the CI subset and the cache mode are fixed here and no input reaches them: the held-out split cannot be selected.
+[arg('model', pattern='claude-haiku-5-5')]
+[arg('cap', pattern='[0-9]+(\.[0-9]+)?')]
+[positional-arguments]
 _live-ci-run model cap:
     #!/usr/bin/env bash
     set -euo pipefail
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     base_url="http://127.0.0.1:5080"
-    model="{{ model }}"
-    cap="{{ cap }}"
+    model="$1"
+    cap="$2"
 
     # 1. Effort and reserve per model. The reserve is 1.5 times the largest single-case cost measured on that model, up to the cent.
     # Sonnet 5.5 is not offered (D-63): its 0.18 reserve and about US$0.066 per case cannot fit 20 cases under the US$0.25 ceiling.
@@ -621,6 +662,7 @@ _live-ci-run model cap:
 # Refuses unless the fixtures directory exists, nothing else answers on 127.0.0.1:5080 and the Api logs `model gateway: replay-only`.
 # With REPLAY_WITH_TOOLS=1 (a decision report) it also builds and starts the Tools host on 127.0.0.1:5090 over data/decision, refuses if
 # that port already answers, points the Api at it and stops it in the same trap: the tool results are inputs of the cache keys.
+[arg('fixtures', pattern='[A-Za-z0-9][A-Za-z0-9._/-]*')]
 [positional-arguments]
 _with-replay-api fixtures +cmd:
     #!/usr/bin/env bash
@@ -733,25 +775,30 @@ _with-replay-api fixtures +cmd:
 # Keyless: replay one published run (evals/reports/REPORT) from its fixtures, then compare its scores with the published ones.
 # Exit 0 only when they are equal. REPORT is the directory name under evals/reports.
 # A decision report (summary_version decision-summary-1) is replayed over data/decision with the Tools host behind the Api as well.
+[arg('report', pattern='[A-Za-z0-9][A-Za-z0-9._-]*')]
+[positional-arguments]
 replay report:
     #!/usr/bin/env bash
     set -euo pipefail
+    report="$1"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
-    summary="evals/reports/{{ report }}/summary.json"
+    summary="evals/reports/${report}/summary.json"
     if [ ! -f "${summary}" ]; then
       echo "${summary} not found: REPORT is a directory name under evals/reports" >&2
       exit 2
     fi
     version="$(uv run --project python python -c 'import json, sys; print(json.load(open(sys.argv[1])).get("summary_version", ""))' "${summary}")"
     if [ "${version}" = "decision-summary-1" ]; then
-      REPLAY_WITH_TOOLS=1 exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/decision
+      REPLAY_WITH_TOOLS=1 exec "${just_cmd[@]}" _with-replay-api "evals/fixtures/${report}" uv run --project python carimbo-evals replay --report "evals/reports/${report}" --cases data/decision
     fi
-    exec "${just_cmd[@]}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals replay --report evals/reports/{{ report }} --cases data/dataset
+    exec "${just_cmd[@]}" _with-replay-api "evals/fixtures/${report}" uv run --project python carimbo-evals replay --report "evals/reports/${report}" --cases data/dataset
 
 # Keyless: count the recorded requests the current pipeline would re-ask, counts only (D-67). REPORT is the directory name under evals/reports.
 # One line of counts, no case id and no score; nothing is written under evals/.
+[arg('report', pattern='[A-Za-z0-9][A-Za-z0-9._-]*')]
+[positional-arguments]
 count-misses report:
-    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api evals/fixtures/{{ report }} uv run --project python carimbo-evals count-misses --report evals/reports/{{ report }} --cases data/dataset
+    "{{ just_executable() }}" --justfile "{{ justfile() }}" _with-replay-api "evals/fixtures/$1" uv run --project python carimbo-evals count-misses --report "evals/reports/$1" --cases data/dataset
 
 # Keyless: replay every published run under evals/reports, one result line per run and a final count. Non-zero if any run did not match.
 # Not a CI step: a deliberate request change would force re-recording the published runs (D-55).
@@ -785,15 +832,18 @@ replay-all:
 # The CI gate, keyless: replay the CI subset from the fixtures the baseline names, then `gate check` it against evals/gate/ci-subset.json.
 # `replay-gate update` instead rewrites the baseline's metrics from the replay: do it after an intended change and commit the file in the same PR.
 # There is no waiver, label or skip: a cache miss, an incomplete replay or any difference fails.
+[arg('mode', pattern='check|update')]
+[positional-arguments]
 replay-gate mode="check":
     #!/usr/bin/env bash
     set -euo pipefail
+    mode="$1"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     baseline="evals/gate/ci-subset.json"
-    case "{{ mode }}" in
+    case "${mode}" in
       check|update) ;;
       *)
-        echo "replay-gate: the mode must be check or update, not '{{ mode }}'" >&2
+        echo "replay-gate: the mode must be check or update, not '${mode}'" >&2
         exit 2
         ;;
     esac
@@ -807,7 +857,7 @@ replay-gate mode="check":
     trap 'rm -rf "${work_dir}"' EXIT
     "${just_cmd[@]}" _with-replay-api "${fixtures}" uv run --project python carimbo-evals replay --baseline "${baseline}" --cases data/dataset --out "${work_dir}/replay"
     gate_rc=0
-    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python carimbo-evals gate {{ mode }} --summary "${work_dir}/replay/summary.json" --baseline "${baseline}" || gate_rc=$?
+    env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY uv run --project python carimbo-evals gate "${mode}" --summary "${work_dir}/replay/summary.json" --baseline "${baseline}" || gate_rc=$?
     exit "${gate_rc}"
 
 # Live decisions: check the committed cases, start the Tools host and the Api, decide the eight cases with Claude, grade (paid, capped per run).
@@ -820,26 +870,38 @@ replay-gate mode="check":
 # The optional fourth argument is the reserve in USD, the assumed cost of the next case before any has been seen (default 0.25,
 # the runner's own): the runner dispatches a case only while spent + assumed + reserve is within the cap, so a cap below the
 # reserve stops before the first case, and a small cap needs a small reserve, e.g. `just decisions 0.20 read_write claude-haiku-5-5 0.03`.
-# MODEL and RESERVE, the free-text arguments, reach the script as positional arguments ($3, $4), never interpolated into its text,
-# and are forwarded quoted so an empty MODEL keeps RESERVE in its place. MAX_COST and CACHE_MODE are still interpolated.
+# Every argument reaches the script as a positional parameter ($1 to $4), never interpolated into its text, and just checks each
+# against its pattern before the script runs. They are forwarded quoted so an empty MODEL keeps RESERVE in its place.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[arg('model', pattern='[A-Za-z0-9._-]*')]
+[arg('reserve', pattern='[0-9]+(\.[0-9]+)?')]
 [positional-arguments]
 decisions max_cost="1.00" cache_mode="read_write" model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    cache_mode="$2"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
-    if [ "{{ cache_mode }}" = "read_only" ]; then
-      exec "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
+    if [ "${cache_mode}" = "read_only" ]; then
+      exec "${just_cmd[@]}" _decisions-run "${max_cost}" "${cache_mode}" "$3" "$4"
     fi
-    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run {{ max_cost }} {{ cache_mode }} "$3" "$4"
+    exec "${just_cmd[@]}" _with-provider-key "${just_cmd[@]}" _decisions-run "${max_cost}" "${cache_mode}" "$3" "$4"
 
 # The decisions steps. In read_only no key is needed; in the other modes it runs inside _with-provider-key, so the key is already in the environment.
-# MODEL has a default because an empty interpolated argument disappears from the command line; when it is given, `--model` carries it.
+# MODEL has a default so the argument is never missing; when it is non-empty, `--model` carries it.
 # RESERVE always reaches the runner as `--reserve-usd`, so the approved reserve is the one in force (no silent default).
-# MODEL and RESERVE are read from $3 and $4, so the checks below run on the value before anything uses it.
+# The arguments are read from $1 to $4, so the checks below run on the value before anything uses it.
+[arg('max_cost', pattern='[0-9]+(\.[0-9]+)?')]
+[arg('cache_mode', pattern='off|read_write|read_only|refresh')]
+[arg('model', pattern='[A-Za-z0-9._-]*')]
+[arg('reserve', pattern='[0-9]+(\.[0-9]+)?')]
 [positional-arguments]
 _decisions-run max_cost cache_mode model="" reserve="0.25":
     #!/usr/bin/env bash
     set -euo pipefail
+    max_cost="$1"
+    cache_mode="$2"
     just_cmd=("{{ just_executable() }}" --justfile "{{ justfile() }}")
     api_url="http://127.0.0.1:5080"
     tools_url="http://127.0.0.1:5090"
@@ -851,8 +913,8 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
       echo "reserve ${reserve} is not a decimal amount (for example 0.03)" >&2
       exit 2
     fi
-    if ! awk -v reserve="${reserve}" -v cap="{{ max_cost }}" 'BEGIN { exit !(reserve + 0 <= cap + 0) }'; then
-      echo "reserve ${reserve} is above the cost cap {{ max_cost }}: the run would stop before the first case; lower the reserve or raise the cap" >&2
+    if ! awk -v reserve="${reserve}" -v cap="${max_cost}" 'BEGIN { exit !(reserve + 0 <= cap + 0) }'; then
+      echo "reserve ${reserve} is above the cost cap ${max_cost}: the run would stop before the first case; lower the reserve or raise the cap" >&2
       exit 2
     fi
 
@@ -873,7 +935,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     cache_dir="${PWD}/.cache/llm"
     key_env=(env)
     replay_env=()
-    if [ "{{ cache_mode }}" = "read_only" ]; then
+    if [ "${cache_mode}" = "read_only" ]; then
       cache_dir="${CARIMBO_REPLAY_CACHE_DIR:-${cache_dir}}"
       key_env=(env -u CARIMBO_ANTHROPIC_API_KEY -u ANTHROPIC_API_KEY)
       replay_env=(Llm__Replay=true)
@@ -948,7 +1010,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     wait_healthy "Tools host" "${tools_url}" "${tools_pid}" "${work_dir}/tools.log"
     wait_healthy "Api" "${api_url}" "${api_pid}" "${work_dir}/api.log"
     grep -m1 'model gateway' "${work_dir}/api.log" || true
-    if [ "{{ cache_mode }}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
+    if [ "${cache_mode}" = "read_only" ] && ! grep -q 'model gateway: replay-only' "${work_dir}/api.log"; then
       echo "the Api did not start in replay-only mode; refusing to continue" >&2
       exit 2
     fi
@@ -957,7 +1019,7 @@ _decisions-run max_cost cache_mode model="" reserve="0.25":
     run_dir="evals/runs/decisions-$(date -u +%Y%m%dT%H%M%SZ)"
     run_rc=0
     "${key_env[@]}" uv run --project python carimbo-evals decisions --cases data/decision --out "${run_dir}" \
-      --max-cost-usd {{ max_cost }} --reserve-usd "${reserve}" --cache-mode {{ cache_mode }} ${model_args[@]+"${model_args[@]}"} || run_rc=$?
+      --max-cost-usd "${max_cost}" --reserve-usd "${reserve}" --cache-mode "${cache_mode}" ${model_args[@]+"${model_args[@]}"} || run_rc=$?
     stop_hosts
     if [ -f "${run_dir}/cases.jsonl" ]; then
       "${key_env[@]}" uv run --project python carimbo-evals grade-decisions --run "${run_dir}" --cases data/decision
