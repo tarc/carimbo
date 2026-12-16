@@ -1,57 +1,51 @@
 ---
 phase: 10-pipeline-findings
-fixed_at: 2026-12-15T00:00:00Z
+fixed_at: 2026-12-16T00:00:00Z
 review_path: .planning/phases/10-pipeline-findings/10-REVIEW.md
 iteration: 1
-findings_in_scope: 4
-fixed: 4
+findings_in_scope: 3
+fixed: 3
 skipped: 0
 status: all_fixed
 ---
 
 # Phase 10: Code Review Fix Report
 
-**Fixed at:** 2026-12-15
+**Fixed at:** 2026-12-16
 **Source review:** .planning/phases/10-pipeline-findings/10-REVIEW.md
 **Iteration:** 1
 
 **Summary:**
-- Findings in scope: 4
-- Fixed: 4
+- Findings in scope: 3
+- Fixed: 3
 - Skipped: 0
 
-WR-01 and WR-02 were fixed by an earlier pass (commits 6432162 and d92317a); IN-01 and IN-02 were fixed in a second pass (commits 0ea7822 and e4ac06d). All four commits were fast-forwarded onto `gsd/phase-10-pipeline-findings`.
+This report covers review round 2 only. The round-1 report (WR-01, WR-02, IN-01, IN-02) is in commit `00cb82f`.
 
-Verification ran in isolated review-fix worktrees (`.claude/worktrees/rf-10-*`, since removed), not in the main checkout. For WR-01 and WR-02, `just py-check` passed (ruff, format, pyright 0 errors, 3992 passed, 1 skipped). For IN-01, `just py-check` passed again (3992 passed, 1 skipped, 42 deselected). For IN-02, `just dotnet-check` passed (build with warnings as errors, format verify, 2562 tests, 0 failed).
+Verification ran in the isolated review-fix worktree, after all three fixes: `just py-check` passed (ruff check and format, pyright 0 errors, pytest 3993 passed, 1 skipped, 42 deselected, with the existing dataset size-budget warning) and `just dotnet-check` passed (build with warnings as errors, format check, 2565 tests, 0 failed). The worktree was fast-forwarded into the phase branch and removed.
 
 ## Fixed Issues
 
-### WR-01: Default case directories make `run.json` record an absolute machine path
+### IN-03: README cites `10-REVIEW.md` counts that this review round replaces
 
-**Files modified:** `python/src/carimbo_evals/paths.py`, `python/src/carimbo_evals/runner.py`, `python/tests/test_runner.py`
-**Commit:** 6432162
-**Applied fix:** Added `recorded_dir` to `paths.py`: it returns the path relative to `REPO_ROOT` as POSIX text, or `str(path)` when the directory lies outside the repository (so the existing `tmp_path / "decision"` test still holds). Both `RunSpec.cases_dir` lambdas in `runner.py` now use it. Two tests added: the default skeleton directory records `data/skeleton`, and a directory outside the repository is recorded as given. The `paths.py` docstring now states that the anchoring must not leak into recorded output.
+**Files modified:** `README.md`
+**Commit:** 36e317f
+**Applied fix:** The Phase 10 Verification and UAT bullet now says the code review found 0 critical issues, 2 warnings and 5 info findings over two rounds, all 7 fixed. It keeps the round-1 descriptions of WR-01, WR-02, IN-01 and IN-02 and cites the round-1 fix report by commit `00cb82f`. It adds a round-2 breakdown of IN-03, IN-04 and IN-05, and states that `10-REVIEW-FIX.md` reports round 2 only. The `open 0` claim stays, since all three findings are fixed. `test_readme_drift.py` passes inside `just py-check`.
 
-### WR-02: `ci.yml` jobs have no `timeout-minutes`
+### IN-04: The decision spec's repo-relative `cases_dir` has no test
 
-**Files modified:** `.github/workflows/ci.yml`
-**Commit:** d92317a
-**Applied fix:** Added `timeout-minutes: 30` to the `dotnet`, `python` and `contract` jobs. Job names are unchanged (the main ruleset requires them). YAML parses; `test_workflow_pins.py` and `test_repo_layout.py` pass. The 30 minute bound is the review's example value, not sized from observed run times; adjust it once real CI durations are known.
+**Files modified:** `python/tests/test_runner.py`
+**Commit:** 4b1a743
+**Applied fix:** Added `test_default_decision_directory_is_recorded_relative_to_the_repository_root` next to the extraction equivalent. It calls `discover_decision_cases(DECISION_DIR)` and asserts `runner.DECISION_SPEC.cases_dir(cases) == "data/decision"`. `DECISION_DIR` comes from `carimbo_evals.paths` (added to the existing import) and `discover_decision_cases` from `carimbo_evals.runner`, the names `test_decision_runner.py` already uses.
 
-### IN-01: Reported `spent_usd + assumed_usd` can exceed `max_cost_usd` with `stopped_reason` null
+### IN-05: The new gateway theory overstates what it pins, and one case duplicates an existing test
 
-**Files modified:** `python/src/carimbo_evals/cli.py`, `README.md`
-**Commit:** 0ea7822
-**Applied fix:** Took the review's documentation option; no `run.json` or summary key was added, so published reports, fixtures and the replay gate are untouched. The `--max-cost-usd` help of both `run` and `decisions` now says dispatch checks the cap against the running total and that the `assumed_usd` reported at close is an upper bound that can exceed it without a cap stop. The README Reserve bullet gained one sentence stating the same: the cap is enforced on the running total at dispatch time, so `spent_usd` plus `assumed_usd` can exceed `--max-cost-usd` in a finished run whose `stopped_reason` is null.
-
-### IN-02: The handler's pre-send classification is tested for `ConnectionError` only
-
-**Files modified:** `dotnet/tests/Carimbo.Llm.Tests/AnthropicGatewayTests.cs`
-**Commit:** e4ac06d
-**Applied fix:** Test-only. Added a theory over `NameResolutionError`, `ConnectionError`, `SecureConnectionError` and `ProxyTunnelError` expecting `NotSent` and `ProvablyUnbilled` true, a negative theory over `Unknown`, `ResponseEnded`, `InvalidResponse` and `HttpProtocolError` expecting `MaybeSent` and `ProvablyUnbilled` false, and a refused-then-timeout sequence test asserting `ProvablyUnbilled` is false. All pass against the unchanged `AnthropicLlmGateway.cs`; no production code was touched.
+**Files modified:** `dotnet/tests/Carimbo.Llm.Tests/AnthropicGatewayTests.cs`, `python/src/carimbo_evals/cli.py`, `README.md`
+**Commit:** edc20e7
+**Applied fix:** Both theories now take their values through `MemberData`. The never-sent theory reads a single `NeverSentErrors` array of the four values. The negative theory reads `Enum.GetValues<HttpRequestError>().Except(NeverSentErrors)`, so it covers all 8 other enum members (the theory ran 8 cases). The `A_response_that_ends_early_is_not_provably_unbilled` fact was removed, because the theory runs `ResponseEnded` with the same assertions (1 HTTP attempt, `MaybeSent`, not provably unbilled). The comment now states only what is pinned. The `--max-cost-usd` help of `run` and `decisions` in `cli.py` and the README Reserve bullet now say that in-flight requests can overshoot the cap by at most `concurrency` times the largest case cost, as `run_cases` documents. Not made: the `ConnectionError` coverage by the `Refused()` tests was left alone, because the review asked only for the `ResponseEnded` removal.
 
 ---
 
-_Fixed: 2026-12-15_
+_Fixed: 2026-12-16_
 _Fixer: Claude (gsd-code-fixer)_
 _Iteration: 1_
