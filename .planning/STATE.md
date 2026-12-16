@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Completed 11-09-PLAN.md
-last_updated: "2026-12-16T23:04:28.485Z"
+stopped_at: Completed 11-10-PLAN.md
+last_updated: "2026-12-16T23:08:02.620Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: 2b045abb32312cb85237805361a230d82a04d663
+state_head: 685308206286a35ec1745e97174e5f08a48cc47b
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 37
-  percent: 93
+  completed_plans: 38
+  percent: 95
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 10 of 12
+Plan: 11 of 12
 Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 95%
 
 
 ## Performance Metrics
@@ -220,6 +220,7 @@ Progress: [█████████░] 93%
 | Phase 11 P07 | 20 min | 2 tasks | 3 files |
 | Phase 11 P08 | 15 min | 2 tasks | 2 files |
 | Phase 11 P09 | 12 min | 2 tasks | 11 files |
+| Phase 11 P10 | 20 min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -453,6 +454,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-07: counts.labelled_not_run is an additive decision-summary key read with .get; summary and grader versions unchanged, no published summary rewritten (D-08)
 - [Phase 11]: D-21 applied: the four grading recipes exit run_rc first, else grade_rc, and always print the summary line
 - [Phase 11]: 11-09: shared Scripts and InProcessToolsHost pass TestContext.Current.CancellationToken to start and stop; scripted values moved verbatim, golden bytes unchanged
+- [Phase 11]: 11-10: decision-case generator write mode owns only cases/*.json directly under cases/ and manifest/policy/expected.json; other files kept and listed as 'kept (not generated)'; --check unchanged (D-06)
 
 ### Pending Todos
 
@@ -531,8 +533,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T23:04:28.362Z
-Stopped at: Completed 11-09-PLAN.md
+Last session: 2026-12-16T23:08:02.494Z
+Stopped at: Completed 11-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
