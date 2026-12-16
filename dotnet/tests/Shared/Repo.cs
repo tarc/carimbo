@@ -1,4 +1,4 @@
-namespace Carimbo.Tools.Tests;
+namespace Carimbo.Tests.Shared;
 
 /// <summary>Locates files of the repository by walking up to the folder that holds dotnet/Carimbo.slnx.</summary>
 internal static class Repo

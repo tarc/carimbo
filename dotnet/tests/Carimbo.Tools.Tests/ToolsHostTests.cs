@@ -105,11 +105,11 @@ public class ToolsHostTests
             foreach (var tool in ToolNames.Take(3))
             {
                 var text = await CallAsync(client, tool, id);
-                AssertNoLabel(text, tool + " " + id);
+                Leaks.AssertNone(text, tool + " " + id);
             }
         }
 
-        AssertNoLabel(await CallAsync(client, "get_policy", null), "get_policy");
+        Leaks.AssertNone(await CallAsync(client, "get_policy", null), "get_policy");
         Assert.Equal(before, Snapshot(ToolsTestHost.DecisionDirectory));
     }
 
@@ -281,43 +281,6 @@ public class ToolsHostTests
                 path => (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))), File.GetLastWriteTimeUtc(path)),
                 StringComparer.Ordinal),
             StringComparer.Ordinal);
-
-    private static readonly string[] ForbiddenMembers = ["label", "intent", "decision", "cause", "labelling_version"];
-
-    private static readonly string[] ForbiddenText = ["decision-labels", "approve-", "escalate-", "reject-"];
-
-    // A leak walk over every JSON member at any depth: the expected label, the case intent and the manifest never appear.
-    private static void AssertNoLabel(string text, string context)
-    {
-        foreach (var forbidden in ForbiddenText)
-        {
-            Assert.DoesNotContain(forbidden, text, StringComparison.Ordinal);
-        }
-
-        Walk(JsonNode.Parse(text), context);
-
-        static void Walk(JsonNode? node, string context)
-        {
-            switch (node)
-            {
-                case JsonObject obj:
-                    foreach (var (name, child) in obj)
-                    {
-                        Assert.DoesNotContain(name, ForbiddenMembers);
-                        Walk(child, context);
-                    }
-
-                    break;
-                case JsonArray array:
-                    foreach (var child in array)
-                    {
-                        Walk(child, context);
-                    }
-
-                    break;
-            }
-        }
-    }
 
     private static void AssertNoPath(string text)
     {
