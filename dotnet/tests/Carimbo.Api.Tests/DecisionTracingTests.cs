@@ -166,7 +166,20 @@ public class DecisionTracingTests
         var allowed = AgentTelemetry.AllowedTags.Union(LlmTelemetry.AllowedTags).ToHashSet(StringComparer.Ordinal);
         Assert.All(spans, span => Assert.All(span.TagObjects, tag => Assert.Contains(tag.Key, allowed)));
 
-        // The ASP.NET Core server span has its own vocabulary, but it too must hold none of the case's content.
+        // The ASP.NET Core server span has its own vocabulary, but it too must hold none of the case's content. It ends
+        // after the response is written, so wait briefly for it, then require it: a loop over a trace without it
+        // would pass without having looked at it.
+        var serverSpanSeen = false;
+        for (var waited = 0; waited <= 2000 && !serverSpanSeen; waited += 50)
+        {
+            serverSpanSeen = exported.Snapshot().Any(a => a.TraceId.ToString() == traceId && a.Source.Name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
+            if (!serverSpanSeen)
+            {
+                await Task.Delay(50, Ct);
+            }
+        }
+
+        Assert.True(serverSpanSeen, "No ASP.NET Core server span of the trace was exported within 2 seconds.");
         var every = exported.Snapshot().Where(a => a.TraceId.ToString() == traceId).ToArray();
         string[] forbidden =
         [

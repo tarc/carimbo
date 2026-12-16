@@ -216,7 +216,7 @@ public class AgentTerminalStateTests
     [Fact]
     public async Task An_unreachable_tools_host_escalates_before_any_model_call()
     {
-        var port = FreePort();
+        using var reserved = ReservePort(out var port);
         var toolbox = new McpAgentToolbox(new Uri($"http://127.0.0.1:{port}/mcp"));
         var model = Scripts.Never();
 
@@ -335,7 +335,7 @@ public class AgentTerminalStateTests
     }
 
     [Fact]
-    public async Task Nothing_can_execute_a_decision_and_only_the_four_read_only_tools_are_ever_offered()
+    public async Task The_decision_agent_exposes_only_DecideAsync_and_only_the_four_read_only_tools_are_offered()
     {
         var publicMethods = typeof(AgentRunner).Assembly.GetTypes()
             .Where(type => typeof(IDecisionAgent).IsAssignableFrom(type) && !type.IsInterface)
@@ -667,11 +667,14 @@ public class AgentTerminalStateTests
         Assert.Contains(WireName(cause), result.Failure.Message);
     }
 
-    private static int FreePort()
+    // Binds a socket to a loopback port and never calls Listen: the OS keeps the port ours for the whole test,
+    // and a connection to it is refused (a listening socket would accept the handshake and the call would time out).
+    private static Socket ReservePort(out int port)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        port = ((IPEndPoint)socket.LocalEndPoint!).Port;
+        return socket;
     }
 
     [McpServerToolType]
