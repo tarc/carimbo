@@ -118,3 +118,11 @@ Built from the `<threat_model>` blocks of plans 10-01 to 10-11 (register authore
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-12-15
+
+## Security Audit 2026-12-16
+
+| Metric | Count |
+|---|---|
+| Threats found | 36 |
+| Closed | 36 |
+| Open | 0 |
