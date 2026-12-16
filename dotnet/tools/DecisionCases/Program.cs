@@ -205,7 +205,7 @@ namespace DecisionCases
                     finding.RuleId,
                     finding.Expected,
                     finding.Actual,
-                    JsonNamingPolicy.SnakeCaseLower.ConvertName(finding.Severity.ToString())))
+                    Wire.EnumName(finding.Severity)))
                 .ToList();
             var status = findings.Any(finding => finding.Severity == "error") ? "validation_failed" : "success";
             return new DecisionCaseFile(spec.CaseId, new CaseExtraction(status, null), invoice, findings);
@@ -216,7 +216,7 @@ namespace DecisionCases
         private static string Sha256(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
         private static string Describe(DecisionOutcome outcome, DecisionCause cause) =>
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(outcome.ToString()) + "/" +
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(cause.ToString());
+            Wire.EnumName(outcome) + "/" +
+            Wire.EnumName(cause);
     }
 }

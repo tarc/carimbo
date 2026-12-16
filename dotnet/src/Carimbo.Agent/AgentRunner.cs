@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using Carimbo.Decisions;
 using Carimbo.Domain;
@@ -113,7 +112,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             catch (LlmGatewayException ex)
             {
                 // Any gateway failure, a cache_miss included, is a typed failure with no decision (user decision 1).
-                var failure = new AgentFailure(SnakeCase(ex.Kind), ex.HttpStatus, ex.RequestId, ex.Message, ex.ProvablyUnbilled);
+                var failure = new AgentFailure(Wire.EnumName(ex.Kind), ex.HttpStatus, ex.RequestId, ex.Message, ex.ProvablyUnbilled);
                 steps.Add(new AgentStep(index, null, failure, []));
                 return Typed(AgentStatus.InfrastructureFailure, failure, null, steps, model, toolsSha256);
             }
@@ -588,23 +587,6 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
             toolsSha256);
 
     private static string? TextOrNull(string text) => text.Length == 0 ? null : text;
-
-    private static string SnakeCase(LlmFailureKind kind)
-    {
-        var name = kind.ToString();
-        var builder = new StringBuilder(name.Length + 4);
-        for (var i = 0; i < name.Length; i++)
-        {
-            if (i > 0 && char.IsUpper(name[i]))
-            {
-                builder.Append('_');
-            }
-
-            builder.Append(char.ToLowerInvariant(name[i]));
-        }
-
-        return builder.ToString();
-    }
 
     // Narrow catches, as in the extractor: a programming error must surface, cancellation must propagate. The
     // messages carry JSON paths and wire names only, never the model's values (raw_output already holds them).

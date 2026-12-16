@@ -596,7 +596,7 @@ internal sealed record EvalKey(string? KeySource, string? ModelAccessKey, EvalBa
         evidence.KeySource,
         evidence.ModelAccessKey,
         new EvalBarcode(
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(evidence.Barcode.Status.ToString()),
+            Wire.EnumName(evidence.Barcode.Status),
             evidence.Barcode.AccessKey,
             evidence.Barcode.Dpi,
             evidence.Barcode.Reason));
@@ -612,7 +612,7 @@ internal sealed record EvalFinding(string Field, string RuleId, string Expected,
         finding.RuleId,
         finding.Expected,
         finding.Actual,
-        JsonNamingPolicy.SnakeCaseLower.ConvertName(finding.Severity.ToString()));
+        Wire.EnumName(finding.Severity));
 }
 
 /// <summary>One model call. Usage, cost and latency are null when the call produced no response.</summary>
@@ -655,7 +655,7 @@ internal sealed record EvalAttempt(
         var response = attempt.Response;
         return new EvalAttempt(
             attempt.Index,
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(attempt.Kind.ToString()),
+            Wire.EnumName(attempt.Kind),
             attempt.PromptVersion,
             attempt.Outcome.Status,
             attempt.RawOutput,
@@ -680,7 +680,7 @@ internal sealed record EvalAttempt(
             response?.Cache is { } cache
                 ? new EvalCache(
                     LlmCacheModes.ToWire(cache.Mode),
-                    JsonNamingPolicy.SnakeCaseLower.ConvertName(cache.Status.ToString()),
+                    Wire.EnumName(cache.Status),
                     cache.Key,
                     cache.Stored)
                 : null,
@@ -688,7 +688,7 @@ internal sealed record EvalAttempt(
     }
 
     public static string StopReasonName(LlmResponse response) =>
-        JsonNamingPolicy.SnakeCaseLower.ConvertName(response.StopReason.ToString());
+        Wire.EnumName(response.StopReason);
 
     /// <summary>The invoice a client can inspect: the parsed one on success, the candidate when validation failed.</summary>
     public static JsonNode? InvoiceOf(ExtractionOutcome outcome) => outcome switch
@@ -701,7 +701,7 @@ internal sealed record EvalAttempt(
     public static EvalFailure? DescribeFailure(ExtractionOutcome outcome) => outcome switch
     {
         ExtractionOutcome.InfrastructureFailure f => new EvalFailure(
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(f.Kind.ToString()),
+            Wire.EnumName(f.Kind),
             f.HttpStatus,
             f.RequestId,
             f.Message),

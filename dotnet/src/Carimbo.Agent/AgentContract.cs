@@ -60,10 +60,8 @@ public sealed record AgentContract(
         };
         return allowed
             ? null
-            : $"The outcome {WireName(decision.Outcome)} does not allow the cause {WireName(decision.Cause)}.";
+            : $"The outcome {Wire.EnumName(decision.Outcome)} does not allow the cause {Wire.EnumName(decision.Cause)}.";
     }
-
-    private static string WireName<T>(T value) => JsonSerializer.Serialize(value, Wire.Options).Trim('"');
 
     private static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
