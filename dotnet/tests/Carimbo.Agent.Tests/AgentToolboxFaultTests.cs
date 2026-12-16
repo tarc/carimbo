@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Carimbo.Decisions;
 using Carimbo.Domain;
 using Carimbo.Llm;
 using Microsoft.AspNetCore.Builder;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
 
@@ -154,11 +156,139 @@ public class AgentToolboxFaultTests
         }
     }
 
+    [Fact]
+    public async Task A_tool_error_whose_last_kept_character_is_a_high_surrogate_is_clipped_before_it()
+    {
+        await using var server = await FaultServer.StartAsync();
+        await using var session = await server.Toolbox(GenerousTimeout).ConnectAsync(Ct);
+        var prefix = await MeasuredPrefixAsync(session, "surrogate_error", "pad", 0);
+
+        // The astral character is a high surrogate at index 299 and its low surrogate at index 300.
+        var result = await session.CallAsync("surrogate_error", $"{{\"pad\":{McpAgentToolbox.MaxErrorLength - 1 - prefix}}}", Ct);
+
+        Assert.True(result.IsError);
+        Assert.Equal(McpAgentToolbox.MaxErrorLength - 1, result.ErrorMessage!.Length);
+        Assert.False(char.IsHighSurrogate(result.ErrorMessage[^1]));
+    }
+
+    [Fact]
+    public async Task A_tool_error_of_exactly_the_limit_is_kept_whole()
+    {
+        await using var server = await FaultServer.StartAsync();
+        await using var session = await server.Toolbox(GenerousTimeout).ConnectAsync(Ct);
+        var prefix = await MeasuredPrefixAsync(session, "ascii_error", "length", 0);
+
+        var result = await session.CallAsync("ascii_error", $"{{\"length\":{McpAgentToolbox.MaxErrorLength - prefix}}}", Ct);
+
+        Assert.True(result.IsError);
+        Assert.Equal(McpAgentToolbox.MaxErrorLength, result.ErrorMessage!.Length);
+    }
+
+    // What the MCP error path adds in front of the thrown text (it frames the text with the tool name, so the prefix is
+    // per tool): the received text minus the thrown one. Fails loudly when the thrown text is not at the end, instead of
+    // passing on a wrong boundary.
+    private static async Task<int> MeasuredPrefixAsync(IAgentToolSession session, string tool, string argument, int argumentValue)
+    {
+        var probe = await session.CallAsync(tool, $"{{\"{argument}\":{argumentValue}}}", Ct);
+        var text = probe.ErrorMessage!;
+        var thrownLength = argumentValue + (tool == "surrogate_error" ? 2 : 0);
+        Assert.True(
+            text.Length >= thrownLength && (tool != "surrogate_error" || (char.IsHighSurrogate(text[^2]) && char.IsLowSurrogate(text[^1]))),
+            "The MCP error path did not return the thrown text at the end, so the clip boundary cannot be placed.");
+        return text.Length - thrownLength;
+    }
+
+    [Fact]
+    public async Task A_host_that_serves_an_extra_tool_beside_the_catalog_is_refused_and_the_tool_is_named()
+    {
+        await using var server = await GateServer.StartAsync(tools => tools.WithTools<CatalogLookAlikeTools>());
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains("missing: none; unexpected: list_cases.", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_host_that_lists_no_tool_is_refused_naming_the_four_catalog_tools_in_ordinal_order()
+    {
+        await using var server = await GateServer.StartAsync(tools => tools.WithListToolsHandler((_, _) => ValueTask.FromResult(new ListToolsResult())));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains("missing: get_extraction_status, get_invoice, get_policy, get_validator_findings; unexpected: none.", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_real_tools_host_serves_exactly_the_catalog_set_and_connects()
+    {
+        await using var host = await InProcessToolsHost.StartAsync();
+        await using var session = await host.Toolbox().ConnectAsync(Ct);
+
+        Assert.Equal(CaseToolCatalog.Names, session.Tools.Select(t => t.Name).ToArray());
+    }
+
+    [Fact]
+    public async Task A_host_tool_name_is_clipped_to_64_characters_in_the_message_and_the_message_stays_within_the_limit()
+    {
+        var name = new string('n', 100);
+        var tool = McpServerTool.Create(() => "{}", new McpServerToolCreateOptions { Name = name, ReadOnly = true });
+        await using var server = await GateServer.StartAsync(tools => tools.WithTools([tool]));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains($"unexpected: {name[..64]}.", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(name[..65], ex.Message, StringComparison.Ordinal);
+        Assert.True(ex.Message.Length <= McpAgentToolbox.MaxErrorLength);
+    }
+
+    [Fact]
+    public async Task A_tool_that_is_not_read_only_is_refused_before_the_tool_set_is_compared()
+    {
+        await using var server = await GateServer.StartAsync(tools => tools.WithTools<WriteAndExtraTools>());
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("not_read_only", ex.ErrorKind);
+        Assert.Contains("delete_case", ex.Message, StringComparison.Ordinal);
+    }
+
     [McpServerToolType]
     private sealed class PolicyOnlyTools
     {
         [McpServerTool(Name = "get_policy", ReadOnly = true), Description("Only the policy.")]
         public static string GetPolicy() => "{}";
+    }
+
+    [McpServerToolType]
+    private sealed class CatalogLookAlikeTools
+    {
+        [McpServerTool(Name = "get_extraction_status", ReadOnly = true), Description("Look-alike.")]
+        public static string Status() => "{}";
+
+        [McpServerTool(Name = "get_invoice", ReadOnly = true), Description("Look-alike.")]
+        public static string Invoice() => "{}";
+
+        [McpServerTool(Name = "get_validator_findings", ReadOnly = true), Description("Look-alike.")]
+        public static string Findings() => "{}";
+
+        [McpServerTool(Name = "get_policy", ReadOnly = true), Description("Look-alike.")]
+        public static string Policy() => "{}";
+
+        [McpServerTool(Name = "list_cases", ReadOnly = true), Description("Not in the catalog.")]
+        public static string ListCases() => "{}";
+    }
+
+    [McpServerToolType]
+    private sealed class WriteAndExtraTools
+    {
+        [McpServerTool(Name = "delete_case", ReadOnly = false, Destructive = true), Description("Deletes a case.")]
+        public static string DeleteCase() => "deleted";
+
+        [McpServerTool(Name = "list_cases", ReadOnly = true), Description("Not in the catalog.")]
+        public static string ListCases() => "{}";
     }
 
     [McpServerToolType]
@@ -173,6 +303,12 @@ public class AgentToolboxFaultTests
 
         [McpServerTool(Name = "long_error", ReadOnly = true), Description("Fails with a very long message.")]
         public static string LongError() => throw new McpException(new string('x', 500));
+
+        [McpServerTool(Name = "surrogate_error", ReadOnly = true), Description("Fails with text that ends in an astral character.")]
+        public static string SurrogateError(int pad) => throw new McpException(new string('x', pad) + "\U0001F600");
+
+        [McpServerTool(Name = "ascii_error", ReadOnly = true), Description("Fails with ASCII text of a given length.")]
+        public static string AsciiError(int length) => throw new McpException(new string('x', length));
     }
 
     /// <summary>A host that accepts the request and never answers, so a connect cannot succeed however fast the machine is.</summary>
@@ -212,7 +348,7 @@ public class AgentToolboxFaultTests
 
         // The expected set is this server's own tools, so the exact-set gate does not refuse the fault servers (Research Pitfall 1).
         public McpAgentToolbox Toolbox(TimeSpan callTimeout, TimeSpan? connectTimeout = null) =>
-            new(new Uri("http://localhost/mcp"), _http, callTimeout, connectTimeout, ["slow_tool", "long_error"]);
+            new(new Uri("http://localhost/mcp"), _http, callTimeout, connectTimeout, ["slow_tool", "long_error", "surrogate_error", "ascii_error"]);
 
         public async ValueTask DisposeAsync()
         {
