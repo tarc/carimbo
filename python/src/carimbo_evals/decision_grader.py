@@ -262,5 +262,6 @@ def grade_run(run_dir: Path, cases_dir: Path) -> dict[str, Any]:
     run_meta = {
         "run_id": first["run_id"] if first else run_dir.name,
         "labelling_version": labelling_version,
+        "labelled_not_run": len(set(labels) - set(records)),
     }
     return build_summary(case_grades, run_meta, _load_manifest(cases_dir))

@@ -129,8 +129,14 @@ def build_summary(
 ) -> dict[str, Any]:
     """Aggregate per-case grades.
 
-    ``run_meta`` carries ``run_id`` and ``labelling_version``; ``manifest`` is ``{name, version,
-    manifest_sha256}`` or ``None`` when the cases directory has no manifest.
+    ``run_meta`` carries ``run_id``, ``labelling_version`` and ``labelled_not_run``; ``manifest`` is
+    ``{name, version, manifest_sha256}`` or ``None`` when the cases directory has no manifest.
+
+    ``counts.labelled_not_run`` is the number of labelled cases with no record in the run (labels
+    minus records), so a run stopped early does not read like a complete one. A run restricted with
+    ``--case`` shows a non-zero value too: it is a count, not a failure. It is absent from summaries
+    graded before D-08 and every reader takes it with ``.get``, so the summary and grader versions
+    do not change.
     """
     cases = sorted(case_grades, key=lambda c: c["case_id"])
     counts = dict.fromkeys(STATUSES, 0)
@@ -157,7 +163,11 @@ def build_summary(
         "labelling_version": run_meta.get("labelling_version"),
         "dataset": manifest,
         "config": {name: _unique(cases, key) for name, key in CONFIG_KEYS.items()},
-        "counts": {**counts, "total": len(cases)},
+        "counts": {
+            **counts,
+            "total": len(cases),
+            "labelled_not_run": run_meta.get("labelled_not_run", 0),
+        },
         "accuracy": _accuracy(cases, "decision_correct"),
         "cause_accuracy": _accuracy(cases, "cause_correct"),
         "model_accuracy": _accuracy(cases, "model_decision_correct"),
@@ -225,6 +235,11 @@ def render_markdown(summary: dict[str, Any]) -> str:
         "",
         f"- models: {models or '-'}",
         f"- cases: {counts['total']} ({count_text or 'none'})",
+        *(
+            [f"- labelled cases with no record: {counts['labelled_not_run']}"]
+            if counts.get("labelled_not_run", 0) > 0
+            else []
+        ),
         f"- decision accuracy: {accuracy['correct']}/{accuracy['n']} "
         f"({_percent(accuracy['rate'])})",
         f"- cause accuracy (expected escalate): {cause['correct']}/{cause['n']} "
