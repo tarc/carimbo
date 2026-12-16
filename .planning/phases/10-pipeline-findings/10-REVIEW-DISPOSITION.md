@@ -3,6 +3,18 @@ phase: 10
 review: 10-REVIEW.md
 titles: json
 findings:
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "README cites `10-REVIEW.md` counts that this review round replaces"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "The decision spec's repo-relative `cases_dir` has no test"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "The new gateway theory overstates what it pins, and one case duplicates an existing test"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -19,19 +31,22 @@ findings:
     severity: info
     disposition: fixed
     title: "The handler's pre-send classification is tested for `ConnectionError` only"
-open: 0
-total: 4
-recorded: 2026-12-15T21:24:14.857Z
+open: 3
+total: 7
+recorded: 2026-12-16T02:53:49.557Z
 ---
 
 # Phase 10: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 10-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 10-REVIEW-FIX.md |
-| IN-01 | info | fixed | 10-REVIEW-FIX.md |
-| IN-02 | info | fixed | 10-REVIEW-FIX.md |
+| IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
+| WR-01 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
+| WR-02 | warning | fixed | 10-REVIEW-FIX.md (not in the current review) |
+| IN-01 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
+| IN-02 | info | fixed | 10-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
