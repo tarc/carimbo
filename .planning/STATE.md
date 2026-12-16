@@ -460,7 +460,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
+None.
 
 ### Blockers/Concerns
 
