@@ -177,7 +177,7 @@ public class ReplayModeTests
             var config = ReplayConfig(directory.FullName);
             config["Llm:Anthropic:BaseUrl"] = $"http://127.0.0.1:{port}";
 
-            await using var tools = await InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var replay = await DecisionHost.StartAsync("Development", Key, gateway: null, tools, config);
 
             var response = await replay.PostToAsync(DecisionEndpointTests.Route, DecisionBody("dc-001"), Key);
@@ -236,7 +236,7 @@ public class ReplayModeTests
         var directory = Directory.CreateTempSubdirectory("carimbo-replay-");
         try
         {
-            await using var tools = await InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var replay = await DecisionHost.StartAsync(
                 "Development", Key, gateway: null, tools, ReplayConfig(directory.FullName));
 
@@ -261,7 +261,7 @@ public class ReplayModeTests
         var directory = Directory.CreateTempSubdirectory("carimbo-replay-");
         try
         {
-            await using var tools = await InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var replay = await DecisionHost.StartAsync(
                 "Development", Key, gateway: null, tools, ReplayConfig(directory.FullName));
 

@@ -7,11 +7,6 @@ using System.Text.Json.Nodes;
 using Carimbo.Agent;
 using Carimbo.Domain;
 using Carimbo.Llm;
-using Carimbo.Tools;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static Carimbo.Api.Tests.EvalEndpointTests;
@@ -35,7 +30,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_case_posted_to_the_decision_route_comes_back_decided_with_steps_tool_calls_cost_and_trace_id()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key, Traceparent);
@@ -118,7 +113,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Every_money_member_is_an_f8_string_or_null_never_a_number()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var json = await ReadJsonAsync(await host.PostToAsync(Route, DecisionBody("dc-001"), Key));
@@ -141,7 +136,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Production_with_key_and_gateway_has_no_decision_route_and_the_log_names_the_unmet_condition()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Production", Key, Dc001Model(), tools);
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key);
@@ -154,7 +149,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Without_an_eval_key_the_decision_route_is_a_404_and_the_log_names_the_key_setting()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", key: null, Dc001Model(), tools);
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key);
@@ -166,7 +161,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Without_a_gateway_the_decision_route_is_a_404_and_the_log_names_the_gateway()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway: null, tools);
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key);
@@ -180,7 +175,7 @@ public class DecisionEndpointTests
     [InlineData("Eval")]
     public async Task The_route_needs_the_static_key_in_both_allowed_environments(string environment)
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync(environment, Key, Dc001Model(), tools);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostToAsync(Route, DecisionBody("dc-001"), key: null)).StatusCode);
@@ -191,7 +186,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Authentication_is_checked_before_the_body_is_read()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = Counting(out var calls);
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
 
@@ -205,7 +200,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_body_that_is_not_json_is_a_415()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var response = await host.PostRawToAsync(
@@ -217,7 +212,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_body_declaring_more_than_sixty_four_kilobytes_is_a_413()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var oversized = "{\"contract_version\":\"decision-2\",\"case_id\":\"" + new string('a', 70_000) + "\"}";
@@ -230,7 +225,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task The_decision_route_carries_a_sixty_four_kilobyte_server_size_limit()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var endpoint = host.App.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
@@ -268,7 +263,7 @@ public class DecisionEndpointTests
     public async Task Bad_requests_are_400s_keyed_by_field_that_never_echo_the_value_and_make_no_model_call(
         string field, string body, string? submitted)
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = Counting(out var calls);
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
 
@@ -293,7 +288,7 @@ public class DecisionEndpointTests
         var directory = Directory.CreateTempSubdirectory("carimbo-decision-");
         try
         {
-            await using var tools = await InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var host = await DecisionHost.StartAsync(
                 "Development",
                 Key,
@@ -323,7 +318,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_cache_mode_of_off_needs_no_cache_and_is_echoed_as_effective()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync("Development", Key, Dc001Model(), tools);
 
         var response = await host.PostToAsync(
@@ -338,7 +333,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task Overrides_reach_the_model_request_and_the_effective_block()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var seen = new List<LlmRequest>();
         var gateway = new EvalEndpointTests.ScriptedGateway(request =>
         {
@@ -348,7 +343,7 @@ public class DecisionEndpointTests
             }
 
             return Task.FromResult(
-                StepOf(request) == 0 ? ToolUse(request, [.. FourCalls("dc-001")]) : Answer(request, Approve()));
+                StepOf(request) == 0 ? Scripts.ToolUse(request, [.. Scripts.FourCalls("dc-001")]) : Scripts.Answer(request, Scripts.Approve()));
         });
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
 
@@ -373,9 +368,9 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_scripted_refusal_is_status_refused_with_no_decision()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(request => Task.FromResult(
-            Answer(request, string.Empty, LlmStopReason.Refusal, "policy")));
+            Scripts.Answer(request, string.Empty, LlmStopReason.Refusal, "policy")));
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key);
@@ -400,7 +395,7 @@ public class DecisionEndpointTests
     public async Task A_step_failure_is_free_only_when_the_provider_rejected_it_with_a_4xx_status(
         LlmFailureKind kind, int? httpStatus, string? expectedIncurred)
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
             kind, "provider failure", httpStatus, "req_abc"));
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
@@ -422,7 +417,7 @@ public class DecisionEndpointTests
         string evidence, string? expectedIncurred)
     {
         var attempts = AttemptEvidence(evidence);
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
             LlmFailureKind.Network,
             "provider failure",
@@ -441,7 +436,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_step_4xx_after_a_retry_stays_unknown_because_an_earlier_attempt_may_have_been_billed()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(_ => throw new LlmGatewayException(
             LlmFailureKind.RateLimit, "rate limited after a retry", 429, "req_abc", httpAttempts: 2));
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
@@ -459,7 +454,7 @@ public class DecisionEndpointTests
         var directory = Directory.CreateTempSubdirectory("carimbo-decision-");
         try
         {
-            await using var tools = await InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             var gateway = Counting(out var calls);
             await using var host = await DecisionHost.StartAsync(
                 "Development",
@@ -493,14 +488,14 @@ public class DecisionEndpointTests
     [Fact]
     public async Task A_well_formed_unknown_case_id_is_a_decided_escalation_with_no_further_model_call()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var calls = 0;
         var gateway = new EvalEndpointTests.ScriptedGateway(request =>
         {
             Interlocked.Increment(ref calls);
             return Task.FromResult(
                 StepOf(request) == 0
-                    ? ToolUse(request, Call(1, "get_invoice", "dc-999"))
+                    ? Scripts.ToolUse(request, Scripts.Call(1, "get_invoice", "dc-999"))
                     : throw new InvalidOperationException("The model must not be called again."));
         });
         await using var host = await DecisionHost.StartAsync("Development", Key, gateway, tools);
@@ -552,7 +547,7 @@ public class DecisionEndpointTests
     [Fact]
     public async Task The_configured_step_budget_is_echoed_as_the_effective_max_steps()
     {
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionHost.StartAsync(
             "Development", Key, Dc001Model(), tools, new Dictionary<string, string?> { ["Agent:MaxSteps"] = "3" });
 
@@ -632,8 +627,8 @@ public class DecisionEndpointTests
 
     internal static EvalEndpointTests.ScriptedGateway Dc001Model() => new(request => Task.FromResult(
         StepOf(request) == 0
-            ? ToolUse(request, [.. FourCalls("dc-001")])
-            : Answer(request, Approve())));
+            ? Scripts.ToolUse(request, [.. Scripts.FourCalls("dc-001")])
+            : Scripts.Answer(request, Scripts.Approve())));
 
     /// <summary>A gateway that counts its calls and always fails the test, for requests that must never reach a model.</summary>
     internal static EvalEndpointTests.ScriptedGateway Counting(out Counter calls)
@@ -687,91 +682,6 @@ public class DecisionEndpointTests
 
     internal static int StepOf(LlmRequest request) => request.FollowUps.Count / 2;
 
-    internal static IReadOnlyList<LlmToolCall> FourCalls(string caseId) =>
-    [
-        Call(1, "get_extraction_status", caseId),
-        Call(2, "get_invoice", caseId),
-        Call(3, "get_validator_findings", caseId),
-        Call(4, "get_policy", caseId),
-    ];
-
-    internal static LlmToolCall Call(int number, string name, string caseId) =>
-        new($"toolu_{number:00}", name, name == "get_policy" ? "{}" : "{\"case_id\":\"" + caseId + "\"}");
-
-    internal static LlmResponse ToolUse(LlmRequest request, params LlmToolCall[] calls) =>
-        new(
-            string.Empty,
-            LlmStopReason.ToolUse,
-            null,
-            new LlmUsage(1000, 200, 0, 0, 0),
-            request.Model,
-            request.Model,
-            "msg_tool",
-            TimeSpan.FromMilliseconds(40),
-            1)
-        {
-            Blocks = [.. calls.Select(LlmContentBlock.OfToolUse)],
-        };
-
-    internal static LlmResponse Answer(LlmRequest request, Decision decision) =>
-        Answer(request, JsonSerializer.Serialize(decision, Wire.Options));
-
-    internal static LlmResponse Answer(LlmRequest request, string text, LlmStopReason stop = LlmStopReason.EndTurn, string? detail = null) =>
-        new(text, stop, detail, new LlmUsage(1000, 200, 0, 0, 0), request.Model, request.Model, "msg_answer", TimeSpan.FromMilliseconds(30), 1)
-        {
-            Blocks = text.Length == 0 ? [] : [LlmContentBlock.OfText(text)],
-        };
-
-    internal static Decision Approve() => new(
-        [
-            new EvidenceItem("get_invoice", "recipient.tax_id", "CARIMBO0000177"),
-            new EvidenceItem("get_policy", "buyer_cnpj", "CARIMBO0000177"),
-        ],
-        "The recipient is the buyer and no rule matches.",
-        DecisionOutcome.Approve,
-        DecisionCause.None);
-
-    /// <summary>The Tools host in process over the committed decision cases.</summary>
-    internal sealed class InProcessTools : IAsyncDisposable
-    {
-        private readonly WebApplication _app;
-
-        private InProcessTools(WebApplication app)
-        {
-            _app = app;
-            Http = app.GetTestClient();
-        }
-
-        public HttpClient Http { get; }
-
-        public static async Task<InProcessTools> StartAsync()
-        {
-            var app = CarimboTools.CreateApp(
-                [],
-                configureServices: null,
-                configureBuilder: builder =>
-                {
-                    builder.WebHost.UseTestServer();
-                    builder.Configuration.AddInMemoryCollection(
-                    [
-                        new KeyValuePair<string, string?>(
-                            CarimboTools.CasesDirectoryKey, Path.Combine(FindRepoRoot(), "data", "decision")),
-                    ]);
-                });
-            await app.StartAsync(Ct);
-            return new InProcessTools(app);
-        }
-
-        public McpAgentToolbox Toolbox() => new(new Uri("http://localhost/mcp"), Http);
-
-        public async ValueTask DisposeAsync()
-        {
-            Http.Dispose();
-            await _app.StopAsync(Ct);
-            await _app.DisposeAsync();
-        }
-    }
-
     /// <summary>An Api test host whose agent reaches the Tools host in process.</summary>
     internal static class DecisionHost
     {
@@ -779,7 +689,7 @@ public class DecisionEndpointTests
             string environment,
             string? key,
             ILlmGateway? gateway,
-            InProcessTools tools,
+            InProcessToolsHost tools,
             IReadOnlyDictionary<string, string?>? config = null,
             Action<IServiceCollection>? configureServices = null) =>
             TestHost.StartAsync(

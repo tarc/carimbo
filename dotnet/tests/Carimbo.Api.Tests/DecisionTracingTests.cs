@@ -27,7 +27,7 @@ public class DecisionTracingTests
 
     private static Task<TestHost> StartAsync(
         ExportedSpans exported,
-        InProcessTools tools,
+        InProcessToolsHost tools,
         EvalEndpointTests.ScriptedGateway gateway) =>
         DecisionHost.StartAsync(
             "Development",
@@ -48,7 +48,7 @@ public class DecisionTracingTests
     {
         const string traceId = "5bf92f3577b34da6a3ce929d0e0e4b02";
         var exported = new ExportedSpans();
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await StartAsync(exported, tools, Dc001Model());
 
         var response = await host.PostToAsync(Route, DecisionBody("dc-001"), Key, Parent(traceId));
@@ -104,10 +104,10 @@ public class DecisionTracingTests
     {
         const string traceId = "6bf92f3577b34da6a3ce929d0e0e4b03";
         var exported = new ExportedSpans();
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(request => Task.FromResult(
             StepOf(request) == 0
-                ? ToolUse(request, Call(1, "get_invoice", "dc-999"))
+                ? Scripts.ToolUse(request, Scripts.Call(1, "get_invoice", "dc-999"))
                 : throw new InvalidOperationException("The model must not be called again.")));
         await using var host = await StartAsync(exported, tools, gateway);
 
@@ -132,10 +132,10 @@ public class DecisionTracingTests
         const string traceId = "7bf92f3577b34da6a3ce929d0e0e4b04";
         const string invented = "exfiltrate_the_secret_notes";
         var exported = new ExportedSpans();
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new EvalEndpointTests.ScriptedGateway(request => Task.FromResult(
             StepOf(request) == 0
-                ? ToolUse(request, Call(1, invented, "dc-001"))
+                ? Scripts.ToolUse(request, Scripts.Call(1, invented, "dc-001"))
                 : throw new InvalidOperationException("The model must not be called again.")));
         await using var host = await StartAsync(exported, tools, gateway);
 
@@ -156,7 +156,7 @@ public class DecisionTracingTests
     {
         const string traceId = "8bf92f3577b34da6a3ce929d0e0e4b05";
         var exported = new ExportedSpans();
-        await using var tools = await InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await StartAsync(exported, tools, Dc001Model());
 
         await host.PostToAsync(Route, DecisionBody("dc-001"), Key, Parent(traceId));
@@ -183,7 +183,7 @@ public class DecisionTracingTests
         var every = exported.Snapshot().Where(a => a.TraceId.ToString() == traceId).ToArray();
         string[] forbidden =
         [
-            "CARIMBO0000177", "SINTETICA", "toolu_", Approve().Reason, "case_id", "dc-001", "da Rocha", "31260454324739000188550010004568011198220840",
+            "CARIMBO0000177", "SINTETICA", "toolu_", Scripts.Approve().Reason, "case_id", "dc-001", "da Rocha", "31260454324739000188550010004568011198220840",
         ];
         foreach (var span in every)
         {
