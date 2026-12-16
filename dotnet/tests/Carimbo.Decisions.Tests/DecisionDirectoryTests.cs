@@ -63,8 +63,8 @@ public sealed class DecisionDirectoryTests : IDisposable
                 "wrote data/decision/expected.json",
                 "wrote data/decision/manifest.json",
                 "wrote data/decision/policy.json",
-                "removed data/decision/cases/dc-999.json",
                 "kept (not generated): data/decision/README.md",
+                "removed data/decision/cases/dc-999.json",
                 "kept (not generated): data/decision/cases/notes.txt",
             ],
             lines);

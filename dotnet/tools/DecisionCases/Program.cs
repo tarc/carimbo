@@ -53,26 +53,15 @@ if (check)
         }
     }
 
-    stale.AddRange(ExistingFiles(decisionDirectory)
+    stale.AddRange(DecisionDirectory.ExistingFiles(decisionDirectory)
         .Where(relativePath => !outputs.ContainsKey(relativePath))
         .Select(relativePath => "data/decision/" + relativePath));
 }
 else
 {
-    foreach (var (relativePath, bytes) in outputs)
-    {
-        var path = Path.Combine(decisionDirectory, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, bytes);
-        Console.Out.Write("wrote data/decision/" + relativePath + "\n");
-    }
-
-    // The directory is generated output: a file the specs no longer produce is removed.
-    foreach (var relativePath in ExistingFiles(decisionDirectory).Where(relativePath => !outputs.ContainsKey(relativePath)))
-    {
-        File.Delete(Path.Combine(decisionDirectory, relativePath));
-        Console.Out.Write("removed data/decision/" + relativePath + "\n");
-    }
+    // Only what the generator owns is removed when the specs stop producing it: stale cases/*.json directly under
+    // cases/ and the three top-level files. Any other file a person put there is kept and listed (D-06).
+    DecisionDirectory.Write(decisionDirectory, outputs, Console.Out);
 }
 
 if (stale.Count > 0)
@@ -92,12 +81,6 @@ if (check)
 }
 
 return 0;
-
-static IEnumerable<string> ExistingFiles(string directory) =>
-    Directory.Exists(directory)
-        ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-            .Select(path => Path.GetRelativePath(directory, path).Replace(Path.DirectorySeparatorChar, '/'))
-        : [];
 
 static string? FindRepoRoot()
 {
