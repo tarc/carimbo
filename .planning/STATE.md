@@ -5,17 +5,17 @@ milestone_name: Review debt
 current_phase: 11
 current_phase_name: Agent findings and closeout
 status: executing
-stopped_at: Phase 11 context gathered
-last_updated: "2026-12-16T22:21:45.287Z"
+stopped_at: Completed 11-01-PLAN.md
+last_updated: "2026-12-16T22:25:14.579Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 11 execution started
-state_head: 8f01bdda512e788a598d8edba8ffa1bd8118a4a8
+state_head: 3d81e176248ab641c8cc7d926f81d6c41a77e95e
 progress:
   total_phases: 4
   completed_phases: 11
   total_plans: 40
-  completed_plans: 28
-  percent: 70
+  completed_plans: 29
+  percent: 73
 ---
 
 # Project State
@@ -30,11 +30,11 @@ See: .planning/PROJECT.md (updated 2026-12-15)
 ## Current Position
 
 Phase: 11 (Agent findings and closeout) — EXECUTING
-Plan: 1 of 12
-Status: Executing Phase 11
+Plan: 2 of 12
+Status: Ready to execute
 Last activity: 2026-12-16 — Phase 11 execution started
 
-Progress: [███████░░░] 70%
+Progress: [███████░░░] 73%
 
 
 ## Performance Metrics
@@ -211,6 +211,7 @@ Progress: [███████░░░] 70%
 | Phase 10 P08 | 20min | 2 tasks | 7 files |
 | Phase 10 P09 | 25 min | 2 tasks | 7 files |
 | Phase 10 P10 | 45 min | 2 tasks | 8 files |
+| Phase 11 P01 | 12 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -434,6 +435,7 @@ Recent decisions affecting current work:
 - [Phase 10]: D-71 records that the Anthropic pages checked are silent on billing a 529 or 5xx from the Messages API, so they stay unknown, and that D-62's free-4xx rule is a reasoned decision, not a documented one (plan 10-09)
 - [Phase 10]: D-71 records the D-04 reading: reported assumed_usd is the close-time two-pass tally_records, dispatch reads the running total, the reserve is the floor of max(reserve_usd, largest); AddOtlpExporter() 1.19.1 reads only the generic endpoint variable, so the earlier traces-variable claim was wrong (plan 10-09)
 - [Phase 10]: README keeps the Phase 10 Status row at In progress and adds no verification bullet; the phase-completion step writes both with the ROADMAP completion
+- [Phase 11]: 11-01: shared test support is linked (Compile Include + Link + global Using), not a project; one Leaks walk is at least as strict as the strictest of the three former copies
 
 ### Pending Todos
 
@@ -512,9 +514,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16T20:17:37.776Z
-Stopped at: Phase 11 context gathered
-Resume file: .planning/phases/11-agent-findings-and-closeout/11-CONTEXT.md
+Last session: 2026-12-16T22:25:14.460Z
+Stopped at: Completed 11-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
