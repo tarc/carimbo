@@ -634,7 +634,12 @@ def test_the_committed_phase_3_1_runs_regrade_with_the_recipient_key_null_and_no
     write_summary(tmp_path, summary)  # never into evals/results
 
     assert summary["recipient_guard"] == {"checked": 0, "overridden": 0}
-    for name in ("accuracy", "model_accuracy", "cause_accuracy", "guard", "counts", "totals"):
+    # The stored summaries predate counts.labelled_not_run (D-08); every other member is equal.
+    regraded_counts = dict(summary["counts"])
+    assert regraded_counts.pop("labelled_not_run") == 0
+    assert "labelled_not_run" not in stored["counts"]
+    assert regraded_counts == stored["counts"]
+    for name in ("accuracy", "model_accuracy", "cause_accuracy", "guard", "totals"):
         assert summary[name] == stored[name], name
     assert summary["tool_calls"] == stored["tool_calls"]
     assert len(summary["cases"]) == len(stored["cases"])
@@ -663,6 +668,28 @@ def test_a_run_with_no_records_still_summarises(tmp_path: Path) -> None:
     assert summary["steps"] == {"min": None, "median": None, "max": None, "total": 0}
     assert summary["latency_ms"] == {"min": None, "median": None, "max": None}
     assert summary["cache"] == {"hits": 0, "answered_steps": 0, "hit_rate": None}
+
+
+def test_a_partial_run_counts_the_labelled_cases_it_did_not_run(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records()[:6])
+
+    assert summary["counts"]["total"] == 6
+    assert summary["counts"]["labelled_not_run"] == 2
+    assert "- labelled cases with no record: 2" in render_markdown(summary)
+
+
+def test_a_single_record_leaves_seven_labelled_cases_not_run(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records()[:1])
+
+    assert summary["counts"]["total"] == 1
+    assert summary["counts"]["labelled_not_run"] == 7
+
+
+def test_a_complete_run_has_no_labelled_case_missing_and_no_header_line(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records())
+
+    assert summary["counts"]["labelled_not_run"] == 0
+    assert "labelled cases with no record" not in render_markdown(summary)
 
 
 def test_escalate_is_the_positive_class(tmp_path: Path) -> None:
