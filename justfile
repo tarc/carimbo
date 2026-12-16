@@ -253,8 +253,9 @@ _skeleton-run max_cost max_repairs cache_mode:
     "${key_env[@]}" uv run --project python carimbo-evals run --cases data/skeleton --out "${run_dir}" \
       --max-cost-usd "${max_cost}" --cache-mode "${cache_mode}" || run_rc=$?
     stop_api
+    grade_rc=0
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}"
+      "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}" || grade_rc=$?
     fi
 
     # 7. Where to read the result.
@@ -262,7 +263,10 @@ _skeleton-run max_cost max_repairs cache_mode:
     if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
       echo "traces: http://localhost:16686/search?service=carimbo-api"
     fi
-    exit "${run_rc}"
+    if [ "${run_rc}" -ne 0 ]; then
+      exit "${run_rc}"
+    fi
+    exit "${grade_rc}"
 
 # Live dev split: dataset-check, start the Api, extract the 54 `dev` cases of data/dataset with Claude, grade (paid).
 # The cap is US$2.50 per run, for this recipe only (the other live recipes keep US$1.00). The first argument is the cost
@@ -373,8 +377,9 @@ _dev-split-run max_cost cache_mode:
     "${key_env[@]}" uv run --project python carimbo-evals run --cases data/dataset --split dev --out "${run_dir}" \
       --max-cost-usd "${max_cost}" --cache-mode "${cache_mode}" || run_rc=$?
     stop_api
+    grade_rc=0
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
+      "${key_env[@]}" uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset || grade_rc=$?
     fi
 
     # 7. Where to read the result.
@@ -382,7 +387,10 @@ _dev-split-run max_cost cache_mode:
     if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
       echo "traces: http://localhost:16686/search?service=carimbo-api"
     fi
-    exit "${run_rc}"
+    if [ "${run_rc}" -ne 0 ]; then
+      exit "${run_rc}"
+    fi
+    exit "${grade_rc}"
 
 # Phase 6 paid recipe (D-50): one capped run of data/dataset on any model and effort, then grade. Used for the dev run,
 # the Sonnet check and both held-out runs. Model, effort, cost cap (US$) and reserve (US$) are typed every time: the cap
@@ -480,8 +488,9 @@ _eval-run model effort max_cost reserve *flags:
       --max-cost-usd "${max_cost}" --reserve-usd "${reserve}" --cache-mode read_write \
       "${@:5}" || run_rc=$?
     stop_api
+    grade_rc=0
     if [ -f "${run_dir}/cases.jsonl" ]; then
-      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset
+      uv run --project python carimbo-evals grade --run "${run_dir}" --cases data/dataset || grade_rc=$?
     fi
 
     # 7. Where to read the result.
@@ -489,7 +498,10 @@ _eval-run model effort max_cost reserve *flags:
     if [ -n "${OTEL_EXPORTER_OTLP_ENDPOINT:-}" ]; then
       echo "traces: http://localhost:16686/search?service=carimbo-api"
     fi
-    exit "${run_rc}"
+    if [ "${run_rc}" -ne 0 ]; then
+      exit "${run_rc}"
+    fi
+    exit "${grade_rc}"
 
 # The live tier (D-57), dispatched by hand from GitHub (.github/workflows/live-eval.yml) and never a required check.
 # The inputs arrive as LIVE_MODEL (claude-haiku-5-5, the only model the US$0.25 ceiling can complete; D-63) and LIVE_MAX_COST_USD

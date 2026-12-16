@@ -905,7 +905,7 @@ def test_compose_exposure_reports_every_bad_port() -> None:
 
 
 # The private recipes that run the cases and then grade the run (D-21, IN-17).
-GRADING_RECIPES = ("_decisions-run",)
+GRADING_RECIPES = ("_skeleton-run", "_dev-split-run", "_eval-run", "_decisions-run")
 
 # The exit statuses of run and grade, and what the recipe tail must exit with: the run's own status
 # first (3 is the cost cap, 4 harness errors), the grade status otherwise.
@@ -923,7 +923,8 @@ def test_a_grading_recipe_keeps_the_run_status_and_prints_the_summary_when_gradi
     recipe: str, run_rc: int, grade_rc: int, expected: int
 ) -> None:
     body = _recipes()[recipe]
-    grade_lines = [i for i, line in enumerate(body) if re.search(r"carimbo-evals grade(-decisions)?\b", line)]
+    grade_command = re.compile(r"carimbo-evals grade(-decisions)?\b")
+    grade_lines = [i for i, line in enumerate(body) if grade_command.search(line)]
     assert len(grade_lines) == 1, recipe
     assert "grade_rc=$?" in body[grade_lines[0]], recipe
     init_lines = [i for i, line in enumerate(body) if line.strip() == "grade_rc=0"]
