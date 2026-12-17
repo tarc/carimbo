@@ -44,7 +44,12 @@ public sealed class ProbeInterruptionTests : IDisposable
     private static readonly CancellationToken CtrlC = new(canceled: true);
 
     private Task<int> RunAgainstGateway(
-        Exception secondCall, ProbeBudget budget, List<string> partial, CancellationToken? userCancellation = null, Func<Task<int>>? after = null)
+        Exception secondCall,
+        ProbeBudget budget,
+        List<string> partial,
+        CancellationToken? userCancellation = null,
+        Func<Task<int>>? after = null,
+        TextWriter? console = null)
     {
         var gateway = new ScriptedGateway(budget, secondCall);
         return ProbeInterruption.RunAsync(
@@ -60,7 +65,8 @@ public sealed class ProbeInterruptionTests : IDisposable
             },
             () => string.Join('\n', partial),
             () => (budget.Spent, budget.Assumed == 0m ? null : budget.Assumed),
-            userCancellation ?? CtrlC);
+            userCancellation ?? CtrlC,
+            console: console);
     }
 
     [Fact]
@@ -138,17 +144,9 @@ public sealed class ProbeInterruptionTests : IDisposable
     public async Task The_console_line_of_a_crash_does_not_carry_the_message_either()
     {
         var budget = new ProbeBudget(1m, 0.03m);
-        var original = Console.Out;
         using var captured = new StringWriter();
-        Console.SetOut(captured);
-        try
-        {
-            await RunAgainstGateway(new KeyNotFoundException(SecretMarker), budget, []);
-        }
-        finally
-        {
-            Console.SetOut(original);
-        }
+
+        await RunAgainstGateway(new KeyNotFoundException(SecretMarker), budget, [], console: captured);
 
         var line = captured.ToString();
         Assert.Contains("CRASHED (KeyNotFoundException)", line, StringComparison.Ordinal);

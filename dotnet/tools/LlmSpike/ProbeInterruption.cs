@@ -36,7 +36,8 @@ internal static class ProbeInterruption
     /// <see cref="OperationCanceledException"/> and <paramref name="userCancellation"/> (the token the Ctrl-C handler
     /// cancels) is cancelled, it calls <paramref name="onAbort"/>, writes the sidecar noted <c>interrupted</c> and returns
     /// 130. Any other exception, a request timeout (<see cref="TaskCanceledException"/>) included, does the same noted
-    /// <c>crashed (Type)</c> and returns 70.
+    /// <c>crashed (Type)</c> and returns 70. The console line goes to <paramref name="console"/> (default
+    /// <see cref="Console.Out"/>), so a test can read it without swapping the process-wide console.
     /// </summary>
     public static async Task<int> RunAsync(
         string probe,
@@ -46,7 +47,8 @@ internal static class ProbeInterruption
         Func<string> partialRecord,
         Func<(decimal Spent, decimal? Assumed)> spend,
         CancellationToken userCancellation,
-        Action? onAbort = null)
+        Action? onAbort = null,
+        TextWriter? console = null)
     {
         try
         {
@@ -54,13 +56,13 @@ internal static class ProbeInterruption
         }
         catch (OperationCanceledException) when (userCancellation.IsCancellationRequested)
         {
-            Abort(probe, outPath, sidecarDirectory, "interrupted", "INTERRUPTED", partialRecord, spend, onAbort);
+            Abort(probe, outPath, sidecarDirectory, "interrupted", "INTERRUPTED", partialRecord, spend, onAbort, console ?? Console.Out);
             return InterruptedExitCode;
         }
         catch (Exception ex)
         {
             var type = ex.GetType().Name;
-            Abort(probe, outPath, sidecarDirectory, $"crashed ({type})", $"CRASHED ({type})", partialRecord, spend, onAbort);
+            Abort(probe, outPath, sidecarDirectory, $"crashed ({type})", $"CRASHED ({type})", partialRecord, spend, onAbort, console ?? Console.Out);
             return CrashedExitCode;
         }
     }
@@ -135,7 +137,8 @@ internal static class ProbeInterruption
         string label,
         Func<string> partialRecord,
         Func<(decimal Spent, decimal? Assumed)> spend,
-        Action? onAbort)
+        Action? onAbort,
+        TextWriter console)
     {
         try
         {
@@ -173,11 +176,11 @@ internal static class ProbeInterruption
         {
             var stamp = DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
             var path = WriteSidecar(Path.Combine(sidecarDirectory, $"{probe}-{stamp}.md"), outPath, probe, note, amounts, partial);
-            Console.WriteLine($"{label}: {spendText}; partial record at {path}");
+            console.WriteLine($"{label}: {spendText}; partial record at {path}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"{label}: {spendText}; partial record not written ({ex.GetType().Name})");
+            console.WriteLine($"{label}: {spendText}; partial record not written ({ex.GetType().Name})");
         }
     }
 
