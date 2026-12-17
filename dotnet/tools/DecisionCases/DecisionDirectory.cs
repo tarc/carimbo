@@ -34,11 +34,9 @@ internal static class DecisionDirectory
         }
 
         var kept = new List<string>();
-        foreach (var relativePath in ExistingFiles(directory)
-                     .Where(relativePath => !outputs.ContainsKey(relativePath))
-                     .Order(StringComparer.Ordinal))
+        foreach (var (relativePath, owned) in Leftovers(directory, outputs))
         {
-            if (IsOwned(relativePath))
+            if (owned)
             {
                 File.Delete(Path.Combine(directory, relativePath));
                 log.Write("removed " + displayPrefix + relativePath + "\n");
@@ -75,15 +73,27 @@ internal static class DecisionDirectory
         }
 
         var extra = new List<string>();
-        foreach (var relativePath in ExistingFiles(directory)
-                     .Where(relativePath => !outputs.ContainsKey(relativePath))
-                     .Order(StringComparer.Ordinal))
+        foreach (var (relativePath, owned) in Leftovers(directory, outputs))
         {
-            (IsOwned(relativePath) ? stale : extra).Add(relativePath);
+            (owned ? stale : extra).Add(relativePath);
         }
 
         return (stale, extra);
     }
+
+    /// <summary>
+    /// The files in <paramref name="directory"/> that <paramref name="outputs"/> does not produce, in ordinal order, each
+    /// with whether the generator owns it. The one classification both <see cref="Write"/> and <see cref="Check"/> use, so
+    /// the two modes cannot disagree about what a rerun deletes and what it keeps (WR-04, IN-05).
+    /// </summary>
+    private static IEnumerable<(string RelativePath, bool Owned)> Leftovers(
+        string directory,
+        IReadOnlyDictionary<string, byte[]> outputs) =>
+        ExistingFiles(directory)
+            .Where(relativePath => !outputs.ContainsKey(relativePath))
+            .Order(StringComparer.Ordinal)
+            .Select(relativePath => (relativePath, IsOwned(relativePath)))
+            .ToList();
 
     private static bool IsOwned(string relativePath) =>
         OwnedTopLevel.Contains(relativePath) ||

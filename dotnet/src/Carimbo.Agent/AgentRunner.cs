@@ -369,8 +369,6 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
 
     private const string ListTool = "tools/list";
 
-    private const int MaxToolNameLength = 64;
-
     private sealed record ToolRun(AgentToolCall Record, AgentToolResult? Result, AgentToolFailure? Failure);
 
     // One execute_tool span per call that is run, the guard's included. The span name and tag carry a catalog tool
@@ -498,7 +496,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
         }
     }
 
-    private static string Clip(string name) => McpAgentToolbox.ClipSafe(name, MaxToolNameLength);
+    private static string Clip(string name) => McpAgentToolbox.ClipSafe(name, McpAgentToolbox.MaxToolNameLength);
 
     // The run ends in a decision made by code: escalate with a fixed English reason and no evidence (D-35). A failure of
     // the recipient guard still carries the status guard's record, which had already run; one of the status guard itself,

@@ -60,8 +60,11 @@ public sealed class McpAgentToolbox(
     /// <summary>The longest tool error text kept on a result, in characters.</summary>
     public const int MaxErrorLength = 300;
 
-    // The longest host-chosen tool name copied into a protocol_error message, the same clip the runner applies to model-chosen names.
-    private const int MaxToolNameLength = 64;
+    /// <summary>
+    /// The longest tool name copied into a protocol_error message or a tool failure record, in characters. One constant for
+    /// the host-chosen names clipped here and the model-chosen names the runner clips (IN-05).
+    /// </summary>
+    internal const int MaxToolNameLength = 64;
 
     private static readonly string[] SchemaMembers = ["type", "properties", "required"];
 
