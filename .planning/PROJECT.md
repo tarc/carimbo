@@ -12,17 +12,6 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 
 **Measured quality.** A reproducible eval suite that exercises the real pipeline, compares runs, gates CI on regressions and publishes a results table. The evidence is the product. When tradeoffs arise, choose whatever keeps quality measurable and reproducible.
 
-## Current Milestone: v1.1 Review debt
-
-**Goal:** Settle every open review finding carried over from v1.0 without moving any measured evidence.
-
-**Target features:**
-- The 11 carried-over review warnings: grader schema leniency (Phase 1 WR-06); totals-label assertions that cannot fail, the recipient-name rule on names with ` - `, cost-cap reserve on unanswered infrastructure failures, the undisposed inner gateway (Phase 2 WR-01, WR-02, WR-04, WR-05); the OTLP exporter switch, the compose loopback test, the replay pricing-version label (Phase 3 WR-02, WR-03, WR-04); the text-equals-XML proof, the `cli.py` lazy-import docstring, inherited twin `barcode_unreadable` tags (Phase 4 WR-02, WR-03, WR-04)
-- The 46 carried-over info findings of Phases 1 to 4 and 3.1
-- Every finding ends fixed, or closed as won't-fix with a written reason in its review ledger; all 16 todos completed, every ledger at `open: 0`
-
-**Key context:** evidence frozen — dataset-001, prompt extract-003, the published runs and the gate baseline stay byte-identical, and no paid model calls; where a finding has several fix routes, take the one that keeps the evidence (Phase 2 WR-02 via a datagen name constraint and an assert, not a prompt rewording). Phase directories stay under `.planning/phases/`, where the review ledgers live; phases continue from 8.
-
 ## Requirements
 
 ### Validated
@@ -44,22 +33,20 @@ The audience is reviewers hiring for senior AI platform roles (e.g. an "Operatio
 - ✓ Barcode-first access key: the Code 128 barcode is decoded in .NET at intake (PDFtoImage and ZXingCpp, 220 then 300 DPI), replaces the model's key when it is a valid key, and every case records where its key came from (`key_source`: `barcode_agreed`, `barcode_corrected`, `model_fallback`) — v1.0, Phase 7, DGEN-01 (D-64; a null result on correct invoices: it corrected 2 Haiku 5.5 and 8 Sonnet 5.5 test keys, shows in attempts used and not in the grades, and replays on the PR gate)
 - ✓ The agent guard never approves an invoice whose extracted recipient differs from the buyer — v1.0, Phase 7, AGT-07 (D-65; the override is shown by the scripted e2e and the golden response for dc-004, not by the live run, because the live model rejected dc-004 itself; a recipient misread as exactly the buyer's id passes, stated as a limit)
 - ✓ Repair measured as first pass against final on the same answers, with a repair-damage count — v1.0, Phase 7, MEAS-01 (D-66; Haiku 5.5 dev: 30 of 54 correct at first pass, 32 of 54 at the end, 2 fixed and 1 damaged; the literal repair-0 run is an independent sample, compare inconclusive)
-- ✓ The 11 carried-over review warnings (Phase 1 WR-06; Phase 2 WR-01, WR-02, WR-04, WR-05; Phase 3 WR-02, WR-03, WR-04; Phase 4 WR-02, WR-03, WR-04) each end fixed, or closed as won't-fix with a written reason in their review ledger — v1.1, Phases 8 to 11 (complete 2026-12-16; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-72)
-- ✓ The 46 carried-over info findings (Phase 1 IN-01..09, Phase 2 IN-01..08, Phase 3 IN-01..03, Phase 3.1 IN-01..18, Phase 4 IN-01..08) each end fixed, or closed as won't-fix with a written reason — v1.1, Phases 8 to 11 (complete 2026-12-16; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-72)
-- ✓ The frozen evidence stays byte-identical through every fix: dataset-001, prompt extract-003, every published run under `evals/` and the gate baseline; no paid model calls — v1.1, Phases 8 to 11 (complete 2026-12-16; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-72)
-- ✓ All 16 todos move to `.planning/todos/completed/`, and every review ledger of Phases 1 to 4 and 3.1 reads `open: 0` — v1.1, Phases 8 to 11 (complete 2026-12-16; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-72)
+- ✓ The 11 carried-over review warnings (Phase 1 WR-06; Phase 2 WR-01, WR-02, WR-04, WR-05; Phase 3 WR-02, WR-03, WR-04; Phase 4 WR-02, WR-03, WR-04) each end fixed, or closed as won't-fix with a written reason in their review ledger — v1.1, Phases 8 to 11 (shipped 2026-12-17; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-73)
+- ✓ The 46 carried-over info findings (Phase 1 IN-01..09, Phase 2 IN-01..08, Phase 3 IN-01..03, Phase 3.1 IN-01..18, Phase 4 IN-01..08) each end fixed, or closed as won't-fix with a written reason — v1.1, Phases 8 to 11 (shipped 2026-12-17; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-73)
+- ✓ The frozen evidence stays byte-identical through every fix: dataset-001, prompt extract-003, every published run under `evals/` and the gate baseline; no paid model calls — v1.1, Phases 8 to 11 (shipped 2026-12-17; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-73)
+- ✓ All 16 todos move to `.planning/todos/completed/`, and every review ledger of Phases 1 to 4 and 3.1 reads `open: 0` — v1.1, Phases 8 to 11 (shipped 2026-12-17; 57 carried findings: 56 fixed, 1 closed won't-fix, Phase 4 IN-04; D-69 to D-73)
 
 ### Active
 
-Current milestone: **v1.1 Review debt** (see Current Milestone below). Requirements with REQ-IDs live in `.planning/REQUIREMENTS.md`. All four v1.1 requirements are validated (listed above); the milestone awaits shipping and `/gsd-complete-milestone`.
+No milestone is open. v1.1 "Review debt" shipped on 2026-12-17; the next milestone's requirements are defined by `/gsd-new-milestone`. The phase-by-phase progress of v1.1 is in [`milestones/v1.1-ROADMAP.md`](milestones/v1.1-ROADMAP.md), MILESTONES.md and the README.
 
-Progress after Phase 8 (complete 2026-12-11): 4 of the 11 warnings (Phase 1 WR-06, Phase 2 WR-01, Phase 3 WR-03, Phase 4 WR-02) and the 8 Phase 2 info findings are fixed; 5 of the 16 todos are completed; ledgers read open 9 / 3 / 5 / 10 for Phases 1 to 4; the frozen evidence is unchanged (`regrade: runs=14 cases=682 published_diff=3 old_diff=0`, the three pre-existing in the Phase 1 run `skeleton-20261008T001300Z`, D-69). Phase 8's own code review found 3 warnings and 8 info findings over three rounds, all 11 fixed (`08-REVIEW-DISPOSITION.md`, open 0). UAT found one gap, G-08-1 (the README Phase 8 opening named no difference from .NET), closed by plan 08-10 and passed on re-test.
+Candidates for the next milestone, from the brief's Milestone 2 (none committed yet):
 
-Progress after Phase 9 (complete 2026-12-14): 7 of the 11 warnings are fixed (Phase 2 WR-02 and Phase 4 WR-03 and WR-04 added), and the 8 Phase 4 info findings are settled: IN-01, IN-02, IN-03, IN-05 and IN-08 fixed, IN-06 and IN-07 closed by notes in D-70, IN-04 closed won't-fix because capping the discount would change dataset-001; 9 of the 16 todos are completed (7 pending); ledgers read open 9 / 2 / 5 / 0 for Phases 1 to 4; `just datagen-check` and `just dataset-check` regenerate `data/skeleton` and `data/dataset` byte for byte and the frozen paths equal `v1.0`. Phase 9's own code review found 1 warning and 4 info findings over two rounds, all 5 fixed (`09-REVIEW-DISPOSITION.md`, open 0). UAT found one gap, G-09-1 (D-70 and the README counted 8 rendering and severity slices as "twin renderings", and the README Phase 4 bullet called IN-06 and IN-07 fixed), closed by plan 09-07 and passed on re-test.
-
-Progress after Phase 10 (complete 2026-12-15): all 11 warnings are fixed (Phase 2 WR-04 and WR-05 and Phase 3 WR-02 and WR-04 added), and the Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 info findings are settled; 15 of the 16 todos are completed (1 pending, the Phase 3.1 info findings for Phase 11); ledgers read open 0 / 0 / 0 / 0 for Phases 1 to 4; `just replay-all` matches all 8 published runs, `just replay-gate` matches 20 of 20 cases and the frozen paths equal `v1.0`; no model was called (D-71). Phase 10's own code review found 2 warnings and 2 info findings, all open at completion (`10-REVIEW-DISPOSITION.md`): WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`), WR-02 (no `timeout-minutes` on the three `ci.yml` jobs), IN-01 and IN-02. No UAT has been run yet.
-
-Progress after Phase 11 (complete 2026-12-16): the 18 Phase 3.1 info findings are settled (D-72), so all 11 warnings and all 46 info findings are settled: 56 of the 57 fixed and 1 closed won't-fix (Phase 4 IN-04); all 16 todos are completed; the ledgers read open 0 for Phases 1, 2, 3, 3.1 and 4; `just replay-all` matches all 8 published runs, `just replay-gate` matches 20 of 20 cases, the frozen paths and `docs/spikes` equal `v1.0`, and no `live-eval.yml` run was created after the `v1.0` tag; no model was called in Phases 8 to 11. Phase 11's own code review ran four rounds and found 0 critical issues, 5 warnings and 8 info findings, all 13 fixed (WR-01 to WR-05, IN-01 to IN-08; D-73 supersedes three D-72 sentences; round 4's IN-08 made the README Phase 11 bullet cite the report commit of every round), so `11-REVIEW-DISPOSITION.md` reads open 0 of 13. Re-verification after the IN-08 fix passed 4/4 on 2026-12-17 (`just check`, `just replay-all` and `just replay-gate` green; 27 threats closed, 0 open; 25 tasks with automated checks, 0 gaps). No UAT has been run yet.
+- [ ] Postgres reference data and its read-only tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization
+- [ ] Decision evals at scale, beyond the eight Phase 3.1 cases
+- [ ] LLM-as-judge calibrated against human labels (D-16)
 
 ### Out of Scope
 
@@ -70,25 +57,25 @@ Progress after Phase 11 (complete 2026-12-16): the 18 Phase 3.1 info findings ar
 - Model fine-tuning — not part of the thesis
 - Agent frameworks (Microsoft Agent Framework, Semantic Kernel agents) — they hide the loop being demonstrated (D-08)
 - Webhooks for intake — clients poll (D-13)
-- The brief's Milestone 2 "The agent" (Postgres reference data and its tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization; decision evals at scale; calibrated LLM-as-judge) — deferred past v1.1, which settles review debt only
+- The brief's Milestone 2 "The agent" (Postgres reference data and its tools: vendor lookup, PO match, duplicate and near-duplicate checks, categorization; decision evals at scale; calibrated LLM-as-judge) — not started; the candidates above, until `/gsd-new-milestone` commits to them
 - Milestone 3 (Temporal, async intake, idempotency, full observability and publication) — a later milestone via `/gsd-new-milestone`
-- In v1.1, any fix that would move frozen evidence (a new prompt or repair-prompt version, dataset bytes, published reports, the gate baseline) or need a paid model call — the finding is closed as won't-fix with that reason instead
 
 ## Context
 
 - **Author background:** low-latency backend systems, payments (PIX) and market data. .NET is the strongest stack. The project should read as "a payments engineer applying production discipline to LLM agents".
 - **Why NF-e:** the official XML gives free, exact ground truth for the DANFE PDF, and the 44-digit access key gives a natural business identifier for idempotency.
 - **Language split:** .NET for the production pipeline (domain, validators, LLM gateway, extraction, later agent, MCP, Temporal, API); Python for datagen, evals and reports. Python never reimplements pipeline logic and calls the .NET service over HTTP.
-- **Components as built in v1.0:** .NET `Domain`, `Decisions`, `Llm`, `Extraction`, `Validation`, `GroundTruth`, `Tools`, `Agent`, `Api`; Python `carimbo_datagen`, `carimbo_evals`, `carimbo_models` (generated). `Workflows` (Temporal) is Milestone 3.
-- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-69). Consult `DECISIONS.md` in every discuss phase.
+- **Components as built in v1.0 (unchanged by v1.1):** .NET `Domain`, `Decisions`, `Llm`, `Extraction`, `Validation`, `GroundTruth`, `Tools`, `Agent`, `Api`; Python `carimbo_datagen`, `carimbo_evals`, `carimbo_models` (generated). v1.1 added `dotnet/tests/Shared`, test-support files linked into several test projects. `Workflows` (Temporal) is Milestone 3.
+- **Source documents:** `docs/PROJECT-BRIEF.md` (full brief, all three milestones) and `docs/DECISIONS.md` (D-01..D-73). Consult `DECISIONS.md` in every discuss phase.
 - **Open questions settled in v1.0:** docker compose for local services with devenv for the toolchain (not Aspire); the direct Anthropic SDK behind `ILlmGateway` (D-21); BrazilFiscalReport for the DANFE and ZXingCpp for the barcode (D-64); Haiku 5.5 against Sonnet 5.5 as the first pair (D-50); a 20-case CI subset gated by an exact baseline, not thresholds (D-55).
 
 ## Current State
 
-- **Shipped:** v1.0 "Extraction, measured" on 2026-12-03 — 8 phases (1, 2, 3, 3.1, 4, 5, 6, 7), 114 plans, 16 merged pull requests, 2026-10-03 to 2026-12-03.
-- **Code:** about 31.7k lines of C# in 102 files and 35.8k lines of Python in 80 files (generated models excluded); 154 committed synthetic dataset cases and eight decision cases.
-- **Evidence:** two-model results on the 100-case `test` split in `docs/RESULTS.md`; every published run replays keylessly (`just replay-all`); every PR replays the CI subset against `evals/gate/ci-subset.json`.
-- **Known debt:** 16 todos capturing the still-open review findings of Phases 1 to 4 and 3.1 (warnings and cosmetic info), deferred at the v1.0 close. The close was an override close: no milestone audit was run, and the GSD tool reads every phase's verification as stale because later commits changed files it covered (each `*-VERIFICATION.md` says `passed`).
+- **Shipped:** v1.1 "Review debt" on 2026-12-17: 4 phases (8, 9, 10, 11), 40 plans, 5 merged pull requests (#18 to #22), 2026-12-04 to 2026-12-17, US$0 spent. Before it, v1.0 "Extraction, measured" on 2026-12-03: 8 phases (1, 2, 3, 3.1, 4, 5, 6, 7), 114 plans, 16 merged pull requests, 2026-10-03 to 2026-12-03.
+- **Code:** about 34.5k lines of C# in 115 files and 39.3k lines of Python in 90 files (generated models excluded); 154 committed synthetic dataset cases and eight decision cases.
+- **Evidence:** two-model results on the 100-case `test` split in `docs/RESULTS.md`; every published run replays keylessly (`just replay-all`); every PR replays the CI subset against `evals/gate/ci-subset.json`. v1.1 left all of it byte-identical to `v1.0`.
+- **Review debt:** none open. The 57 findings carried from v1.0 are settled (56 fixed, 1 closed won't-fix), and every review ledger of Phases 1 to 11 reads open 0. No todo is pending.
+- **Known gaps:** both closes were override closes with no milestone audit. The GSD tool reads the verification of Phases 1 to 10 as stale because later commits changed files it covered, though each `*-VERIFICATION.md` says `passed`; only Phase 11 reads `passed`. Phases 10 and 11 had no UAT. Whether Anthropic bills a 529 or a 5xx is still unknown, so such a failure still stops a run on the cap (D-71).
 
 ## Constraints
 
@@ -180,6 +167,7 @@ Locked decisions from `docs/DECISIONS.md`. A planner must not reverse one withou
 | D-70 Generator findings (refines D-40 and D-41) | The generator refuses a recipient name the receipt-stub rule would cut short, derives each twin's `barcode_unreadable` tag from its own flag, keeps the skeleton commands from loading pypdfium2, zxing-cpp and reportlab, and settles the Phase 4 info findings by fix, note or won't-fix | ✓ Implemented in Phase 9; dataset-001 regenerated byte for byte; `barcode_readable` constant in 7 of the 8 rendering and severity slices of the twins (IN-06) and the blur mild/severe contrast stated against the published `test` slices at n = 5 (IN-07); the review's trailing ` -` gap (WR-01) closed by widening the guard |
 | D-71 Pipeline findings (refines D-29, D-31 and D-62) | A failure costs US$0 only on per-attempt evidence that nothing was billed (never sent, or a 4xx other than 408 and 499); a may-be-billed failure is charged `max(reserve_usd, largest)`, reported from a close-time tally; replays name the pricing tables that priced them; the trace endpoint follows the traces variable first; recipe arguments are pattern-checked data | ✓ Implemented in Phase 10; Anthropic's documentation is silent on billing a 529 or 5xx, so those stay unknown and still stop a run on the cap; no published run, fixture or gate value moved; Phase 1 and Phase 3 ledgers at open 0 |
 | D-72 Agent findings (refines D-35 and D-36) | The agent refuses a Tools host whose tool list is not exactly the catalog before any model call; the decision client waits 9000 s, the host's step ceiling at the default retries and timeout; decision summaries count labelled cases with no record; an interrupted or crashed live probe keeps its spend in a git-ignored sidecar; the case generator deletes only what it generates; one enum spelling (`Wire.EnumName`) | ✓ Implemented in Phase 11; the 9000 s ceiling holds only at the default retries and timeout; no published run, fixture or gate value moved; Phase 3.1 ledger at open 0, so every carried-over ledger reads open 0 |
+| D-73 Agent findings, review amendments (refines D-72) | Fixes from the Phase 11 review made three D-72 sentences untrue; a superseding entry keeps the history and names the commits whose tests pin each behaviour | ✓ Implemented in Phase 11 review: the tool-set gate also refuses a repeated name, one `ClipSafe` and one `MaxToolNameLength`, `--check` classifies files like write mode, and only a Ctrl-C ends a probe as `interrupted` (a timeout is a crash) |
 
 ## Evolution
 
@@ -199,4 +187,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-17 after the Phase 11 re-verification*
+*Last updated: 2026-12-17 after the v1.1 milestone*
