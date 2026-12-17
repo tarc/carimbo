@@ -293,6 +293,21 @@ public class AgentToolboxFaultTests
         Assert.Contains("delete_case", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_long_write_tool_name_is_clipped_to_64_characters_in_the_not_read_only_message()
+    {
+        var name = new string('w', 100);
+        var tool = McpServerTool.Create(() => "deleted", new McpServerToolCreateOptions { Name = name, ReadOnly = false, Destructive = true });
+        await using var server = await GateServer.StartAsync(tools => tools.WithTools([tool]));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("not_read_only", ex.ErrorKind);
+        Assert.Contains($"The tool {name[..64]} is not declared read-only.", ex.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(name[..65], ex.Message, StringComparison.Ordinal);
+        Assert.True(ex.Message.Length <= McpAgentToolbox.MaxErrorLength);
+    }
+
     [McpServerToolType]
     private sealed class PolicyOnlyTools
     {

@@ -92,7 +92,9 @@ public sealed class McpAgentToolbox(
             {
                 if (tool.ProtocolTool.Annotations?.ReadOnlyHint != true)
                 {
-                    throw new AgentToolException("not_read_only", $"The tool {tool.Name} is not declared read-only.");
+                    throw new AgentToolException(
+                        "not_read_only",
+                        Truncate($"The tool {NameList([tool.Name])} is not declared read-only."));
                 }
 
                 definitions.Add(new LlmToolDefinition(tool.Name, tool.Description ?? string.Empty, AdapterSchema(tool.JsonSchema)));
