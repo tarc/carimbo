@@ -8,6 +8,7 @@ silent.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -901,3 +902,44 @@ def test_compose_exposure_reports_an_empty_document(text: str) -> None:
 def test_compose_exposure_reports_every_bad_port() -> None:
     text = _compose_text('    ports:\n      - "0.0.0.0:4317:4317"\n      - "4318:4318"\n')
     assert len(compose_exposure_problems(yaml.safe_load(text))) == 2
+
+
+# The private recipes that run the cases and then grade the run (D-21, IN-17).
+GRADING_RECIPES = ("_skeleton-run", "_dev-split-run", "_eval-run", "_decisions-run")
+
+# The exit statuses of run and grade, and what the recipe tail must exit with: the run's own status
+# first (3 is the cost cap, 4 harness errors), the grade status otherwise.
+TAIL_EXITS = (
+    pytest.param(3, 2, 3, id="run-3-grade-2"),
+    pytest.param(0, 2, 2, id="run-0-grade-2"),
+    pytest.param(4, 0, 4, id="run-4-grade-0"),
+    pytest.param(0, 0, 0, id="run-0-grade-0"),
+)
+
+
+@pytest.mark.parametrize("recipe", GRADING_RECIPES)
+@pytest.mark.parametrize(("run_rc", "grade_rc", "expected"), TAIL_EXITS)
+def test_a_grading_recipe_keeps_the_run_status_and_prints_the_summary_when_grading_fails(
+    recipe: str, run_rc: int, grade_rc: int, expected: int
+) -> None:
+    body = _recipes()[recipe]
+    grade_command = re.compile(r"carimbo-evals grade(-decisions)?\b")
+    grade_lines = [i for i, line in enumerate(body) if grade_command.search(line)]
+    assert len(grade_lines) == 1, recipe
+    assert "grade_rc=$?" in body[grade_lines[0]], recipe
+    init_lines = [i for i, line in enumerate(body) if line.strip() == "grade_rc=0"]
+    assert len(init_lines) == 1 and init_lines[0] < grade_lines[0], recipe
+
+    summary = next(i for i, line in enumerate(body) if 'echo "summary:' in line)
+    tail = "\n".join(line.removeprefix("    ") for line in body[summary:])
+    script = f"set -euo pipefail\nrun_dir=x\nrun_rc=$1\ngrade_rc=$2\n{tail}\n"
+    # Only PATH, so the OTEL_EXPORTER_OTLP_ENDPOINT branch is off. The recipe itself never runs.
+    result = subprocess.run(
+        ["bash", "-c", script, "_", str(run_rc), str(grade_rc)],
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == expected, result.stderr
+    assert "summary: x/summary.md" in result.stdout.splitlines()

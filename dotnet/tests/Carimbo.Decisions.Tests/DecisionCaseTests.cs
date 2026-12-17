@@ -53,7 +53,6 @@ public class DecisionCaseTests
 
         Assert.DoesNotContain(Directory, error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("/", error.Message, StringComparison.Ordinal);
-        Assert.False(store.Exists(id!));
     }
 
     [Fact]
@@ -65,7 +64,6 @@ public class DecisionCaseTests
 
         Assert.DoesNotContain(Directory, error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("/", error.Message, StringComparison.Ordinal);
-        Assert.False(store.Exists("dc-999"));
     }
 
     [Fact]
@@ -78,7 +76,6 @@ public class DecisionCaseTests
         var label = DecisionRules.Label(@case, policy);
 
         var entry = ExpectedEntries().Single(node => node["case_id"]!.GetValue<string>() == "dc-001");
-        Assert.True(store.Exists("dc-001"));
         Assert.Equal("dc-001", @case.CaseId);
         Assert.Equal(WireName(label.Outcome), entry["decision"]!.GetValue<string>());
         Assert.Equal(WireName(label.Cause), entry["cause"]!.GetValue<string>());
@@ -102,7 +99,6 @@ public class DecisionCaseTests
 
         _ = store.Load("dc-001");
         _ = store.LoadPolicy();
-        _ = store.Exists("dc-001");
         _ = Record.Exception(() => store.Load("dc-999"));
 
         Assert.Equal(before, Snapshot());

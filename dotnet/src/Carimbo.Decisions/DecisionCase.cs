@@ -88,10 +88,6 @@ public sealed class CaseStore(string directory)
         return Read<DecisionCaseFile>(path);
     }
 
-    /// <summary>True when the id is valid and names a committed case.</summary>
-    public bool Exists(string caseId) =>
-        CaseIds.IsValid(caseId) && File.Exists(ResolveCasePath(caseId));
-
     /// <summary>Reads <c>policy.json</c>.</summary>
     public DecisionPolicy LoadPolicy() => Read<DecisionPolicy>(Path.Combine(_root, "policy.json"));
 

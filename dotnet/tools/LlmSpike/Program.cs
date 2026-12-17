@@ -696,18 +696,29 @@ internal static class Live
             cancellation.Cancel();
         };
 
-        var run = new LiveRun(key, budget, cases, outPath, fixtures, cancellation.Token);
+        string sidecarDirectory;
         try
         {
-            return await run.ExecuteAsync();
+            sidecarDirectory = ProbeInterruption.DefaultSidecarDirectory();
         }
-        catch (OperationCanceledException)
+        catch (InvalidOperationException ex)
         {
-            run.CleanTemporaryFiles();
-            Console.WriteLine(
-                $"INTERRUPTED: spend so far US${run.Spent.ToString("F4", CultureInfo.InvariantCulture)}; nothing was written, previously committed files are unchanged");
-            return 130;
+            Console.Error.WriteLine(ex.Message);
+            return 2;
         }
+
+        var run = new LiveRun(key, budget, cases, outPath, fixtures, cancellation.Token);
+
+        // D-07, IN-03: on Ctrl-C or a crash the sanitised record so far goes to a git-ignored sidecar, never over --out.
+        return await ProbeInterruption.RunAsync(
+            "gateway",
+            outPath,
+            sidecarDirectory,
+            run.ExecuteAsync,
+            run.PartialRecord,
+            () => (run.Spent, null),
+            cancellation.Token,
+            run.CleanTemporaryFiles);
     }
 }
 
@@ -738,6 +749,24 @@ internal sealed class LiveRun(string key, decimal budget, string casesDir, strin
     private StopFacts? refusalFacts;
 
     public decimal Spent { get; private set; }
+
+    /// <summary>
+    /// The sanitised record held in memory when the run is interrupted or crashes (D-07): the document text written so
+    /// far and the calls so far. It never carries the raw response bodies kept for the committed fixtures.
+    /// </summary>
+    public string PartialRecord()
+    {
+        var partial = new StringBuilder(doc.ToString());
+        partial.AppendLine();
+        partial.AppendLine("## Calls so far");
+        partial.AppendLine();
+        foreach (var (label, model, estimate, actual) in calls)
+        {
+            partial.AppendLine($"- {label} ({model}): estimate {Money(estimate)}, cost {Money(actual)}");
+        }
+
+        return partial.ToString();
+    }
 
     public void CleanTemporaryFiles()
     {

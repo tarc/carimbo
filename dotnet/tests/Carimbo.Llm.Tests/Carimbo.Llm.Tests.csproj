@@ -16,6 +16,8 @@
   <ItemGroup>
     <!-- The model probe's budget rule has no dependencies, so the test compiles the file itself. -->
     <Compile Include="../../tools/LlmSpike/ProbeBudget.cs" Link="ProbeBudget.cs" />
+    <!-- The probes' interruption wrapper is BCL-only too; the tests drive it with a scripted gateway and no network. -->
+    <Compile Include="../../tools/LlmSpike/ProbeInterruption.cs" Link="ProbeInterruption.cs" />
   </ItemGroup>
 
   <ItemGroup>

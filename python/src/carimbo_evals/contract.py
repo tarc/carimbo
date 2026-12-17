@@ -32,11 +32,13 @@ KeySource = Literal["barcode_agreed", "barcode_corrected", "model_fallback"]
 BarcodeReason = Literal["no_symbol", "invalid_key", "ambiguous", "pdf_unreadable", "page_too_large"]
 
 
-class _Strict(BaseModel):
+class StrictModel(BaseModel):
+    """The strict base of the hand-written contract models: unknown members are an error."""
+
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-class Usage(_Strict):
+class Usage(StrictModel):
     input_tokens: int
     output_tokens: int
     cache_read_tokens: int
@@ -44,7 +46,7 @@ class Usage(_Strict):
     cache_write_1h_tokens: int
 
 
-class Finding(_Strict):
+class Finding(StrictModel):
     field: str
     rule_id: str
     expected: str
@@ -52,21 +54,21 @@ class Finding(_Strict):
     severity: Severity
 
 
-class Failure(_Strict):
+class Failure(StrictModel):
     kind: str
     http_status: int | None
     request_id: str | None
     message: str
 
 
-class CacheInfo(_Strict):
+class CacheInfo(StrictModel):
     mode: CacheMode
     status: CacheStatus
     key: str
     stored: bool
 
 
-class KeyBarcode(_Strict):
+class KeyBarcode(StrictModel):
     """The decode of the DANFE barcode: a key and a resolution, or one fixed reason."""
 
     status: Literal["decoded", "unreadable"]
@@ -75,7 +77,7 @@ class KeyBarcode(_Strict):
     reason: BarcodeReason | None
 
 
-class KeyEvidence(_Strict):
+class KeyEvidence(StrictModel):
     """Where the access key came from (D-01, D-11); null in ``Outcome`` when the barcode was off."""
 
     key_source: KeySource | None
@@ -83,7 +85,7 @@ class KeyEvidence(_Strict):
     barcode: KeyBarcode
 
 
-class Effective(_Strict):
+class Effective(StrictModel):
     model: str
     prompt_version: str
     repair_prompt_version: str
@@ -98,7 +100,7 @@ class Effective(_Strict):
     access_key_barcode: bool
 
 
-class Outcome(_Strict):
+class Outcome(StrictModel):
     status: OutcomeStatus
     invoice: Invoice | None
     findings: list[Finding]
@@ -107,7 +109,7 @@ class Outcome(_Strict):
     key: KeyEvidence | None
 
 
-class Attempt(_Strict):
+class Attempt(StrictModel):
     index: int
     kind: AttemptKind
     prompt_version: str
@@ -128,7 +130,7 @@ class Attempt(_Strict):
     incurred_cost_usd: str | None
 
 
-class EvalResponse(_Strict):
+class EvalResponse(StrictModel):
     contract_version: Literal["4"]
     case_id: str
     trace_id: str
@@ -145,12 +147,12 @@ class EvalResponse(_Strict):
     incurred_cost_usd: str | None
 
 
-class Document(_Strict):
+class Document(StrictModel):
     media_type: Literal["application/pdf"]
     content_base64: str
 
 
-class Overrides(_Strict):
+class Overrides(StrictModel):
     """Every member is optional on the wire; the runner sends only the ones it was given."""
 
     model: str | None = None
@@ -163,7 +165,7 @@ class Overrides(_Strict):
     access_key_barcode: bool | None = None
 
 
-class EvalRequest(_Strict):
+class EvalRequest(StrictModel):
     contract_version: Literal["4"]
     case_id: str
     document: Document

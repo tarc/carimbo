@@ -19,6 +19,7 @@ from carimbo_evals.decision_summary import (
     render_markdown,
     write_summary,
 )
+from carimbo_evals.replay import decision_projection
 
 # Eight synthetic cases: two approve, one reject, five escalate with the three model causes.
 LABELS: list[tuple[str, str, str]] = [
@@ -634,7 +635,12 @@ def test_the_committed_phase_3_1_runs_regrade_with_the_recipient_key_null_and_no
     write_summary(tmp_path, summary)  # never into evals/results
 
     assert summary["recipient_guard"] == {"checked": 0, "overridden": 0}
-    for name in ("accuracy", "model_accuracy", "cause_accuracy", "guard", "counts", "totals"):
+    # The stored summaries predate counts.labelled_not_run (D-08); every other member is equal.
+    regraded_counts = dict(summary["counts"])
+    assert regraded_counts.pop("labelled_not_run") == 0
+    assert "labelled_not_run" not in stored["counts"]
+    assert regraded_counts == stored["counts"]
+    for name in ("accuracy", "model_accuracy", "cause_accuracy", "guard", "totals"):
         assert summary[name] == stored[name], name
     assert summary["tool_calls"] == stored["tool_calls"]
     assert len(summary["cases"]) == len(stored["cases"])
@@ -663,6 +669,83 @@ def test_a_run_with_no_records_still_summarises(tmp_path: Path) -> None:
     assert summary["steps"] == {"min": None, "median": None, "max": None, "total": 0}
     assert summary["latency_ms"] == {"min": None, "median": None, "max": None}
     assert summary["cache"] == {"hits": 0, "answered_steps": 0, "hit_rate": None}
+
+
+def test_a_partial_run_counts_the_labelled_cases_it_did_not_run(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records()[:6])
+
+    assert summary["counts"]["total"] == 6
+    assert summary["counts"]["labelled_not_run"] == 2
+    assert "- labelled cases with no record: 2" in render_markdown(summary)
+
+
+def test_a_single_record_leaves_seven_labelled_cases_not_run(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records()[:1])
+
+    assert summary["counts"]["total"] == 1
+    assert summary["counts"]["labelled_not_run"] == 7
+
+
+def test_a_complete_run_has_no_labelled_case_missing_and_no_header_line(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records())
+
+    assert summary["counts"]["labelled_not_run"] == 0
+    assert "labelled cases with no record" not in render_markdown(summary)
+
+
+def test_an_unknown_status_is_listed_after_the_known_ones_in_ordinal_order(
+    tmp_path: Path,
+) -> None:
+    summary = grade(tmp_path, perfect_records())
+    summary["counts"].update({"zeta_status": 1, "alpha_status": 2, "refused": 0})
+    summary["counts"]["total"] = 11
+
+    cases_line = next(
+        line for line in render_markdown(summary).splitlines() if line.startswith("- cases:")
+    )
+
+    assert cases_line == "- cases: 11 (decided 8, alpha_status 2, zeta_status 1)"
+
+
+def test_the_breakdown_never_prints_total_or_labelled_not_run(tmp_path: Path) -> None:
+    summary = grade(tmp_path, perfect_records()[:6])
+    cases_line = next(
+        line for line in render_markdown(summary).splitlines() if line.startswith("- cases:")
+    )
+
+    assert cases_line == "- cases: 6 (decided 6)"
+
+
+PUBLISHED_DECISION_SUMMARY = (
+    Path(__file__).resolve().parents[2]
+    / "evals"
+    / "reports"
+    / "decisions-claude-haiku-5-5-20261203t144003z"
+    / "summary.json"
+)
+
+
+def test_the_published_decision_summary_renders_without_the_new_key() -> None:
+    published = json.loads(PUBLISHED_DECISION_SUMMARY.read_text(encoding="utf-8"))
+    assert "labelled_not_run" not in published["counts"]
+
+    markdown = render_markdown(published)
+
+    assert "- cases: 8 (decided 8)" in markdown
+    assert "labelled cases with no record" not in markdown
+    assert published["summary_version"] == SUMMARY_VERSION
+    assert published["grader_version"] == GRADER_VERSION
+
+
+def test_the_decision_projection_does_not_read_the_new_key() -> None:
+    published = json.loads(PUBLISHED_DECISION_SUMMARY.read_text(encoding="utf-8"))
+    with_key = copy.deepcopy(published)
+    with_key["counts"]["labelled_not_run"] = 0
+    moved = copy.deepcopy(published)
+    moved["counts"]["labelled_not_run"] = 5
+
+    assert decision_projection(with_key) == decision_projection(published)
+    assert decision_projection(moved) == decision_projection(published)
 
 
 def test_escalate_is_the_positive_class(tmp_path: Path) -> None:

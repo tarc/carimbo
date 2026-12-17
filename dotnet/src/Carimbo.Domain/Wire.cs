@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -339,6 +340,38 @@ public static class Wire
             .Cast<object>()
             .Select(value => JsonNamingPolicy.SnakeCaseLower.ConvertName(Enum.GetName(enumType, value)!))
             .ToArray();
+    }
+
+    private static readonly ConcurrentDictionary<Type, object> EnumNameTables = new();
+
+    /// <summary>
+    /// The wire name of one defined enum value: the entry <see cref="EnumNames"/> holds for it, the same
+    /// table the strict enum converter reads and writes and the exported schema lists, so a span tag, a
+    /// response field and a generated label spell the value as the wire does. The per-type table is
+    /// built on first use outside any static initializer, so a <c>[Flags]</c> or aliased enum raises the
+    /// <see cref="InvalidOperationException"/> of <see cref="EnumNames"/> itself and not a
+    /// <see cref="TypeInitializationException"/>. A value that is not a defined member throws
+    /// <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public static string EnumName<T>(T value)
+        where T : struct, Enum
+    {
+        var table = (Dictionary<T, string>)EnumNameTables.GetOrAdd(typeof(T), static _ =>
+        {
+            var values = Enum.GetValues<T>();
+            var names = EnumNames(typeof(T));
+            var byValue = new Dictionary<T, string>(values.Length);
+            for (var i = 0; i < values.Length; i++)
+            {
+                byValue[values[i]] = names[i];
+            }
+
+            return byValue;
+        });
+
+        return table.TryGetValue(value, out var name)
+            ? name
+            : throw new ArgumentOutOfRangeException(nameof(value), value, $"{value} is not a defined {typeof(T)} member.");
     }
 
     private static JsonSerializerOptions Create()

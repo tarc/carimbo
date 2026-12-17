@@ -248,10 +248,10 @@ internal sealed record DecisionOutcomeBody(
     string? RawOutput)
 {
     public static DecisionOutcomeBody From(AgentResult result) => new(
-        Snake(result.Status),
+        Wire.EnumName(result.Status),
         Serialize(result.Decision),
         Serialize(result.ModelDecision),
-        result.DecidedBy is { } decidedBy ? Snake(decidedBy) : null,
+        result.DecidedBy is { } decidedBy ? Wire.EnumName(decidedBy) : null,
         result.Guard is { } guard
             ? new DecisionGuardBody(guard.ExtractionStatus, guard.Overridden, DecisionToolCallBody.From(guard.ToolCall))
             : null,
@@ -271,11 +271,6 @@ internal sealed record DecisionOutcomeBody(
             ? new EvalFailure(modelFailure.Kind, modelFailure.HttpStatus, modelFailure.RequestId, modelFailure.Message)
             : null,
         result.RawOutput);
-
-    /// <summary>The wire name of a status or decided-by value: the enum member in snake_case.</summary>
-    private static string Snake<T>(T value)
-        where T : struct, Enum =>
-        JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
 
     private static JsonNode? Serialize(Decision? decision) =>
         decision is null ? null : JsonSerializer.SerializeToNode(decision, Wire.Options);
@@ -341,7 +336,7 @@ internal sealed record DecisionStepBody(
             response?.Cache is { } cache
                 ? new EvalCache(
                     LlmCacheModes.ToWire(cache.Mode),
-                    JsonNamingPolicy.SnakeCaseLower.ConvertName(cache.Status.ToString()),
+                    Wire.EnumName(cache.Status),
                     cache.Key,
                     cache.Stored)
                 : null,

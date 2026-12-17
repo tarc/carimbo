@@ -110,7 +110,7 @@ public class DecisionGoldenResponseTests
     // ---------------------------------------------------------------- scenario plumbing
 
     private static Task<TestHost> StartAsync(
-        DecisionEndpointTests.InProcessTools tools,
+        InProcessToolsHost tools,
         ILlmGateway gateway,
         IReadOnlyDictionary<string, string?>? config = null) =>
         DecisionEndpointTests.DecisionHost.StartAsync(
@@ -173,7 +173,7 @@ public class DecisionGoldenResponseTests
 
     private static async Task<JsonNode> Decided()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await StartAsync(tools, DecisionEndpointTests.Dc001Model());
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-001"));
     }
@@ -181,11 +181,11 @@ public class DecisionGoldenResponseTests
     // dc-005 has no invoice (the extraction failed); the model answers approve anyway and the guard escalates.
     private static async Task<JsonNode> GuardOverride()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new ScriptedGateway(request => Task.FromResult(
             DecisionEndpointTests.StepOf(request) == 0
-                ? DecisionEndpointTests.ToolUse(request, [.. DecisionEndpointTests.FourCalls("dc-005")])
-                : DecisionEndpointTests.Answer(request, DecisionEndpointTests.Approve())));
+                ? Scripts.ToolUse(request, [.. Scripts.FourCalls("dc-005")])
+                : Scripts.Answer(request, Scripts.Approve())));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-005"));
     }
@@ -194,11 +194,11 @@ public class DecisionGoldenResponseTests
     // recipient guard rejects it. guard_override.json is the status guard (dc-005), this one is the recipient guard.
     private static async Task<JsonNode> RecipientGuardOverride()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new ScriptedGateway(request => Task.FromResult(
             DecisionEndpointTests.StepOf(request) == 0
-                ? DecisionEndpointTests.ToolUse(request, [.. DecisionEndpointTests.FourCalls("dc-004")])
-                : DecisionEndpointTests.Answer(request, DecisionEndpointTests.Approve())));
+                ? Scripts.ToolUse(request, [.. Scripts.FourCalls("dc-004")])
+                : Scripts.Answer(request, Scripts.Approve())));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-004"));
     }
@@ -206,35 +206,35 @@ public class DecisionGoldenResponseTests
     // dc-999 is a well-formed id the Tools host does not hold, so the tool reports an error and the run escalates.
     private static async Task<JsonNode> ToolFailed()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new ScriptedGateway(request => Task.FromResult(
-            DecisionEndpointTests.ToolUse(request, DecisionEndpointTests.Call(2, "get_invoice", "dc-999"))));
+            Scripts.ToolUse(request, Scripts.Call(2, "get_invoice", "dc-999"))));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-999"));
     }
 
     private static async Task<JsonNode> StepBudgetExhausted()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new ScriptedGateway(request => Task.FromResult(
-            DecisionEndpointTests.ToolUse(request, DecisionEndpointTests.Call(4, "get_policy", "dc-001"))));
+            Scripts.ToolUse(request, Scripts.Call(4, "get_policy", "dc-001"))));
         await using var host = await StartAsync(tools, gateway, new Dictionary<string, string?> { ["Agent:MaxSteps"] = "2" });
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-001"));
     }
 
     private static async Task<JsonNode> Refused()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         var gateway = new ScriptedGateway(request => Task.FromResult(
-            DecisionEndpointTests.Answer(request, string.Empty, LlmStopReason.Refusal, "scripted refusal")));
+            Scripts.Answer(request, string.Empty, LlmStopReason.Refusal, "scripted refusal")));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-007"));
     }
 
     private static async Task<JsonNode> SchemaInvalid()
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
-        var gateway = new ScriptedGateway(request => Task.FromResult(DecisionEndpointTests.Answer(request, "not json")));
+        await using var tools = await InProcessToolsHost.StartAsync();
+        var gateway = new ScriptedGateway(request => Task.FromResult(Scripts.Answer(request, "not json")));
         await using var host = await StartAsync(tools, gateway);
         return await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-002"));
     }
@@ -244,7 +244,7 @@ public class DecisionGoldenResponseTests
         var directory = Directory.CreateTempSubdirectory("carimbo-golden-cache-");
         try
         {
-            await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var host = await StartAsync(
                 tools, DecisionEndpointTests.Dc001Model(), CacheConfig(directory.FullName, "read_write"));
             await PostAsync(host, DecisionEndpointTests.DecisionBody("dc-001"));
@@ -261,7 +261,7 @@ public class DecisionGoldenResponseTests
         var directory = Directory.CreateTempSubdirectory("carimbo-golden-cache-");
         try
         {
-            await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+            await using var tools = await InProcessToolsHost.StartAsync();
             await using var host = await StartAsync(
                 tools, DecisionEndpointTests.Dc001Model(), CacheConfig(directory.FullName, "read_write"));
             return await PostAsync(host, WithCacheMode(DecisionEndpointTests.DecisionBody("dc-001"), "read_only"));
@@ -277,7 +277,7 @@ public class DecisionGoldenResponseTests
     {
         var request = await File.ReadAllTextAsync(
             Path.Combine(FindRepoRoot(), "data", "contract", "decision-request.json"), TestContext.Current.CancellationToken);
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await StartAsync(tools, DecisionEndpointTests.Dc001Model());
         var response = await host.PostRawToAsync(
             DecisionEndpointTests.Route, new StringContent(request, Encoding.UTF8, "application/json"), Key, TraceParent);

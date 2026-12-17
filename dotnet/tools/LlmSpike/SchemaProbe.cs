@@ -83,21 +83,36 @@ internal static class SchemaProbe
             cancellation.Cancel();
         };
 
-        var run = new ProbeRun(key, budget, pdf, cancellation.Token);
+        string sidecarDirectory;
         try
         {
-            var text = await run.ExecuteAsync();
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-            File.WriteAllText(outPath + ".tmp", text, new UTF8Encoding(false));
-            File.Move(outPath + ".tmp", outPath, overwrite: true);
-            Console.WriteLine($"PROBE DONE: spend {ProbeRun.Money(run.Spent)} of {ProbeRun.Money(budget)}; wrote {outPath}");
-            return 0;
+            sidecarDirectory = ProbeInterruption.DefaultSidecarDirectory();
         }
-        catch (OperationCanceledException)
+        catch (InvalidOperationException ex)
         {
-            Console.WriteLine($"INTERRUPTED: spend so far {ProbeRun.Money(run.Spent)}; nothing was written");
-            return 130;
+            Console.Error.WriteLine(ex.Message);
+            return 2;
         }
+
+        var run = new ProbeRun(key, budget, pdf, cancellation.Token);
+
+        // D-07, IN-03: on Ctrl-C or a crash the calls and spend so far go to a git-ignored sidecar, never over --out.
+        return await ProbeInterruption.RunAsync(
+            "schema",
+            outPath,
+            sidecarDirectory,
+            async () =>
+            {
+                var text = await run.ExecuteAsync();
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
+                File.WriteAllText(outPath + ".tmp", text, new UTF8Encoding(false));
+                File.Move(outPath + ".tmp", outPath, overwrite: true);
+                Console.WriteLine($"PROBE DONE: spend {ProbeRun.Money(run.Spent)} of {ProbeRun.Money(budget)}; wrote {outPath}");
+                return 0;
+            },
+            run.PartialRecord,
+            () => (run.Spent, null),
+            cancellation.Token);
     }
 
     /// <summary>The three conversation requests, built the same way for the dry run and the live run.</summary>
@@ -204,6 +219,8 @@ internal sealed class ProbeRun(string key, decimal budget, byte[] pdf, Cancellat
     private readonly LlmPricingTable pricing = LlmPricingTable.LoadEmbedded();
     private readonly ExtractionContract contract = ExtractionContract.Default;
 
+    private readonly StringBuilder resultText = new();
+
     private bool? schemaAccepted;
     private bool? firstValid;
     private bool? secondValid;
@@ -232,19 +249,39 @@ internal sealed class ProbeRun(string key, decimal budget, byte[] pdf, Cancellat
         doc.AppendLine("- Counts toward the US$5 Phase 2 cap (D-19). The cumulative Phase 2 spend is tracked in the plan summary.");
         doc.AppendLine();
 
-        var result = new StringBuilder();
-        await CheckAAsync(result);
-        await CheckBAsync(result);
+        await CheckAAsync(resultText);
+        await CheckBAsync(resultText);
 
         doc.AppendLine("## Request shapes");
         doc.AppendLine();
         AppendShapes();
         doc.AppendLine("## Result");
         doc.AppendLine();
-        doc.Append(result);
+        doc.Append(resultText);
         WriteSpend();
         WriteAssumptions();
         return doc.ToString();
+    }
+
+    /// <summary>
+    /// What the run holds in memory when it is interrupted: the document header written so far, the calls so far (labels,
+    /// estimates, costs, outcomes) and the sanitised result lines. Nothing here is a key, a body or model text (D-07).
+    /// </summary>
+    public string PartialRecord()
+    {
+        var partial = new StringBuilder(doc.ToString());
+        partial.AppendLine("## Calls so far");
+        partial.AppendLine();
+        foreach (var (label, estimate, actual, note) in calls)
+        {
+            partial.AppendLine($"- {label}: estimate {Money(estimate)}, cost {(actual is { } cost ? Money(cost) : "-")}{(note.Length == 0 ? string.Empty : "; " + note)}");
+        }
+
+        partial.AppendLine();
+        partial.AppendLine("## Result so far");
+        partial.AppendLine();
+        partial.Append(resultText);
+        return partial.ToString();
     }
 
     private void AppendShapes()

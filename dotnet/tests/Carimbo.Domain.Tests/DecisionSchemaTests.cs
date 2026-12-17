@@ -121,7 +121,7 @@ public class DecisionSchemaTests
     }
 
     [Fact]
-    public void Every_property_has_a_description_except_enum_and_ref_nodes()
+    public void Every_property_of_the_root_and_EvidenceItem_has_a_description()
     {
         var root = CanonicalSchema.Export(typeof(Decision));
 

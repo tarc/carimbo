@@ -40,50 +40,36 @@ catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundExcep
 }
 
 var decisionDirectory = Path.Combine(root, "data", "decision");
-var stale = new List<string>();
 if (check)
 {
-    foreach (var (relativePath, bytes) in outputs)
+    // Byte-identity of the directory is the intent, so a file the generator does not own still fails the check; but write
+    // mode keeps it, so it is named as one to remove by hand and rerunning the generator is advised only for the rest (WR-04).
+    var (stale, extra) = DecisionDirectory.Check(decisionDirectory, outputs);
+    foreach (var path in stale)
     {
-        var path = Path.Combine(decisionDirectory, relativePath);
-        var current = File.Exists(path) ? File.ReadAllBytes(path) : null;
-        if (current is null || !current.AsSpan().SequenceEqual(bytes))
-        {
-            stale.Add("data/decision/" + relativePath);
-        }
+        Console.Out.Write("stale: data/decision/" + path + "\n");
     }
 
-    stale.AddRange(ExistingFiles(decisionDirectory)
-        .Where(relativePath => !outputs.ContainsKey(relativePath))
-        .Select(relativePath => "data/decision/" + relativePath));
+    foreach (var path in extra)
+    {
+        Console.Out.Write("extra (not generated, remove by hand): data/decision/" + path + "\n");
+    }
+
+    if (stale.Count > 0)
+    {
+        Console.Out.Write("Run: dotnet run --project dotnet/tools/DecisionCases\n");
+    }
+
+    if (stale.Count > 0 || extra.Count > 0)
+    {
+        return 1;
+    }
 }
 else
 {
-    foreach (var (relativePath, bytes) in outputs)
-    {
-        var path = Path.Combine(decisionDirectory, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, bytes);
-        Console.Out.Write("wrote data/decision/" + relativePath + "\n");
-    }
-
-    // The directory is generated output: a file the specs no longer produce is removed.
-    foreach (var relativePath in ExistingFiles(decisionDirectory).Where(relativePath => !outputs.ContainsKey(relativePath)))
-    {
-        File.Delete(Path.Combine(decisionDirectory, relativePath));
-        Console.Out.Write("removed data/decision/" + relativePath + "\n");
-    }
-}
-
-if (stale.Count > 0)
-{
-    foreach (var path in stale)
-    {
-        Console.Out.Write("stale: " + path + "\n");
-    }
-
-    Console.Out.Write("Run: dotnet run --project dotnet/tools/DecisionCases\n");
-    return 1;
+    // Only what the generator owns is removed when the specs stop producing it: stale cases/*.json directly under
+    // cases/ and the three top-level files. Any other file a person put there is kept and listed (D-06).
+    DecisionDirectory.Write(decisionDirectory, outputs, Console.Out);
 }
 
 if (check)
@@ -92,12 +78,6 @@ if (check)
 }
 
 return 0;
-
-static IEnumerable<string> ExistingFiles(string directory) =>
-    Directory.Exists(directory)
-        ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-            .Select(path => Path.GetRelativePath(directory, path).Replace(Path.DirectorySeparatorChar, '/'))
-        : [];
 
 static string? FindRepoRoot()
 {
@@ -205,7 +185,7 @@ namespace DecisionCases
                     finding.RuleId,
                     finding.Expected,
                     finding.Actual,
-                    JsonNamingPolicy.SnakeCaseLower.ConvertName(finding.Severity.ToString())))
+                    Wire.EnumName(finding.Severity)))
                 .ToList();
             var status = findings.Any(finding => finding.Severity == "error") ? "validation_failed" : "success";
             return new DecisionCaseFile(spec.CaseId, new CaseExtraction(status, null), invoice, findings);
@@ -216,7 +196,7 @@ namespace DecisionCases
         private static string Sha256(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
         private static string Describe(DecisionOutcome outcome, DecisionCause cause) =>
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(outcome.ToString()) + "/" +
-            JsonNamingPolicy.SnakeCaseLower.ConvertName(cause.ToString());
+            Wire.EnumName(outcome) + "/" +
+            Wire.EnumName(cause);
     }
 }

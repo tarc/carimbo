@@ -12,10 +12,6 @@ public class CaseToolCatalogTests
 
     private static readonly string[] AllIds = ["dc-001", "dc-002", "dc-003", "dc-004", "dc-005", "dc-006", "dc-007", "dc-008"];
 
-    private static readonly string[] ForbiddenMembers = ["label", "intent", "decision", "cause", "labelling_version"];
-
-    private static readonly string[] ForbiddenText = ["decision-labels", "approve-", "escalate-", "reject-"];
-
     public static TheoryData<string> CaseIds
     {
         get
@@ -183,8 +179,7 @@ public class CaseToolCatalogTests
         foreach (var render in Renderings(id))
         {
             var text = render();
-            var leaks = LeaksIn(JsonNode.Parse(text), "$");
-            Assert.True(leaks.Count == 0, $"{id}: label-like content at {string.Join(", ", leaks)}");
+            Leaks.AssertNone(text, id);
             Assert.DoesNotContain(root, text, StringComparison.Ordinal);
             Assert.DoesNotContain("data/decision", text, StringComparison.Ordinal);
             Assert.DoesNotContain("expected.json", text, StringComparison.Ordinal);
@@ -198,7 +193,7 @@ public class CaseToolCatalogTests
     {
         var polluted = JsonNode.Parse("""{"a":{"cause":"none"},"b":[{"x":"approve-simples"}],"c":"decision-labels-1","d":"Reject-x"}""");
 
-        var leaks = LeaksIn(polluted, "$");
+        var leaks = Leaks.In(polluted);
 
         Assert.Equal(["$.a.cause", "$.b[0].x", "$.c", "$.d"], leaks);
     }
@@ -221,43 +216,5 @@ public class CaseToolCatalogTests
             () => CaseToolCatalog.FindingsJson(@case),
             () => CaseToolCatalog.PolicyJson(policy),
         ];
-    }
-
-    // Paths of forbidden members (any depth, case-insensitive) and of strings that name the rule or an intent.
-    private static List<string> LeaksIn(JsonNode? node, string path)
-    {
-        var leaks = new List<string>();
-        switch (node)
-        {
-            case JsonObject obj:
-                foreach (var (name, value) in obj)
-                {
-                    var childPath = path + "." + name;
-                    if (ForbiddenMembers.Contains(name, StringComparer.OrdinalIgnoreCase))
-                    {
-                        leaks.Add(childPath);
-                    }
-
-                    leaks.AddRange(LeaksIn(value, childPath));
-                }
-
-                break;
-            case JsonArray array:
-                for (var i = 0; i < array.Count; i++)
-                {
-                    leaks.AddRange(LeaksIn(array[i], $"{path}[{i}]"));
-                }
-
-                break;
-            case JsonValue value when value.TryGetValue<string>(out var text):
-                if (ForbiddenText.Any(forbidden => text.Contains(forbidden, StringComparison.OrdinalIgnoreCase)))
-                {
-                    leaks.Add(path);
-                }
-
-                break;
-        }
-
-        return leaks;
     }
 }

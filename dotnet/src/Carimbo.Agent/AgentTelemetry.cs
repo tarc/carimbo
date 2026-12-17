@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Diagnostics;
-using System.Text.Json;
 using Carimbo.Domain;
 
 namespace Carimbo.Agent;
@@ -68,11 +67,6 @@ public static class AgentTelemetry
         ErrorType,
     }.ToFrozenSet(StringComparer.Ordinal);
 
-    /// <summary>The wire (snake_case) name of an enum value, as <see cref="Wire.Options"/> writes it.</summary>
-    internal static string WireName<T>(T value)
-        where T : struct, Enum =>
-        JsonSerializer.Serialize(value, Wire.Options).Trim('"');
-
     /// <summary>Starts the span around one whole run; null when nothing records the source.</summary>
     internal static Activity? StartRun()
     {
@@ -92,16 +86,16 @@ public static class AgentTelemetry
 
         activity.SetTag(MaxSteps, result.MaxSteps);
         activity.SetTag(Steps, result.Steps.Count);
-        activity.SetTag(Status, WireName(result.Status));
+        activity.SetTag(Status, Wire.EnumName(result.Status));
         if (result.Decision is { } decision)
         {
-            activity.SetTag(Outcome, WireName(decision.Outcome));
-            activity.SetTag(Cause, WireName(decision.Cause));
+            activity.SetTag(Outcome, Wire.EnumName(decision.Outcome));
+            activity.SetTag(Cause, Wire.EnumName(decision.Cause));
         }
 
         if (result.DecidedBy is { } decidedBy)
         {
-            activity.SetTag(DecidedBy, WireName(decidedBy));
+            activity.SetTag(DecidedBy, Wire.EnumName(decidedBy));
             activity.SetTag(GuardOverridden, result.Guard?.Overridden ?? false);
         }
 
@@ -109,7 +103,7 @@ public static class AgentTelemetry
         {
             // The kind is a fixed vocabulary; the failure message may carry provider text and is never recorded.
             activity.SetStatus(ActivityStatusCode.Error);
-            activity.SetTag(ErrorType, result.Failure?.Kind ?? WireName(result.Status));
+            activity.SetTag(ErrorType, result.Failure?.Kind ?? Wire.EnumName(result.Status));
         }
     }
 

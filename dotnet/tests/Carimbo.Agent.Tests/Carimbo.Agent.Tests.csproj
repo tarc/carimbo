@@ -16,4 +16,11 @@
     <ProjectReference Include="../../src/Carimbo.Tools/Carimbo.Tools.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Shared/Repo.cs" Link="Shared/Repo.cs" />
+    <Compile Include="../Shared/Scripts.cs" Link="Shared/Scripts.cs" />
+    <Compile Include="../Shared/InProcessToolsHost.cs" Link="Shared/InProcessToolsHost.cs" />
+    <Using Include="Carimbo.Tests.Shared" />
+  </ItemGroup>
+
 </Project>

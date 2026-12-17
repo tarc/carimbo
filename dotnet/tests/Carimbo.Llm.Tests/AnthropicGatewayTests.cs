@@ -1157,26 +1157,26 @@ public class AnthropicGatewayTests
         new(LlmTurnRole.User, string.Empty) { ToolResults = [.. ids.Select(id => new LlmToolResult(id, "{}", false))] };
 
     [Theory]
-    [InlineData("schema-additional-properties")]
-    [InlineData("schema-dollar-schema")]
-    [InlineData("schema-description")]
-    [InlineData("schema-not-an-object")]
-    [InlineData("schema-not-json")]
-    [InlineData("schema-type-array")]
-    [InlineData("schema-without-type")]
-    [InlineData("duplicate-tool-names")]
-    [InlineData("assistant-only-empty-text-block")]
-    [InlineData("results-after-turn-without-tool-use")]
-    [InlineData("tool-use-without-results")]
-    [InlineData("results-with-different-id")]
-    [InlineData("results-missing-one")]
-    [InlineData("results-reordered")]
-    [InlineData("results-extra")]
-    [InlineData("tool-results-on-assistant-turn")]
-    [InlineData("blocks-on-user-turn")]
-    [InlineData("tool-use-input-not-an-object")]
-    [InlineData("tool-use-input-not-json")]
-    public async Task A_malformed_tool_conversation_is_refused_before_any_request(string shape)
+    [InlineData("schema-additional-properties", "tool 'bad_tool' has the member 'additionalProperties'")]
+    [InlineData("schema-dollar-schema", "tool 'bad_tool' has the member '$schema'")]
+    [InlineData("schema-description", "tool 'bad_tool' has the member 'description'")]
+    [InlineData("schema-not-an-object", "tool 'bad_tool' is not a JSON object")]
+    [InlineData("schema-not-json", "tool 'bad_tool' is not valid JSON")]
+    [InlineData("schema-type-array", "tool 'bad_tool' must have type")]
+    [InlineData("schema-without-type", "tool 'bad_tool' must have type")]
+    [InlineData("duplicate-tool-names", "Tool 'get_policy' is listed more than once")]
+    [InlineData("assistant-only-empty-text-block", "FollowUps turn 0 has blocks but none can be sent")]
+    [InlineData("results-after-turn-without-tool-use", "FollowUps turn 1 must answer exactly the 0 tool_use")]
+    [InlineData("tool-use-without-results", "FollowUps turn 1 must answer exactly the 1 tool_use")]
+    [InlineData("results-with-different-id", "FollowUps turn 1 must answer exactly the 1 tool_use")]
+    [InlineData("results-missing-one", "FollowUps turn 1 must answer exactly the 2 tool_use")]
+    [InlineData("results-reordered", "FollowUps turn 1 must answer exactly the 2 tool_use")]
+    [InlineData("results-extra", "FollowUps turn 1 must answer exactly the 1 tool_use")]
+    [InlineData("tool-results-on-assistant-turn", "FollowUps turn 0 is an assistant turn and cannot carry tool results")]
+    [InlineData("blocks-on-user-turn", "FollowUps turn 1 is a user turn and cannot carry assistant blocks")]
+    [InlineData("tool-use-input-not-an-object", "FollowUps turn 0 tool call 1 input is not a JSON object")]
+    [InlineData("tool-use-input-not-json", "FollowUps turn 0 tool call 1 input is not valid JSON")]
+    public async Task A_malformed_tool_conversation_is_refused_before_any_request(string shape, string expectedFragment)
     {
         var handler = new RecordingHandler((HttpStatusCode.OK, Fixture("messages-tool-use.json")));
         using var gateway = Gateway(handler);
@@ -1254,7 +1254,7 @@ public class AnthropicGatewayTests
                     ResultsTurn("toolu_a"),
                 ],
             },
-            _ => request with
+            "tool-use-input-not-json" => request with
             {
                 FollowUps =
                 [
@@ -1265,12 +1265,14 @@ public class AnthropicGatewayTests
                     ResultsTurn("toolu_a"),
                 ],
             },
+            _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, "Unknown malformed-conversation shape."),
         };
 
         var error = await Assert.ThrowsAsync<ArgumentException>(() => gateway.CompleteAsync(request, Ct));
 
         Assert.Empty(handler.RequestBodies);
         // Messages name a turn index or a tool name, never conversation content.
+        Assert.Contains(expectedFragment, error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("boom", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(DummyKey, error.Message, StringComparison.Ordinal);
 

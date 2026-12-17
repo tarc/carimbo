@@ -234,7 +234,7 @@ public class PricingVersionReplayTests
     /// <summary>Posts dc-001 to a fresh decision host that shares <paramref name="directory"/> as its read_write cache.</summary>
     private static async Task<JsonNode> PostDecisionAsync(DirectoryInfo directory)
     {
-        await using var tools = await DecisionEndpointTests.InProcessTools.StartAsync();
+        await using var tools = await InProcessToolsHost.StartAsync();
         await using var host = await DecisionEndpointTests.DecisionHost.StartAsync(
             "Development",
             EvalEndpointTests.Key,

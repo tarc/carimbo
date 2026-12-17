@@ -3,18 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
 current_phase: 11
-current_phase_name: Agent findings and closeout
-status: planning
-stopped_at: Phase 10 complete, ready to plan Phase 11
-last_updated: "2026-12-16T17:47:47.682Z"
-last_activity: 2026-12-16
-last_activity_desc: "Phase 10 shipped as PR #21"
-state_head: 4ef59e33b34e9d9794d3889a88a0a897442945d2
+status: completed
+stopped_at: Phase 11 complete — all phases complete
+last_updated: "2026-12-17T21:18:39.437Z"
+last_activity: 2026-12-17
+last_activity_desc: "Phase 11 shipped as PR #22"
+state_head: f32d13b53ff68d652ed6a207f9c04225016fc36b
 progress:
   total_phases: 4
-  completed_phases: 11
-  total_plans: 28
-  completed_plans: 28
+  completed_phases: 12
+  total_plans: 40
+  completed_plans: 40
   percent: 100
 ---
 
@@ -22,17 +21,17 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-15)
+See: .planning/PROJECT.md (updated 2026-12-17)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Phase 11 — Agent findings and closeout
+**Current focus:** Milestone v1.1 complete — ship Phase 11, then close the milestone
 
 ## Current Position
 
-Phase: 11 — Agent findings and closeout
+Phase: 11
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-16 - Completed quick task 261216-ogs: Fix CI-failing resume help tests: strip Rich box-drawing characters before flattening help output
+Status: All phases complete
+Last activity: 2026-12-17 -- Phase 11 shipped as PR #22
 
 Progress: [██████████] 100%
 
@@ -40,7 +39,7 @@ Progress: [██████████] 100%
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 142
+- Total plans completed: 154
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -59,6 +58,7 @@ Progress: [██████████] 100%
 | 08 | 10 | - | - |
 | 09 | 7 | - | - |
 | 10 | 11 | - | - |
+| 11 | 12 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: -
@@ -211,6 +211,18 @@ Progress: [██████████] 100%
 | Phase 10 P08 | 20min | 2 tasks | 7 files |
 | Phase 10 P09 | 25 min | 2 tasks | 7 files |
 | Phase 10 P10 | 45 min | 2 tasks | 8 files |
+| Phase 11 P01 | 12 min | 3 tasks | 10 files |
+| Phase 11 P02 | 25 min | 2 tasks | 2 files |
+| Phase 11 P03 | 20 min | 2 tasks | 9 files |
+| Phase 11 P04 | 5 min | 2 tasks | 7 files |
+| Phase 11 P05 | 20 min | 2 tasks | 6 files |
+| Phase 11 P06 | 15 min | 2 tasks | 4 files |
+| Phase 11 P07 | 20 min | 2 tasks | 3 files |
+| Phase 11 P08 | 15 min | 2 tasks | 2 files |
+| Phase 11 P09 | 12 min | 2 tasks | 11 files |
+| Phase 11 P10 | 20 min | 2 tasks | 6 files |
+| Phase 11 P11 | 25 min | 2 tasks | 5 files |
+| Phase 11 P12 | 9 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -434,10 +446,23 @@ Recent decisions affecting current work:
 - [Phase 10]: D-71 records that the Anthropic pages checked are silent on billing a 529 or 5xx from the Messages API, so they stay unknown, and that D-62's free-4xx rule is a reasoned decision, not a documented one (plan 10-09)
 - [Phase 10]: D-71 records the D-04 reading: reported assumed_usd is the close-time two-pass tally_records, dispatch reads the running total, the reserve is the floor of max(reserve_usd, largest); AddOtlpExporter() 1.19.1 reads only the generic endpoint variable, so the earlier traces-variable claim was wrong (plan 10-09)
 - [Phase 10]: README keeps the Phase 10 Status row at In progress and adds no verification bullet; the phase-completion step writes both with the ROADMAP completion
+- [Phase 11]: 11-01: shared test support is linked (Compile Include + Link + global Using), not a project; one Leaks walk is at least as strict as the strictest of the three former copies
+- [Phase 11]: 11-02: McpAgentToolbox gates the served tool set on CaseToolCatalog.Names (optional expectedTools parameter, production passes none); Truncate is surrogate-safe and shared
+- [Phase 11]: 11-03: Wire.EnumName reads a per-type table cached in a ConcurrentDictionary, built outside any static initializer so flags and aliased enums raise InvalidOperationException
+- [Phase 11]: 11-04: ProbeInterruption.RunAsync wraps all four live probes; abort writes a sanitised partial record to git-ignored evals/runs/probes/ (exit 130 on cancel, 70 on crash), never over --out, exception type names only
+- [Phase 11]: 11-05: the tracing no-content test asserts the ASP.NET Core server span after a bounded 2 s wait (kept after five consecutive green runs), so its comment claim stays
+- [Phase 11]: 11-06: decision client timeout is 9000 s (MaxStepsLimit 10 x (2+1) x 300), pinned to the C# constants by a pytest; valid only at default MaxRetries and TimeoutSeconds (D-05)
+- [Phase 11]: 11-06: manifest case ids are checked against the D-36 pattern and for duplicates before any path is built (D-20)
+- [Phase 11]: 11-07: counts.labelled_not_run is an additive decision-summary key read with .get; summary and grader versions unchanged, no published summary rewritten (D-08)
+- [Phase 11]: D-21 applied: the four grading recipes exit run_rc first, else grade_rc, and always print the summary line
+- [Phase 11]: 11-09: shared Scripts and InProcessToolsHost pass TestContext.Current.CancellationToken to start and stop; scripted values moved verbatim, golden bytes unchanged
+- [Phase 11]: 11-10: decision-case generator write mode owns only cases/*.json directly under cases/ and manifest/policy/expected.json; other files kept and listed as 'kept (not generated)'; --check unchanged (D-06)
+- [Phase 11]: D-72 recorded: exact tool-set gate, 9000 s decision timeout ceiling (limit above default retries and timeout stated), counts.labelled_not_run, probe sidecars under evals/runs/probes, narrowed generator deletion; frozen evidence byte-identical to v1.0 at 7120fa8
+- [Phase 11]: Plan 11-12 left the Phase 11 Complete row, the v1.1-complete sentence and the Phase 11 verification bullet to the Phase completion step (acknowledged deviation from D-13)
 
 ### Pending Todos
 
-- [2026-12-03] [general] Phase 3.1 open review info findings IN-01 to IN-18 — [todo file](.planning/todos/pending/2026-12-03-phase-3-1-open-review-info-findings-in-01-to-in-18.md)
+None.
 
 ### Blockers/Concerns
 
@@ -457,6 +482,7 @@ Recent decisions affecting current work:
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 - [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 - [Phase 10]: Phase 2 WR-04 and WR-05, Phase 3 WR-02 and WR-04, Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 are fixed (D-71; ledgers open 0 / 0 / 0 / 0 for Phases 1 to 4), so the Phase 2 and 03 lines above are settled. Phase 10's own review (10-REVIEW-DISPOSITION.md) has 4 open findings: WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`, which would leak a machine path if such a run were published), WR-02 (no `timeout-minutes` on the three required `ci.yml` jobs), IN-01 (reported spent plus assumed can exceed the cap the running total was checked against) and IN-02 (the never-sent rule is unit-tested for one of its four connection errors). A 529 or 5xx outage still ends a run on `cost_cap`, because the provider documentation is silent on billing it (D-71).
+- [Phase 11]: Phase 3.1 IN-01 to IN-18 are fixed (D-72; the 3.1 ledger reads open 0 of 29), so the Phase 03.1 line above is settled and every carried-over ledger (Phases 1, 2, 3, 3.1 and 4) reads open 0; all 16 todos are completed. Phase 11's own review ran four rounds: 0 critical, 5 warnings and 8 info findings, all 13 fixed (WR-01 to WR-05, IN-01 to IN-08; IN-08 fixed in 9bb8261), so 11-REVIEW-DISPOSITION.md reads open 0 of 13.
 
 ### Quick Tasks Completed
 
@@ -512,14 +538,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15
-Stopped at: Phase 10 complete, ready to plan Phase 11
+Last session: 2026-12-17
+Stopped at: Phase 11 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps
 
-- Settle Phase 10's four open review findings (10-REVIEW-DISPOSITION.md): fix them with /gsd-code-review 10 --fix, or record each as won't-fix with a reason, before or within Phase 11 (milestone goal: every ledger at open 0)
-- Optionally run /gsd-verify-work 10 for UAT of the README Phase 10 section (Phases 8 and 9 had one)
-- Ship Phase 10 with /gsd-ship 10 (pull request from `gsd/phase-10-pipeline-findings` into main, merge commit once CI is green; the SHA-pinned actions and just 1.58.0 run on GitHub for the first time there)
-- After the merge, create the Phase 11 branch from origin/main before its first commit (AGENTS.md): `git fetch origin main`, then `git switch --no-track -c gsd/phase-11-agent-findings-and-closeout origin/main`
-- Discuss Phase 11 with /gsd-discuss-phase 11, then plan it with /gsd-plan-phase 11
+- Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
+- Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
+- After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
