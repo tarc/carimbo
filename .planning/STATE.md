@@ -538,13 +538,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-16
-Stopped at: Phase 11 complete — all phases complete
+Last session: 2026-12-17
+Stopped at: Phase 11 re-verified after the review fixes (passed), milestone v1.1 complete (all phases), ready to ship Phase 11
 Resume file: None
 
 ## Operator Next Steps
 
-- Settle Phase 11's six open review findings (11-REVIEW-DISPOSITION.md): fix them with /gsd-code-review 11 --fix, or record each as won't-fix with a reason, then re-verify (Phases 8 to 10 closed their own ledgers at open 0 before shipping)
+- Settle Phase 11's six open review findings (11-REVIEW-DISPOSITION.md: WR-05 and IN-01 to IN-05 after the round-2 re-review of 2026-12-17; WR-05 is D-72 and README text made stale by the WR-03 and WR-04 fixes): fix them with /gsd-code-review 11 --fix, or record each as won't-fix with a reason, then re-verify (Phases 8 to 10 closed their own ledgers at open 0 before shipping)
 - Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
 - Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
 - After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
