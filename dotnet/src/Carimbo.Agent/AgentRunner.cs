@@ -498,7 +498,7 @@ public sealed class AgentRunner(ILlmGateway gateway, IAgentToolbox toolbox, Agen
         }
     }
 
-    private static string Clip(string name) => name.Length <= MaxToolNameLength ? name : name[..MaxToolNameLength];
+    private static string Clip(string name) => McpAgentToolbox.ClipSafe(name, MaxToolNameLength);
 
     // The run ends in a decision made by code: escalate with a fixed English reason and no evidence (D-35). A failure of
     // the recipient guard still carries the status guard's record, which had already run; one of the status guard itself,

@@ -118,6 +118,20 @@ public class AgentTerminalStateTests
         Assert.Equal("model", result.ToolFailure.Source);
     }
 
+    [Fact]
+    public async Task A_model_chosen_tool_name_cut_inside_a_surrogate_pair_is_clipped_before_the_pair()
+    {
+        await using var host = await InProcessToolsHost.StartAsync();
+        var toolbox = new RecordingToolbox(host.Toolbox());
+        var name = new string('n', 63) + "\U0001F600" + "tail";
+        var model = new ScriptedGateway((_, request) => Scripts.ToolUse(request, new LlmToolCall("toolu_01", name, "{\"case_id\":\"dc-001\"}")));
+
+        var result = await Runner(model, toolbox).DecideAsync("dc-001", AgentOverrides.None, Ct);
+
+        Assert.Equal("unknown_tool", result.ToolFailure!.ErrorKind);
+        Assert.Equal(new string('n', 63), result.ToolFailure.Tool);
+    }
+
     [Theory]
     [InlineData("get_extraction_status", "{\"case_id\":\"dc-002\"}")]
     [InlineData("get_invoice", "{\"case_id\":\"dc-002\"}")]

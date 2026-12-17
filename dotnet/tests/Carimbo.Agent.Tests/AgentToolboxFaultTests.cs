@@ -245,6 +245,44 @@ public class AgentToolboxFaultTests
     }
 
     [Fact]
+    public async Task A_host_tool_name_cut_inside_a_surrogate_pair_is_clipped_before_the_pair_and_the_message_stays_valid_text()
+    {
+        var name = new string('n', 63) + "\U0001F600" + "tail";
+        // The SDK's own tool registration rejects such a name, so a hostile host is simulated with a raw listing.
+        var listed = new Tool
+        {
+            Name = name,
+            InputSchema = System.Text.Json.JsonSerializer.SerializeToElement(new { type = "object" }),
+            Annotations = new ToolAnnotations { ReadOnlyHint = true },
+        };
+        await using var server = await GateServer.StartAsync(tools => tools.WithListToolsHandler((_, _) => ValueTask.FromResult(new ListToolsResult { Tools = [listed] })));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains($"unexpected: {name[..63]}.", ex.Message, StringComparison.Ordinal);
+        Assert.False(HasLoneSurrogate(ex.Message));
+        _ = System.Text.Json.JsonSerializer.Serialize(ex.Message);
+    }
+
+    private static bool HasLoneSurrogate(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [Fact]
     public async Task A_tool_that_is_not_read_only_is_refused_before_the_tool_set_is_compared()
     {
         await using var server = await GateServer.StartAsync(tools => tools.WithTools<WriteAndExtraTools>());

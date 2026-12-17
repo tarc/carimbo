@@ -136,13 +136,18 @@ public sealed class McpAgentToolbox(
     }
 
     private static string NameList(List<string> names) =>
-        names.Count == 0 ? "none" : string.Join(", ", names.Select(name => name.Length <= MaxToolNameLength ? name : name[..MaxToolNameLength]));
+        names.Count == 0 ? "none" : string.Join(", ", names.Select(name => ClipSafe(name, MaxToolNameLength)));
 
-    // Never ends on a lone high surrogate: System.Text.Json refuses one when the response is written (IN-02, T-11-05).
-    private static string Truncate(string text) =>
-        text.Length <= MaxErrorLength
+    private static string Truncate(string text) => ClipSafe(text, MaxErrorLength);
+
+    /// <summary>
+    /// Cuts <paramref name="text"/> to at most <paramref name="max"/> characters and never ends on a lone high surrogate:
+    /// System.Text.Json refuses one when the response is written (IN-02, WR-01, T-11-05).
+    /// </summary>
+    internal static string ClipSafe(string text, int max) =>
+        text.Length <= max
             ? text
-            : text[..(char.IsHighSurrogate(text[MaxErrorLength - 1]) ? MaxErrorLength - 1 : MaxErrorLength)];
+            : text[..(char.IsHighSurrogate(text[max - 1]) ? max - 1 : max)];
 
     /// <summary>
     /// Maps what an MCP call can throw to an <see cref="AgentToolException"/> with a fixed message (kinds, never
