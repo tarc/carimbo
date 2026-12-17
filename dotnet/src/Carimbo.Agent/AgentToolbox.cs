@@ -120,21 +120,28 @@ public sealed class McpAgentToolbox(
         }
     }
 
-    // Names only, each clipped, so nothing else the host says reaches the record (T-11-04).
+    // Names only, each clipped, so nothing else the host says reaches the record (T-11-04). A name listed twice is refused too:
+    // the set comparison alone would let it through and the first model call would then fail on the duplicate (WR-03).
     private void RequireExpectedToolSet(List<LlmToolDefinition> listed)
     {
         var served = listed.Select(t => t.Name).ToHashSet(StringComparer.Ordinal);
         var expected = _expectedTools.ToHashSet(StringComparer.Ordinal);
         var missing = expected.Where(name => !served.Contains(name)).Order(StringComparer.Ordinal).ToList();
         var unexpected = served.Where(name => !expected.Contains(name)).Order(StringComparer.Ordinal).ToList();
-        if (missing.Count == 0 && unexpected.Count == 0)
+        var duplicated = listed.GroupBy(t => t.Name, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        if (missing.Count == 0 && unexpected.Count == 0 && duplicated.Count == 0)
         {
             return;
         }
 
+        var tail = duplicated.Count == 0 ? string.Empty : $"; duplicated: {NameList(duplicated)}";
         throw new AgentToolException(
             "protocol_error",
-            Truncate($"The Tools host served a tool set other than the expected one; missing: {NameList(missing)}; unexpected: {NameList(unexpected)}."));
+            Truncate($"The Tools host served a tool set other than the expected one; missing: {NameList(missing)}; unexpected: {NameList(unexpected)}{tail}."));
     }
 
     private static string NameList(List<string> names) =>

@@ -283,6 +283,25 @@ public class AgentToolboxFaultTests
     }
 
     [Fact]
+    public async Task A_host_that_lists_a_catalog_tool_twice_is_refused_naming_the_duplicate()
+    {
+        static Tool Listed(string name) => new()
+        {
+            Name = name,
+            InputSchema = System.Text.Json.JsonSerializer.SerializeToElement(new { type = "object" }),
+            Annotations = new ToolAnnotations { ReadOnlyHint = true },
+        };
+
+        var tools = CaseToolCatalog.Names.Append("get_policy").Select(Listed).ToList();
+        await using var server = await GateServer.StartAsync(builder => builder.WithListToolsHandler((_, _) => ValueTask.FromResult(new ListToolsResult { Tools = tools })));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains("missing: none; unexpected: none; duplicated: get_policy.", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_tool_that_is_not_read_only_is_refused_before_the_tool_set_is_compared()
     {
         await using var server = await GateServer.StartAsync(tools => tools.WithTools<WriteAndExtraTools>());
