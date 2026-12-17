@@ -50,19 +50,20 @@ internal static class ProbeInterruption
         Action? onAbort = null,
         TextWriter? console = null)
     {
+        var output = console ?? Console.Out;
         try
         {
             return await body();
         }
         catch (OperationCanceledException) when (userCancellation.IsCancellationRequested)
         {
-            Abort(probe, outPath, sidecarDirectory, "interrupted", "INTERRUPTED", partialRecord, spend, onAbort, console ?? Console.Out);
+            Abort(probe, outPath, sidecarDirectory, "interrupted", "INTERRUPTED", partialRecord, spend, onAbort, output);
             return InterruptedExitCode;
         }
         catch (Exception ex)
         {
             var type = ex.GetType().Name;
-            Abort(probe, outPath, sidecarDirectory, $"crashed ({type})", $"CRASHED ({type})", partialRecord, spend, onAbort, console ?? Console.Out);
+            Abort(probe, outPath, sidecarDirectory, $"crashed ({type})", $"CRASHED ({type})", partialRecord, spend, onAbort, output);
             return CrashedExitCode;
         }
     }
