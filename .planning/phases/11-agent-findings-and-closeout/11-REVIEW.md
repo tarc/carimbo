@@ -28,7 +28,7 @@ status: issues_found
 Incremental re-review of the diff `f4bf88e..HEAD` over the three files in scope (commits `7492def` and `d444d46`). The two fixes from the previous round (IN-06, IN-07) were checked against the source and the git history.
 
 - `ProbeInterruption.RunAsync`: `var output = console ?? Console.Out;` is now resolved once, before `body()`, and passed to `Abort` in both catch branches. Behaviour is unchanged for every caller: no code under `dotnet/` calls `Console.SetOut` (the only production callers are `SchemaProbe`, `AgentProbe`, `ModelProbe` and `Program.cs`, which pass no `console`), and the tests inject a `TextWriter`. Resolving `Console.Out` early cannot throw. No defect.
-- `docs/DECISIONS.md` D-73 Context: the cited commits exist and are correct (`e7e3a1f` is the round 2 report that lists WR-05, `aac6950` is the round 1 report that lists IN-08 and IN-02). No defect.
+- `docs/DECISIONS.md` D-73 Context: the cited commits exist and are correct (`e7e3a1f` is the round 2 report that lists WR-05, `aac6950` is the round 1 report that lists IN-01 and IN-02). No defect.
 - `README.md` Phase 11 bullet: counts agree with the ledger and the fix report (0 critical, 5 warnings, 7 info, 12 fixed; rounds of 4 warnings and 2 info, 1 warning and 3 info, 2 info). One citation gap, below.
 
 No bugs or security issues in the changed code.
