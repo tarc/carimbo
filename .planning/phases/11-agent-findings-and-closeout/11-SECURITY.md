@@ -44,14 +44,14 @@ created: "2026-12-16"
 | T-11-01 | Information disclosure | merged leak walk narrower than one of the three copies, letting a label reach the model | medium | mitigate | `dotnet/tests/Shared/Leaks.cs` merged walk; both walk self-tests keep their expected lists (11-01-SUMMARY) | closed |
 | T-11-02 | Tampering | a shared file that silently changes what a project compiles | low | mitigate | shared files linked by `<Compile Include … Link>`; `just dotnet-check` green (11-01, 11-09) | closed |
 | T-11-SC | Tampering | npm/pip/cargo installs | high | mitigate | no `PackageReference`, `Directory.Packages.props`, `pyproject.toml` or `uv.lock` change since 8f01bdd; csproj diffs add only Compile/Using links | closed |
-| T-11-03 | Spoofing | a Tools URL that reaches a different read-only MCP server, or a host serving a subset | medium | mitigate | `McpAgentToolbox.ConnectAsync` exact-set check against `CaseToolCatalog.Names`, plus a duplicate-name refusal (WR-03) → `protocol_error` (`AgentToolbox.cs:131-143`); subset/extra/empty/duplicate tests | closed |
-| T-11-04 | Information disclosure | host-chosen tool names copied into the record | low | mitigate | tool names clipped to 64 chars, message to 300 (`AgentToolbox.cs:61,64,148`; host tool name in the not_read_only message clipped too, WR-02) | closed |
-| T-11-05 | Denial of service | a lone high surrogate making `System.Text.Json` throw when the response is written | low | mitigate | `char.IsHighSurrogate` clip in `ClipSafe` (`AgentToolbox.cs:159`), now also used for tool names (WR-01); surrogate-at-299 and surrogate-at-63 tests | closed |
+| T-11-03 | Spoofing | a Tools URL that reaches a different read-only MCP server, or a host serving a subset | medium | mitigate | `McpAgentToolbox.ConnectAsync` exact-set check against `CaseToolCatalog.Names`, plus a duplicate-name refusal (WR-03) → `protocol_error` (`AgentToolbox.cs:127-150`); subset/extra/empty/duplicate tests | closed |
+| T-11-04 | Information disclosure | host-chosen tool names copied into the record | low | mitigate | tool names clipped to 64 chars, message to 300 (`AgentToolbox.cs:61,67,153`, one constant shared with `AgentRunner.Clip` since IN-05; host tool name in the not_read_only message clipped too, WR-02) | closed |
+| T-11-05 | Denial of service | a lone high surrogate making `System.Text.Json` throw when the response is written | low | mitigate | `char.IsHighSurrogate` clip in `ClipSafe` (`AgentToolbox.cs:161-164`), now also used for tool names (WR-01); surrogate-at-299 and surrogate-at-63 tests | closed |
 | T-11-06 | Tampering | three spellings of one vocabulary drifting apart after a future enum rename | low | mitigate | one `Wire.EnumName<T>`; `WireEnumNameAgreementTests` over every public wire enum | closed |
 | T-11-07 | Tampering | a refactor that moves a golden response or a generated decision case | medium | mitigate | `git diff --quiet 8f01bdd HEAD -- data/contract data/decision` exit 0; `just golden` compare mode green | closed |
 | T-11-08 | Repudiation | paid spend with no record after Ctrl-C or a crash | medium | mitigate | `ProbeInterruption.RunAsync` writes `evals/runs/probes/<probe>-<utc>.md` on cancel/crash; `ProbeInterruptionTests` (14) | closed |
 | T-11-09 | Information disclosure | a key, provider text or an exception message in the sidecar | medium | mitigate | no `.Message` read in `ProbeInterruption.cs` (count 0); exception type names only | closed |
-| T-11-10 | Tampering | an abort overwriting a committed spike doc | medium | mitigate | `WriteSidecar` refuses a path equal to `--out` (`ProbeInterruption.cs:80`); sidecar git-ignored; `git diff --quiet v1.0 -- docs/spikes` exit 0 | closed |
+| T-11-10 | Tampering | an abort overwriting a committed spike doc | medium | mitigate | `WriteSidecar` refuses a path equal to `--out` (`ProbeInterruption.cs:84-88`); sidecar git-ignored; `git diff --quiet v1.0 -- docs/spikes` exit 0 | closed |
 | T-11-11 | Repudiation | a test that passes for the wrong reason (typoed shape, unasserted server span, port race) | low | mitigate | malformed-conversation theory has explicit arms and a throwing `_` arm (11-05-SUMMARY) | closed |
 | T-11-12 | Tampering | the agent prompt or its pins edited while touching the prompt test | medium | mitigate | `AgentPromptCatalog.cs` unchanged since 8f01bdd; SHA-256 pins untouched | closed |
 | T-11-13 | Tampering | a manifest id such as `../x` reading a file outside `cases/`, or a duplicate id collapsing two records | medium | mitigate | `_CASE_ID_PATTERN.fullmatch` + duplicate refusal before any path is built (`runner.py:249,276`) | closed |
@@ -89,6 +89,7 @@ No accepted risks.
 |------------|---------------|--------|------|--------|
 | 2026-12-16 | 27 | 27 | 0 | secure-phase (L1 grep-depth; register authored at plan time, auditor skipped by the short-circuit rule) |
 | 2026-12-17 | 27 | 27 | 0 | secure-phase re-run after the WR-01..WR-04 review fixes: T-11-03..05 citations refreshed, mitigations still present (L1 grep-depth, short-circuit rule) |
+| 2026-12-17 | 27 | 27 | 0 | secure-phase re-run after the IN-01..IN-07 review fixes: T-11-03..05 and T-11-10 citations refreshed, T-11-09 `.Message` count still 0, mitigations still present (L1 grep-depth, short-circuit rule) |
 
 ---
 
@@ -100,3 +101,11 @@ No accepted risks.
 - [x] `status: verified` set in frontmatter
 
 **Approval:** verified 2026-12-16
+
+## Security Audit 2026-12-17
+
+| Metric | Count |
+|---|---|
+| Threats found | 27 |
+| Closed | 27 |
+| Open | 0 |
