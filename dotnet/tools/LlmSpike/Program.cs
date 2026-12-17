@@ -717,6 +717,7 @@ internal static class Live
             run.ExecuteAsync,
             run.PartialRecord,
             () => (run.Spent, null),
+            cancellation.Token,
             run.CleanTemporaryFiles);
     }
 }

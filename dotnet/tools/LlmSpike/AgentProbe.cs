@@ -144,7 +144,8 @@ internal static class AgentProbe
                 var sofar = driver.Current is { } inFlight && !records.Contains(inFlight) ? [.. records, inFlight] : records;
                 return Doc.Render(setup, sofar, driver.Spent, budget, dryRun: false);
             },
-            () => (driver.Spent, null));
+            () => (driver.Spent, null),
+            cancellation.Token);
     }
 
     /// <summary>The four case tools as the agent sends them (names, descriptions and input schemas from the catalog).</summary>

@@ -111,7 +111,8 @@ internal static class SchemaProbe
                 return 0;
             },
             run.PartialRecord,
-            () => (run.Spent, null));
+            () => (run.Spent, null),
+            cancellation.Token);
     }
 
     /// <summary>The three conversation requests, built the same way for the dry run and the live run.</summary>

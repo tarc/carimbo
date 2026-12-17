@@ -32,8 +32,10 @@ internal static class ProbeInterruption
     }
 
     /// <summary>
-    /// Runs <paramref name="body"/> and returns its exit code unchanged. On cancellation it calls <paramref name="onAbort"/>,
-    /// writes the sidecar noted <c>interrupted</c> and returns 130; on any other exception it does the same noted
+    /// Runs <paramref name="body"/> and returns its exit code unchanged. When the body ends in an
+    /// <see cref="OperationCanceledException"/> and <paramref name="userCancellation"/> (the token the Ctrl-C handler
+    /// cancels) is cancelled, it calls <paramref name="onAbort"/>, writes the sidecar noted <c>interrupted</c> and returns
+    /// 130. Any other exception, a request timeout (<see cref="TaskCanceledException"/>) included, does the same noted
     /// <c>crashed (Type)</c> and returns 70.
     /// </summary>
     public static async Task<int> RunAsync(
@@ -43,13 +45,14 @@ internal static class ProbeInterruption
         Func<Task<int>> body,
         Func<string> partialRecord,
         Func<(decimal Spent, decimal? Assumed)> spend,
+        CancellationToken userCancellation,
         Action? onAbort = null)
     {
         try
         {
             return await body();
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (userCancellation.IsCancellationRequested)
         {
             Abort(probe, outPath, sidecarDirectory, "interrupted", "INTERRUPTED", partialRecord, spend, onAbort);
             return InterruptedExitCode;

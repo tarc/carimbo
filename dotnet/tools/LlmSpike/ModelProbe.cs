@@ -142,7 +142,8 @@ internal static class ModelProbe
                 return 0;
             },
             run.PartialRecord,
-            () => (run.Spent, run.Assumed));
+            () => (run.Spent, run.Assumed),
+            cancellation.Token);
     }
 
     /// <summary>The real first extraction request for one planned call.</summary>

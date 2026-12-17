@@ -40,7 +40,11 @@ public sealed class ProbeInterruptionTests : IDisposable
 
     private static LlmRequest Request() => new("model", 16, "prompt", null, "{}");
 
-    private Task<int> RunAgainstGateway(Exception secondCall, ProbeBudget budget, List<string> partial, Func<Task<int>>? after = null)
+    /// <summary>The token the Ctrl-C handler of a probe cancels, already cancelled.</summary>
+    private static readonly CancellationToken CtrlC = new(canceled: true);
+
+    private Task<int> RunAgainstGateway(
+        Exception secondCall, ProbeBudget budget, List<string> partial, CancellationToken? userCancellation = null, Func<Task<int>>? after = null)
     {
         var gateway = new ScriptedGateway(budget, secondCall);
         return ProbeInterruption.RunAsync(
@@ -55,7 +59,8 @@ public sealed class ProbeInterruptionTests : IDisposable
                 return after is null ? 0 : await after();
             },
             () => string.Join('\n', partial),
-            () => (budget.Spent, budget.Assumed == 0m ? null : budget.Assumed));
+            () => (budget.Spent, budget.Assumed == 0m ? null : budget.Assumed),
+            userCancellation ?? CtrlC);
     }
 
     [Fact]
@@ -104,6 +109,32 @@ public sealed class ProbeInterruptionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_request_timeout_is_a_crash_and_not_an_interruption()
+    {
+        var budget = new ProbeBudget(1m, 0.03m);
+
+        // HttpClient reports a timeout as a TaskCanceledException while the Ctrl-C token stays uncancelled.
+        var exit = await RunAgainstGateway(new TaskCanceledException(SecretMarker), budget, [], CancellationToken.None);
+
+        Assert.Equal(ProbeInterruption.CrashedExitCode, exit);
+        var text = File.ReadAllText(Assert.Single(Sidecars()));
+        Assert.StartsWith("# agent probe: crashed (TaskCanceledException)", text, StringComparison.Ordinal);
+        Assert.Contains("0.0123", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(SecretMarker, text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cancellation_while_the_ctrl_c_token_is_cancelled_is_an_interruption_even_as_a_TaskCanceledException()
+    {
+        var budget = new ProbeBudget(1m, 0.03m);
+
+        var exit = await RunAgainstGateway(new TaskCanceledException(), budget, []);
+
+        Assert.Equal(ProbeInterruption.InterruptedExitCode, exit);
+        Assert.StartsWith("# agent probe: interrupted", File.ReadAllText(Assert.Single(Sidecars())), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_console_line_of_a_crash_does_not_carry_the_message_either()
     {
         var budget = new ProbeBudget(1m, 0.03m);
@@ -137,7 +168,8 @@ public sealed class ProbeInterruptionTests : IDisposable
             SidecarDirectory,
             () => throw new OperationCanceledException(),
             () => "record",
-            () => (budget.Spent, budget.Assumed));
+            () => (budget.Spent, budget.Assumed),
+            CtrlC);
 
         Assert.Equal(ProbeInterruption.InterruptedExitCode, exit);
         var text = File.ReadAllText(Assert.Single(Sidecars()));
@@ -150,7 +182,7 @@ public sealed class ProbeInterruptionTests : IDisposable
     public async Task A_body_that_returns_its_exit_code_writes_no_sidecar()
     {
         var exit = await ProbeInterruption.RunAsync(
-            "schema", OutPath, SidecarDirectory, () => Task.FromResult(0), () => "never", () => (0m, null));
+            "schema", OutPath, SidecarDirectory, () => Task.FromResult(0), () => "never", () => (0m, null), CtrlC);
 
         Assert.Equal(0, exit);
         Assert.Empty(Sidecars());
@@ -161,7 +193,7 @@ public sealed class ProbeInterruptionTests : IDisposable
     public async Task A_nonzero_exit_of_the_body_is_passed_through_without_a_sidecar()
     {
         var exit = await ProbeInterruption.RunAsync(
-            "schema", OutPath, SidecarDirectory, () => Task.FromResult(2), () => "never", () => (0m, null));
+            "schema", OutPath, SidecarDirectory, () => Task.FromResult(2), () => "never", () => (0m, null), CtrlC);
 
         Assert.Equal(2, exit);
         Assert.Empty(Sidecars());
@@ -199,7 +231,7 @@ public sealed class ProbeInterruptionTests : IDisposable
     public async Task A_sidecar_is_utf8_without_bom_and_uses_lf()
     {
         await ProbeInterruption.RunAsync(
-            "agent", OutPath, SidecarDirectory, () => throw new OperationCanceledException(), () => "a\r\nb", () => (0.5m, null));
+            "agent", OutPath, SidecarDirectory, () => throw new OperationCanceledException(), () => "a\r\nb", () => (0.5m, null), CtrlC);
 
         var bytes = File.ReadAllBytes(Assert.Single(Sidecars()));
         Assert.False(bytes is [0xEF, 0xBB, 0xBF, ..]);
@@ -215,7 +247,8 @@ public sealed class ProbeInterruptionTests : IDisposable
             SidecarDirectory,
             () => throw new OperationCanceledException(),
             () => throw new FormatException(SecretMarker),
-            () => (0.0123m, null));
+            () => (0.0123m, null),
+            CtrlC);
 
         Assert.Equal(ProbeInterruption.InterruptedExitCode, exit);
         var text = File.ReadAllText(Assert.Single(Sidecars()));
@@ -236,6 +269,7 @@ public sealed class ProbeInterruptionTests : IDisposable
             () => throw new OperationCanceledException(),
             () => "record",
             () => (0.01m, null),
+            CtrlC,
             () =>
             {
                 hookRan = true;
@@ -254,7 +288,7 @@ public sealed class ProbeInterruptionTests : IDisposable
         File.WriteAllText(blocker, "a file where a directory is needed");
 
         var exit = await ProbeInterruption.RunAsync(
-            "agent", OutPath, Path.Combine(blocker, "probes"), () => throw new OperationCanceledException(), () => "record", () => (0.01m, null));
+            "agent", OutPath, Path.Combine(blocker, "probes"), () => throw new OperationCanceledException(), () => "record", () => (0.01m, null), CtrlC);
 
         Assert.Equal(ProbeInterruption.InterruptedExitCode, exit);
     }
