@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "D-72 and the README still describe `--check` and the tool-set gate as they were before WR-03 and WR-04"
   - id: IN-03
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The README Phase 11 bullet cites counts from a `11-REVIEW.md` that every round overwrites"
   - id: IN-04
     severity: info
-    disposition: open
+    disposition: fixed
     title: "The `; duplicated:` part is appended after the lists it can be cut off by"
   - id: IN-05
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Small duplication introduced by the fixes"
   - id: WR-01
     severity: warning
@@ -37,31 +37,31 @@ findings:
     title: "`DecisionCases --check` and write mode disagree about extra files, so the printed remedy cannot fix a kept file"
   - id: IN-01
     severity: info
-    disposition: open
+    disposition: fixed
     title: "Any `OperationCanceledException` is reported as `interrupted` (exit 130), including HTTP timeouts"
   - id: IN-02
     severity: info
-    disposition: open
+    disposition: fixed
     title: "A test swaps `Console.Out` process-wide"
-open: 6
+open: 0
 total: 10
-recorded: 2026-12-17T15:57:28.269Z
+recorded: 2026-12-17T18:30:39.101Z
 ---
 
 # Phase 11: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-05 | warning | open | - |
-| IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
+| WR-05 | warning | fixed | 11-REVIEW-FIX.md |
+| IN-03 | info | fixed | 11-REVIEW-FIX.md |
+| IN-04 | info | fixed | 11-REVIEW-FIX.md |
+| IN-05 | info | fixed | 11-REVIEW-FIX.md |
 | WR-01 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | WR-02 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | WR-03 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | WR-04 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
-| IN-01 | info | open | - (not in the current review) |
-| IN-02 | info | open | - (not in the current review) |
+| IN-01 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| IN-02 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
