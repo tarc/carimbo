@@ -5,10 +5,10 @@ milestone_name: Review debt
 current_phase: 11
 status: completed
 stopped_at: Phase 11 complete — all phases complete
-last_updated: "2026-12-17T20:54:28.293Z"
+last_updated: "2026-12-17T21:18:39.437Z"
 last_activity: 2026-12-17
-last_activity_desc: Phase 11 complete
-state_head: 0edc464dcb909d865ad98385c8691d3156e98dc6
+last_activity_desc: "Phase 11 shipped as PR #22"
+state_head: f32d13b53ff68d652ed6a207f9c04225016fc36b
 progress:
   total_phases: 4
   completed_phases: 12
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-17)
 Phase: 11
 Plan: Not started
 Status: All phases complete
-Last activity: 2026-12-17 — Phase 11 complete
+Last activity: 2026-12-17 -- Phase 11 shipped as PR #22
 
 Progress: [██████████] 100%
 
