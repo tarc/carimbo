@@ -24,7 +24,7 @@ current_phase: 11
 See: .planning/PROJECT.md (updated 2026-12-17)
 
 **Core value:** Measured quality: a reproducible eval suite that runs the real pipeline, compares runs, fails CI on regressions and publishes a results table.
-**Current focus:** Milestone v1.1 complete — ship Phase 11, then close the milestone
+**Current focus:** Planning the next milestone (v1.1 Review debt shipped 2026-12-17; run /gsd-new-milestone)
 
 ## Current Position
 
@@ -481,6 +481,7 @@ None.
 - [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 - [Phase 10]: Phase 2 WR-04 and WR-05, Phase 3 WR-02 and WR-04, Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 are fixed (D-71; ledgers open 0 / 0 / 0 / 0 for Phases 1 to 4), so the Phase 2 and 03 lines above are settled. Phase 10's own review (10-REVIEW-DISPOSITION.md) has 4 open findings: WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`, which would leak a machine path if such a run were published), WR-02 (no `timeout-minutes` on the three required `ci.yml` jobs), IN-01 (reported spent plus assumed can exceed the cap the running total was checked against) and IN-02 (the never-sent rule is unit-tested for one of its four connection errors). A 529 or 5xx outage still ends a run on `cost_cap`, because the provider documentation is silent on billing it (D-71).
 - [Phase 11]: Phase 3.1 IN-01 to IN-18 are fixed (D-72; the 3.1 ledger reads open 0 of 29), so the Phase 03.1 line above is settled and every carried-over ledger (Phases 1, 2, 3, 3.1 and 4) reads open 0; all 16 todos are completed. Phase 11's own review ran four rounds: 0 critical, 5 warnings and 8 info findings, all 13 fixed (WR-01 to WR-05, IN-01 to IN-08; IN-08 fixed in 9bb8261), so 11-REVIEW-DISPOSITION.md reads open 0 of 13.
+- [v1.1 close]: All 57 review findings carried from v1.0 are settled (56 fixed, 1 closed won't-fix, Phase 4 IN-04), every review ledger of Phases 1 to 11 reads open 0, and the 16 todos deferred at the v1.0 close are completed, so every review-finding line above is settled. The close was an override close: no milestone audit, Phases 8 to 10 verification stale to the GSD tool, no UAT for Phases 10 and 11 (MILESTONES.md).
 
 ### Quick Tasks Completed
 
@@ -510,10 +511,11 @@ None.
 - Phase 7 added: Deterministic checks
 - Phase 7 edited: edited fields: goal, mode, requirements, success_criteria
 - v1.1 Review debt roadmap created (2026-12-04): Phases 8-11 (Grader and test findings, Generator findings, Pipeline findings, Agent findings and closeout), DEBT-01 to DEBT-18 mapped 18/18
+- v1.1 Review debt shipped (2026-12-17): ROADMAP.md collapsed to milestone groupings; phase details in milestones/v1.1-ROADMAP.md, requirements in milestones/v1.1-REQUIREMENTS.md
 
 ## Deferred Items
 
-Items acknowledged and deferred at milestone close, most recent first:
+Items acknowledged and deferred at milestone close, most recent first. The v1.1 close deferred nothing (the open-artifact audit was clear); the 16 v1.0 todos below were all completed in v1.1 and sit in `.planning/todos/completed/`.
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
@@ -537,10 +539,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-17
-Stopped at: Phase 11 complete — all phases complete
+Stopped at: Milestone v1.1 complete and archived
 Resume file: None
 
 ## Operator Next Steps
-
 
 - Start the next milestone with /gsd-new-milestone
