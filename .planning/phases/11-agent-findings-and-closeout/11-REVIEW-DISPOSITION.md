@@ -5,19 +5,19 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Tool-name clip can split a surrogate pair, the same defect IN-02 fixed for the message tail"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The `not_read_only` message copies the host's tool name with no clip"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The exact-set gate accepts a host that lists the same tool name twice"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`DecisionCases --check` and write mode disagree about extra files, so the printed remedy cannot fix a kept file"
   - id: IN-01
     severity: info
@@ -27,19 +27,19 @@ findings:
     severity: info
     disposition: open
     title: "A test swaps `Console.Out` process-wide"
-open: 6
+open: 2
 total: 6
-recorded: 2026-12-16T23:40:31.363Z
+recorded: 2026-12-17T15:31:43.396Z
 ---
 
 # Phase 11: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
+| WR-01 | warning | fixed | 11-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 11-REVIEW-FIX.md |
+| WR-03 | warning | fixed | 11-REVIEW-FIX.md |
+| WR-04 | warning | fixed | 11-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 
