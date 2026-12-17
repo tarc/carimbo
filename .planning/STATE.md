@@ -544,7 +544,6 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Re-verify Phase 11 with /gsd-execute-phase 11: the IN-08 fix (9bb8261) edited README.md, a covered file, so 11-VERIFICATION.md is stale
 - Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
 - Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
 - After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
