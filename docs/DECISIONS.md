@@ -1698,6 +1698,7 @@ replayed.
 ---
 
 ## D-72 Agent findings (refines D-35 and D-36)
+**Refined by:** D-73 (2026-12-17)
 **Phase:** 11
 
 **Context:** DEBT-15, DEBT-17 and DEBT-18 of `.planning/phases/11-agent-findings-and-closeout/11-CONTEXT.md`. The agent slice of Phase 3.1 left 18 info findings open (IN-01 to IN-18): the Tools host was never checked for the exact tool set before the first paid call, the decision client could give up before the host's own step ceiling, a summary was silent about labelled cases it never ran, a cancelled or crashed live probe lost the record of what it had spent, and the generator deleted files it had not made. The evidence the runs produced is frozen for v1.1 (DEBT-17). Phase 11 settled each finding in code, in a test or in this record, with no paid call and no live recipe.
@@ -1719,6 +1720,25 @@ replayed.
 - A cross-stack fixture file for the timeout pin: the test parses the three C# literals, so the numbers have one home each and no copy to drift.
 - Moving the two Llm-layer enum sites onto `Wire.EnumName`: it would need a Domain reference in `Carimbo.Llm`, and a stored cache-entry field must not change.
 - A permanent `just frozen-check` recipe for the byte identity: deferred to the next milestone that freezes evidence; here the two `git diff` commands above are the check and their result is recorded.
+
+---
+
+## D-73 Agent findings, review amendments (refines D-72)
+**Phase:** 11
+
+**Context:** The code review of Phase 11 found, after D-72 was recorded, that fixes made to its own code left three sentences of D-72 untrue (`11-REVIEW.md`, round 2, WR-05), and left two round 1 info findings open. D-72 is not rewritten (the header of this file); this entry supersedes the sentences named below and nothing else. No frozen path, published run, fixture, golden response or gate baseline moved, and nothing here was measured with a model call.
+
+**Decision:**
+- The tool-set gate also refuses a repeated name (supersedes "none missing, none extra" and the message wording of the tool-set bullet of D-72; WR-03, `f5051c1`; IN-04, `50bfc36`). `McpAgentToolbox.RequireExpectedToolSet` groups the listing by ordinal name, so a host that lists a catalog tool twice, with no name missing or unexpected, is refused with `protocol_error` where D-72 accepted it. The message reads `missing: ...; duplicated: ...; unexpected: ...`, each name clipped to 64 characters and the whole message to 300; the `duplicated` part appears only when a name is repeated, and sits before `unexpected` so the 300-character cut drops a long list of unexpected names and not the repetition. A write tool still gives `not_read_only` first, and that message now goes through the same 64-character name clip and the 300-character cut (WR-02, `5ce1c3f`).
+- The clip never ends on a lone high surrogate for a tool name either (extends the surrogate sentence of D-72; WR-01, `1c71464`). One `McpAgentToolbox.ClipSafe` serves the name lists, the message cut and the runner's clip of a model-chosen name, and one constant, `McpAgentToolbox.MaxToolNameLength` (64), serves both classes (IN-05, `4e4a5ba`).
+- `--check` of the generator no longer calls every extra file stale (supersedes "`--check` is unchanged and still reports every extra file as stale" in the generator bullet of D-72; WR-04, `d271c70`). It classifies each file with the rule write mode uses: `stale:` names what a rerun of the generator fixes (a missing or different output, or a file the generator owns and no longer produces), and `extra (not generated, remove by hand): data/decision/<path>` names a file write mode keeps and only a person can remove. It still exits 1 when either list is not empty, prints the `Run:` hint only when a `stale:` file exists, and prints `up to date` only when both lists are empty. `Write` and `Check` consume one `Leftovers` enumeration, so they cannot disagree again (IN-05). `data/decision` is unchanged.
+- Only a Ctrl-C ends a probe as `interrupted` (supersedes "A Ctrl-C ends the probe as `interrupted` (exit 130)" in the probe bullet of D-72; IN-01, `bc0699b`). `ProbeInterruption.RunAsync` takes the token the Ctrl-C handler cancels and reports `interrupted` only when that token is cancelled; any other exception, an `HttpClient` timeout (a `TaskCanceledException`) included, is `crashed (TaskCanceledException)` with exit 70, so the sidecar no longer calls a timeout an interruption. The console line of an abort goes to a `TextWriter` the caller can pass (default `Console.Out`), which lets the test read it without swapping the process-wide console (IN-02, `e0603cc`).
+
+**Rationale:** A decision record that the code contradicts is worse than none, because the record is the cited source of truth and `just docs-check` checks only that its heading exists. Superseding the three sentences in a new entry keeps the history of what D-72 said, and keeps the claim a reader can test: each bullet above names the behaviour and a test that pins it.
+
+**Rejected:**
+- Editing the three sentences of D-72 in place: the header of this file asks for a superseding entry.
+- A `just docs-check` assertion that the README and D-72 agree with the code: a text check cannot read behaviour, and the tests named above already pin each behaviour.
 
 ---
 
