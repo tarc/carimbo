@@ -482,7 +482,7 @@ None.
 - [Phase 7]: The recipient guard misses a recipient misread as exactly the buyer's id (D-65 limit), and its override of a model approve is shown only by the scripted e2e and golden, not by a live run.
 - [Phase 08]: Phase 1 WR-06, Phase 2 WR-01 and IN-01 to IN-08, Phase 3 WR-03 and Phase 4 WR-02 are fixed (D-69; ledgers open 9 / 3 / 5 / 10), so those items in the Phase 2, 3 and 4 lines above are settled. Phase 8's own review (08-REVIEW-DISPOSITION.md) found 3 warnings and 8 info findings over three rounds, all 11 fixed (open 0). UAT found one gap, G-08-1: README line 107 named no difference from .NET; plan 08-10 rewrote it, and the re-test passed (08-UAT.md complete, 3 tests, 2 passed, 1 issue resolved). Phase 8 complete 2026-12-11.
 - [Phase 10]: Phase 2 WR-04 and WR-05, Phase 3 WR-02 and WR-04, Phase 1 IN-01 to IN-09 and Phase 3 IN-01 to IN-03 are fixed (D-71; ledgers open 0 / 0 / 0 / 0 for Phases 1 to 4), so the Phase 2 and 03 lines above are settled. Phase 10's own review (10-REVIEW-DISPOSITION.md) has 4 open findings: WR-01 (a run started without `--cases` records an absolute `cases_dir` in `run.json`, which would leak a machine path if such a run were published), WR-02 (no `timeout-minutes` on the three required `ci.yml` jobs), IN-01 (reported spent plus assumed can exceed the cap the running total was checked against) and IN-02 (the never-sent rule is unit-tested for one of its four connection errors). A 529 or 5xx outage still ends a run on `cost_cap`, because the provider documentation is silent on billing it (D-71).
-- [Phase 11]: Phase 3.1 IN-01 to IN-18 are fixed (D-72; the 3.1 ledger reads open 0 of 29), so the Phase 03.1 line above is settled and every carried-over ledger (Phases 1, 2, 3, 3.1 and 4) reads open 0; all 16 todos are completed. Phase 11's own review ran four rounds: WR-01 to WR-05 and IN-01 to IN-07 are fixed; round 4 (2026-12-17) found 1 info finding, IN-08 (README.md:414 cites the report commits of rounds 1 and 2, `aac6950` and `e7e3a1f`, but not round 3's `f4bf88e`), open in 11-REVIEW-DISPOSITION.md (open 1 of 13).
+- [Phase 11]: Phase 3.1 IN-01 to IN-18 are fixed (D-72; the 3.1 ledger reads open 0 of 29), so the Phase 03.1 line above is settled and every carried-over ledger (Phases 1, 2, 3, 3.1 and 4) reads open 0; all 16 todos are completed. Phase 11's own review ran four rounds: 0 critical, 5 warnings and 8 info findings, all 13 fixed (WR-01 to WR-05, IN-01 to IN-08; IN-08 fixed in 9bb8261), so 11-REVIEW-DISPOSITION.md reads open 0 of 13.
 
 ### Quick Tasks Completed
 
@@ -544,7 +544,7 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Settle Phase 11's one open review finding, IN-08 (info, README.md:414: cite `f4bf88e` for review round 3 and word the bullet so a later round does not make it stale): fix it with /gsd-code-review 11 --fix --all (info findings need --all), or record it won't-fix with a reason; a README fix makes 11-VERIFICATION.md stale again, so re-run /gsd-execute-phase 11 afterwards
+- Re-verify Phase 11 with /gsd-execute-phase 11: the IN-08 fix (9bb8261) edited README.md, a covered file, so 11-VERIFICATION.md is stale
 - Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
 - Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
 - After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
