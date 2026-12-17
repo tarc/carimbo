@@ -3,6 +3,10 @@ phase: 11
 review: 11-REVIEW.md
 titles: json
 findings:
+  - id: IN-08
+    severity: info
+    disposition: open
+    title: "The README cites report commits for two of the three rounds while saying it cites \"each report\""
   - id: IN-06
     severity: info
     disposition: fixed
@@ -51,17 +55,18 @@ findings:
     severity: info
     disposition: fixed
     title: "A test swaps `Console.Out` process-wide"
-open: 0
-total: 12
-recorded: 2026-12-17T19:08:51.895Z
+open: 1
+total: 13
+recorded: 2026-12-17T19:26:12.922Z
 ---
 
 # Phase 11: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-06 | info | fixed | 11-REVIEW-FIX.md |
-| IN-07 | info | fixed | 11-REVIEW-FIX.md |
+| IN-08 | info | open | - |
+| IN-06 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| IN-07 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | WR-05 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | IN-03 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | IN-04 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
