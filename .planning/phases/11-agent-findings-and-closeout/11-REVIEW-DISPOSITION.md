@@ -5,11 +5,11 @@ titles: json
 findings:
   - id: IN-06
     severity: info
-    disposition: open
+    disposition: fixed
     title: "D-73 and the README Phase 11 bullet cite a `11-REVIEW.md` round that this round overwrites"
   - id: IN-07
     severity: info
-    disposition: open
+    disposition: fixed
     title: "`console ?? Console.Out` is evaluated twice in `RunAsync`"
   - id: WR-05
     severity: warning
@@ -51,17 +51,17 @@ findings:
     severity: info
     disposition: fixed
     title: "A test swaps `Console.Out` process-wide"
-open: 2
+open: 0
 total: 12
-recorded: 2026-12-17T19:02:12.315Z
+recorded: 2026-12-17T19:08:51.895Z
 ---
 
 # Phase 11: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| IN-06 | info | open | - |
-| IN-07 | info | open | - |
+| IN-06 | info | fixed | 11-REVIEW-FIX.md |
+| IN-07 | info | fixed | 11-REVIEW-FIX.md |
 | WR-05 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | IN-03 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
 | IN-04 | info | fixed | 11-REVIEW-FIX.md (not in the current review) |
