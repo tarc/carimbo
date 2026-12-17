@@ -2,9 +2,9 @@
 phase: 11-agent-findings-and-closeout
 fixed_at: 2026-12-17T00:00:00Z
 review_path: /home/tarci/projects/carimbo/.planning/phases/11-agent-findings-and-closeout/11-REVIEW.md
-iteration: 3
-findings_in_scope: 2
-fixed: 2
+iteration: 4
+findings_in_scope: 1
+fixed: 1
 skipped: 0
 status: all_fixed
 ---
@@ -13,27 +13,33 @@ status: all_fixed
 
 **Fixed at:** 2026-12-17
 **Source review:** /home/tarci/projects/carimbo/.planning/phases/11-agent-findings-and-closeout/11-REVIEW.md
-**Iteration:** 3
+**Iteration:** 4
 
 **Summary:**
-- Findings in scope: 2 (IN-06 and IN-07 of the round 3 review)
-- Fixed: 2
+- Findings in scope: 1 (IN-08 of the round 4 review)
+- Fixed: 1
 - Skipped: 0
 
-IN-06 and IN-07 were fixed in iteration 3 (commits d444d46 and 7492def). The other ten entries below are copied from the previous report so the record of the earlier runs survives this one: WR-05, IN-03, IN-04, IN-05, IN-01 and IN-02 were fixed in iteration 2 (commits 41ca9a8, a9d6600, 50bfc36, 4e4a5ba, bc0699b, e0603cc), and WR-01 to WR-04 in iteration 1 (commits 1c71464, 5ce1c3f, f5051c1, d271c70). Across the three rounds the totals are 0 critical, 5 warnings and 7 info findings, 12 in all, all fixed.
+IN-08 was fixed in iteration 4 (commit 9bb8261). The other twelve entries below are copied from the previous report so the record of the earlier runs survives this one: IN-06 and IN-07 were fixed in iteration 3 (commits d444d46 and 7492def), WR-05, IN-03, IN-04, IN-05, IN-01 and IN-02 in iteration 2 (commits 41ca9a8, a9d6600, 50bfc36, 4e4a5ba, bc0699b, e0603cc), and WR-01 to WR-04 in iteration 1 (commits 1c71464, 5ce1c3f, f5051c1, d271c70). Across the four rounds the totals are 0 critical, 5 warnings and 8 info findings, 13 in all, all fixed.
 
-Each claim was re-checked against the source before fixing: `ProbeInterruption.RunAsync` still evaluated `console ?? Console.Out` in both catch branches, D-73 still cited `11-REVIEW.md, round 2, WR-05`, and the README Phase 11 bullet still linked `11-REVIEW.md` and said "two rounds". The round 2 report that lists WR-05 survives in commit `e7e3a1f` and the round 1 report in `aac6950` (found with `git log -- .planning/phases/11-agent-findings-and-closeout/11-REVIEW.md`).
+The claim was re-checked against the source before fixing: the README Phase 11 bullet still said "three rounds, all 12 fixed" and cited only `aac6950` and `e7e3a1f`. `git log --format='%h %s' -- .planning/phases/11-agent-findings-and-closeout/11-REVIEW.md` lists `da6a018` (round 4 report), `f4bf88e` (round 3), `e7e3a1f` (round 2) and `aac6950` (round 1); `455868b` and `8a92ba4` only renumbered round 4's finding id to IN-08.
 
 ## Verification
 
-Ran in the main checkout on branch `gsd/phase-11-agent-findings-and-closeout` (no worktree, as the caller asked), after the last commit, with a clean working tree:
+Ran in the isolated review-fix worktree, not the main checkout, on its temporary branch, after the commit (the change is README prose only, so nothing there depends on a different environment):
 
-- `just dotnet-check` (after the IN-07 change): exit 0 (build with warnings as errors, format check, 2608 tests, 0 failed).
-- `just py-check` (after the IN-06 change): exit 0 (4024 passed, 1 skipped, 42 deselected; the one warning is the existing dataset size-budget warning). This includes `python/tests/test_readme_drift.py`.
-- `just docs-check`: `docs ok`.
-- `git diff --quiet v1.0 -- data evals schema python/src/carimbo_models`: exit 0, so the frozen paths are untouched.
+- `devenv shell -- uv run --project python pytest python/tests/test_readme_drift.py -q`: 30 passed.
+- `devenv shell -- just docs-check`: `docs ok`.
+
+Not rerun in this iteration: `just dotnet-check` and `just py-check`, because no code or generated file changed. The iteration 3 run of both (exit 0) still describes the code.
 
 ## Fixed Issues
+
+### IN-08: The README cites report commits for two of the three rounds while saying it cites "each report"
+
+**Files modified:** `README.md`
+**Commit:** 9bb8261
+**Applied fix:** The Phase 11 bullet in Verification and UAT now says the code review found 0 critical issues, 5 warnings and 8 info findings over four rounds, all 13 fixed. It cites the report commit beside each round (`aac6950`, `e7e3a1f`, `f4bf88e`, `da6a018`), describes round 4 in the style of the others ("round 4 found 1 info finding: IN-08 (...)"), and says `11-REVIEW-FIX.md` reports the fixes of all four rounds and `11-REVIEW-DISPOSITION.md` lists the 13 findings. The citation rule is worded to survive a later re-review: each round is cited by the commit that added its report, one commit per round, `git log -- .planning/phases/11-agent-findings-and-closeout/11-REVIEW.md` lists them, and a later commit that only edits a report (such as the renumbering of round 4's finding id) is not one of them; a later round adds its own commit beside its own sentence instead of changing a list of commits. `docs/DECISIONS.md` D-73 and the other README Phase 11 text cite no review counts and cite only the round 1 and 2 commits for the findings those rounds reported, so nothing else needed the change; the v1.1 carried-finding totals are untouched. `.planning/PROJECT.md`, `.planning/STATE.md`, `11-VERIFICATION.md` (which says the ledger lists 12) and the ledger `11-REVIEW-DISPOSITION.md` (12 rows) still carry the three-round counts and are for the orchestrator.
 
 ### IN-06: D-73 and the README Phase 11 bullet cite a `11-REVIEW.md` round that this round overwrites
 
@@ -111,4 +117,4 @@ Ran in the main checkout on branch `gsd/phase-11-agent-findings-and-closeout` (n
 
 _Fixed: 2026-12-17_
 _Fixer: Claude (gsd-code-fixer)_
-_Iteration: 3_
+_Iteration: 4_
