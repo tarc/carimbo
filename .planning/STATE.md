@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v1.1
 milestone_name: Review debt
-current_phase: 11
 status: completed
 stopped_at: Phase 11 complete — all phases complete
-last_updated: "2026-12-17T21:18:39.437Z"
+last_updated: "2026-12-17T22:52:37.583Z"
 last_activity: 2026-12-17
-last_activity_desc: "Phase 11 shipped as PR #22"
-state_head: f32d13b53ff68d652ed6a207f9c04225016fc36b
+last_activity_desc: Milestone v1.1 completed and archived
+state_head: b5434bff9257d5805e1e31f7df7490f66fa3da05
 progress:
   total_phases: 4
   completed_phases: 12
   total_plans: 40
   completed_plans: 40
   percent: 100
+current_phase: 11
 ---
 
 # Project State
@@ -28,12 +28,10 @@ See: .planning/PROJECT.md (updated 2026-12-17)
 
 ## Current Position
 
-Phase: 11
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-17 -- Phase 11 shipped as PR #22
-
-Progress: [██████████] 100%
+Phase: Milestone v1.1 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-17 — Milestone v1.1 completed and archived
 
 
 ## Performance Metrics
@@ -544,6 +542,5 @@ Resume file: None
 
 ## Operator Next Steps
 
-- Optionally run /gsd-verify-work 11 for UAT of the README Phase 11 section and the v1.1 totals
-- Ship Phase 11 with /gsd-ship 11 (pull request from `gsd/phase-11-agent-findings-and-closeout` into main, merge commit once CI is green)
-- After the merge, close the milestone with /gsd-complete-milestone (v1.1 Review debt)
+
+- Start the next milestone with /gsd-new-milestone
