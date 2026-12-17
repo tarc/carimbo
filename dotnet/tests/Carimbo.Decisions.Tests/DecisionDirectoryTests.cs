@@ -99,4 +99,43 @@ public sealed class DecisionDirectoryTests : IDisposable
         Assert.Equal("{}", Read("cases/old/x.json"));
         Assert.Equal(["cases/old/x.json"], kept);
     }
+
+    [Fact]
+    public void Check_of_a_matching_directory_finds_nothing()
+    {
+        DecisionDirectory.Write(directory, Outputs(), new StringWriter());
+
+        var (stale, extra) = DecisionDirectory.Check(directory, Outputs());
+
+        Assert.Empty(stale);
+        Assert.Empty(extra);
+    }
+
+    [Fact]
+    public void Check_calls_a_missing_or_different_output_and_an_owned_leftover_stale_and_a_kept_file_extra()
+    {
+        DecisionDirectory.Write(directory, Outputs(), new StringWriter());
+        Put("policy.json", "changed");
+        File.Delete(Path.Combine(directory, "manifest.json"));
+        Put("cases/dc-999.json", "leftover");
+        Put("README.md", "a person wrote this");
+        Put("cases/old/x.json", "{}");
+
+        var (stale, extra) = DecisionDirectory.Check(directory, Outputs());
+
+        Assert.Equal(["manifest.json", "policy.json", "cases/dc-999.json"], stale);
+        Assert.Equal(["README.md", "cases/old/x.json"], extra);
+    }
+
+    [Fact]
+    public void A_file_Check_calls_extra_is_still_there_after_write_mode_and_is_still_extra()
+    {
+        Put("README.md", "a person wrote this");
+        DecisionDirectory.Write(directory, Outputs(), new StringWriter());
+
+        var (stale, extra) = DecisionDirectory.Check(directory, Outputs());
+
+        Assert.Empty(stale);
+        Assert.Equal(["README.md"], extra);
+    }
 }

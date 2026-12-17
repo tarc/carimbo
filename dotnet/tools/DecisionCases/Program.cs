@@ -40,39 +40,36 @@ catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundExcep
 }
 
 var decisionDirectory = Path.Combine(root, "data", "decision");
-var stale = new List<string>();
 if (check)
 {
-    foreach (var (relativePath, bytes) in outputs)
+    // Byte-identity of the directory is the intent, so a file the generator does not own still fails the check; but write
+    // mode keeps it, so it is named as one to remove by hand and rerunning the generator is advised only for the rest (WR-04).
+    var (stale, extra) = DecisionDirectory.Check(decisionDirectory, outputs);
+    foreach (var path in stale)
     {
-        var path = Path.Combine(decisionDirectory, relativePath);
-        var current = File.Exists(path) ? File.ReadAllBytes(path) : null;
-        if (current is null || !current.AsSpan().SequenceEqual(bytes))
-        {
-            stale.Add("data/decision/" + relativePath);
-        }
+        Console.Out.Write("stale: data/decision/" + path + "\n");
     }
 
-    stale.AddRange(DecisionDirectory.ExistingFiles(decisionDirectory)
-        .Where(relativePath => !outputs.ContainsKey(relativePath))
-        .Select(relativePath => "data/decision/" + relativePath));
+    foreach (var path in extra)
+    {
+        Console.Out.Write("extra (not generated, remove by hand): data/decision/" + path + "\n");
+    }
+
+    if (stale.Count > 0)
+    {
+        Console.Out.Write("Run: dotnet run --project dotnet/tools/DecisionCases\n");
+    }
+
+    if (stale.Count > 0 || extra.Count > 0)
+    {
+        return 1;
+    }
 }
 else
 {
     // Only what the generator owns is removed when the specs stop producing it: stale cases/*.json directly under
     // cases/ and the three top-level files. Any other file a person put there is kept and listed (D-06).
     DecisionDirectory.Write(decisionDirectory, outputs, Console.Out);
-}
-
-if (stale.Count > 0)
-{
-    foreach (var path in stale)
-    {
-        Console.Out.Write("stale: " + path + "\n");
-    }
-
-    Console.Out.Write("Run: dotnet run --project dotnet/tools/DecisionCases\n");
-    return 1;
 }
 
 if (check)

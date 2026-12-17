@@ -53,6 +53,38 @@ internal static class DecisionDirectory
         return kept;
     }
 
+    /// <summary>
+    /// The check-mode counterpart of <see cref="Write"/>: compares the directory with <paramref name="outputs"/>.
+    /// <c>Stale</c> holds what a rerun of the generator fixes (a missing or different output, or an owned file it no longer
+    /// produces). <c>Extra</c> holds the files write mode keeps, which only a person can remove (WR-04). Both are relative
+    /// paths in ordinal order.
+    /// </summary>
+    public static (IReadOnlyList<string> Stale, IReadOnlyList<string> Extra) Check(
+        string directory,
+        IReadOnlyDictionary<string, byte[]> outputs)
+    {
+        var stale = new List<string>();
+        foreach (var (relativePath, bytes) in outputs.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            var path = Path.Combine(directory, relativePath);
+            var current = File.Exists(path) ? File.ReadAllBytes(path) : null;
+            if (current is null || !current.AsSpan().SequenceEqual(bytes))
+            {
+                stale.Add(relativePath);
+            }
+        }
+
+        var extra = new List<string>();
+        foreach (var relativePath in ExistingFiles(directory)
+                     .Where(relativePath => !outputs.ContainsKey(relativePath))
+                     .Order(StringComparer.Ordinal))
+        {
+            (IsOwned(relativePath) ? stale : extra).Add(relativePath);
+        }
+
+        return (stale, extra);
+    }
+
     private static bool IsOwned(string relativePath) =>
         OwnedTopLevel.Contains(relativePath) ||
         (relativePath.StartsWith("cases/", StringComparison.Ordinal) &&
