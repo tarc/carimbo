@@ -298,7 +298,28 @@ public class AgentToolboxFaultTests
         var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
 
         Assert.Equal("protocol_error", ex.ErrorKind);
-        Assert.Contains("missing: none; unexpected: none; duplicated: get_policy.", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("missing: none; duplicated: get_policy; unexpected: none.", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_duplicate_is_still_named_when_many_long_unexpected_names_push_the_message_past_the_cut()
+    {
+        static Tool Listed(string name) => new()
+        {
+            Name = name,
+            InputSchema = System.Text.Json.JsonSerializer.SerializeToElement(new { type = "object" }),
+            Annotations = new ToolAnnotations { ReadOnlyHint = true },
+        };
+
+        var extras = Enumerable.Range(0, 6).Select(i => new string((char)('a' + i), 100));
+        var tools = CaseToolCatalog.Names.Append("get_policy").Concat(extras).Select(Listed).ToList();
+        await using var server = await GateServer.StartAsync(builder => builder.WithListToolsHandler((_, _) => ValueTask.FromResult(new ListToolsResult { Tools = tools })));
+
+        var ex = await Assert.ThrowsAsync<AgentToolException>(() => server.Toolbox().ConnectAsync(Ct));
+
+        Assert.Equal("protocol_error", ex.ErrorKind);
+        Assert.Contains("duplicated: get_policy;", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(McpAgentToolbox.MaxErrorLength, ex.Message.Length);
     }
 
     [Fact]

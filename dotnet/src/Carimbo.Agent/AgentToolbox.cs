@@ -138,10 +138,12 @@ public sealed class McpAgentToolbox(
             return;
         }
 
-        var tail = duplicated.Count == 0 ? string.Empty : $"; duplicated: {NameList(duplicated)}";
+        // The duplicated part comes before the unexpected one: missing names come from the catalog and stay short, while a host
+        // can serve many long unexpected names, and the 300-character cut must not drop the fact that is easiest to lose (IN-04).
+        var middle = duplicated.Count == 0 ? string.Empty : $"; duplicated: {NameList(duplicated)}";
         throw new AgentToolException(
             "protocol_error",
-            Truncate($"The Tools host served a tool set other than the expected one; missing: {NameList(missing)}; unexpected: {NameList(unexpected)}{tail}."));
+            Truncate($"The Tools host served a tool set other than the expected one; missing: {NameList(missing)}{middle}; unexpected: {NameList(unexpected)}."));
     }
 
     private static string NameList(List<string> names) =>
