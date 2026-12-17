@@ -3,6 +3,22 @@ phase: 11
 review: 11-REVIEW.md
 titles: json
 findings:
+  - id: WR-05
+    severity: warning
+    disposition: open
+    title: "D-72 and the README still describe `--check` and the tool-set gate as they were before WR-03 and WR-04"
+  - id: IN-03
+    severity: info
+    disposition: open
+    title: "The README Phase 11 bullet cites counts from a `11-REVIEW.md` that every round overwrites"
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "The `; duplicated:` part is appended after the lists it can be cut off by"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "Small duplication introduced by the fixes"
   - id: WR-01
     severity: warning
     disposition: fixed
@@ -27,21 +43,25 @@ findings:
     severity: info
     disposition: open
     title: "A test swaps `Console.Out` process-wide"
-open: 2
-total: 6
-recorded: 2026-12-17T15:31:43.396Z
+open: 6
+total: 10
+recorded: 2026-12-17T15:57:28.269Z
 ---
 
 # Phase 11: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 11-REVIEW-FIX.md |
-| WR-02 | warning | fixed | 11-REVIEW-FIX.md |
-| WR-03 | warning | fixed | 11-REVIEW-FIX.md |
-| WR-04 | warning | fixed | 11-REVIEW-FIX.md |
-| IN-01 | info | open | - |
-| IN-02 | info | open | - |
+| WR-05 | warning | open | - |
+| IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
+| WR-01 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| WR-02 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| WR-03 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| WR-04 | warning | fixed | 11-REVIEW-FIX.md (not in the current review) |
+| IN-01 | info | open | - (not in the current review) |
+| IN-02 | info | open | - (not in the current review) |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.
